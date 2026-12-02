@@ -117,11 +117,11 @@ def apply(doc: UiDocument, op: Op) -> Op:
 def _form_row_partner_names(doc: UiDocument, node: Node) -> Tuple[str, ...]:
     """Object names of widgets sharing a QFormLayout row with ``node``. O(1)."""
     item_node: Optional[Node] = None
-    if node.kind == "item":
+    if node.kind == "layoutitem":
         item_node = node
     elif node.parent_id is not None:
         parent = doc._nodes.get(node.parent_id)
-        if parent is not None and parent.kind == "item":
+        if parent is not None and parent.kind == "layoutitem":
             item_node = parent
     if item_node is None or item_node.parent_id is None:
         return ()
@@ -130,7 +130,7 @@ def _form_row_partner_names(doc: UiDocument, node: Node) -> Tuple[str, ...]:
         return ()
     target_row = item_node.field("row") or 0
     names: List[str] = []
-    for sibling in layout.children("items"):
+    for sibling in layout.children("layout_items"):
         if (sibling.field("row") or 0) != target_row:
             continue
         for child in sibling.children("content"):
@@ -301,6 +301,8 @@ def _note_property(
     structural = name in _STRUCTURE_PROPERTIES or isinstance(value, (ResourcePixmap, IconSetValue))
     if name == "focusPolicy":
         doc._note_focus()
+    if structural:
+        doc._structure_edits = None
     doc._bump(structure=structural)
 
 
@@ -316,6 +318,12 @@ def _set_field(doc: UiDocument, op: SetFieldOp) -> Op:
     if not _value_ok(op.value):
         raise OpError("field %s has an invalid value" % (op.field,))
     old = node.field(op.field)
+    structural = not (node.kind == "ui" and op.field == "tabstops")
+    old_partners = (
+        _form_row_partner_names(doc, node)
+        if structural and (_NAME_FIELD.get(node.kind) == op.field or (node.kind == "layoutitem" and op.field in ("row", "column", "colspan")))
+        else ()
+    )
     updated = _fields_with(node, op.field, op.value)
     _bubble(doc, updated)
     renamed_pair: Optional[Tuple[Optional[str], Optional[str]]] = None
@@ -327,7 +335,6 @@ def _set_field(doc: UiDocument, op: SetFieldOp) -> Op:
         renamed_pair = (old_name, new_name)
     if node.kind == "customwidget" and op.field == "class_name":
         doc._rebuild_custom_index()
-    structural = not (node.kind == "ui" and op.field == "tabstops")
     doc._bump(structure=structural)
     if structural:
         live = doc._nodes[node.id]
@@ -338,11 +345,13 @@ def _set_field(doc: UiDocument, op: SetFieldOp) -> Op:
                     node.id,
                     renamed_pair[0],
                     renamed_pair[1],
-                    _form_row_partner_names(doc, live),
+                    old_partners,
                 ),
             )
-        elif node.kind == "item" and op.field in ("row", "column", "colspan"):
-            doc._note_structure_edit("move", (_form_row_partner_names(doc, live),))
+        elif node.kind == "layoutitem" and op.field in ("row", "column", "colspan"):
+            doc._note_structure_edit("move", (old_partners + _form_row_partner_names(doc, live),))
+        else:
+            doc._structure_edits = None
     return SetFieldOp(node=op.node, field=op.field, value=old)
 
 
@@ -392,6 +401,30 @@ def apply_field_batch(doc: UiDocument, ops: Sequence[SetFieldOp]) -> Tuple[Op, .
             if updated.parent_id is None or updated.parent_slot is None:
                 raise OpError("field node has no parent")
             groups.setdefault((updated.parent_id, updated.parent_slot), {})[node_id] = updated
+        row_pairing_intact = not names and all(op.field == "row" for op in ops)
+        if row_pairing_intact:
+            for (parent_id, slot), updates in groups.items():
+                parent = doc._nodes[parent_id]
+                if parent.kind != "layout" or parent.field("class_name") != "QFormLayout":
+                    continue
+                old_to_new: Dict[int, int] = {}
+                new_rows: Dict[int, int] = {}
+                for child in parent.children(slot):
+                    old_row = int(child.field("row") or 0)
+                    updated_child = updates.get(child.id, child)
+                    new_row = int(updated_child.field("row") or 0)
+                    prev_new = old_to_new.get(old_row)
+                    if prev_new is not None and prev_new != new_row:
+                        row_pairing_intact = False
+                        break
+                    prev_old = new_rows.get(new_row)
+                    if prev_old is not None and prev_old != old_row:
+                        row_pairing_intact = False
+                        break
+                    old_to_new[old_row] = new_row
+                    new_rows[new_row] = old_row
+                if not row_pairing_intact:
+                    break
         for (parent_id, slot), updates in groups.items():
             parent = doc._nodes[parent_id]
             kids = [updates.get(child.id, child) for child in parent.children(slot)]
@@ -402,8 +435,10 @@ def apply_field_batch(doc: UiDocument, ops: Sequence[SetFieldOp]) -> Tuple[Op, .
             doc._rebuild_custom_index()
         for _op in ops:
             doc._bump()
-        if names or any(op.field != "row" for op in ops):
+        if not row_pairing_intact:
             doc._structure_edits = None
+        elif ops:
+            doc._note_structure_edit("move", ((),))
         return tuple(inverses)
     finally:
         last_touched = _touched

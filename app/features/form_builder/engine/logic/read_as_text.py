@@ -36,7 +36,7 @@ from app.features.form_builder.engine.query.tab_stops import (
 from app.features.form_builder.engine.query.tree import takes_tab_focus
 from app.features.form_builder.engine.ui4.defaults import QtClassTable
 from app.features.form_builder.engine.ui4.document import UiDocument
-from app.features.form_builder.engine.ui4.nodes import ActionNode, ItemNode, LayoutNode, WidgetNode
+from app.features.form_builder.engine.ui4.nodes import ActionNode, LayoutItemNode, LayoutNode, WidgetNode
 from app.features.form_builder.engine.ui4.values import CStringValue, StringValue
 
 _SUFFIXES = ("Label", "Spin", "Edit", "Button", "Check", "Combo", "Box", "View", "Widget")
@@ -66,7 +66,7 @@ class Sentence:
 # One page per live document. The revision sits in the value, so a freed
 # document cannot leave its names for the next object that reuses the address.
 _PreferredEntry = Tuple[
-    Tuple[int, int],
+    Tuple[int, int, int],
     Dict[str, Tuple[str, bool]],
     Dict[NodeId, str],
     Dict[str, List[NodeId]],
@@ -116,11 +116,16 @@ def _preferred(doc: UiDocument) -> Dict[str, Tuple[str, bool]]:
     """
     revision = getattr(doc, "structure_revision", None)
     face = getattr(doc, "face_revision", None)
-    stamp = (revision, face) if isinstance(revision, int) and isinstance(face, int) else None
+    focus = getattr(doc, "focus_revision", None)
+    stamp = (
+        (revision, face, focus)
+        if isinstance(revision, int) and isinstance(face, int) and isinstance(focus, int)
+        else None
+    )
     cached = _PREFERRED.get(doc) if stamp is not None else None
     if cached is not None and cached[0] == stamp:
         return cached[1]
-    patched = _patch_preferred(doc, cached, revision, face)
+    patched = _patch_preferred(doc, cached, revision, face, focus)
     if patched is not None and stamp is not None:
         _PREFERRED[doc] = (stamp, patched[0], patched[1], patched[2])
         return patched[0]
@@ -161,12 +166,12 @@ def _preferred(doc: UiDocument) -> Dict[str, Tuple[str, bool]]:
 def _form_row_caption_for_field(doc: UiDocument, node: WidgetNode) -> str:
     """O(1) QFormLayout row label caption for ``node`` if it sits in a field column."""
     parent = doc.parent(node.id)
-    if not isinstance(parent, ItemNode) or (parent.column or 0) == 0 or (parent.colspan or 1) > 1:
+    if not isinstance(parent, LayoutItemNode) or (parent.column or 0) == 0 or (parent.colspan or 1) > 1:
         return ""
     layout = doc.parent(parent.id)
     if not isinstance(layout, LayoutNode) or layout.class_name != "QFormLayout":
         return ""
-    if not takes_tab_focus(doc, node):
+    if not takes_tab_focus(node):
         return ""
     row = parent.row or 0
     for sibling in layout.items:
@@ -186,7 +191,7 @@ def _form_row_field_for_label(doc: UiDocument, label_node: WidgetNode) -> str:
     if label_node.class_name != "QLabel" or not label_node.object_name:
         return ""
     parent = doc.parent(label_node.id)
-    if not isinstance(parent, ItemNode) or (parent.column or 0) != 0 or (parent.colspan or 1) > 1:
+    if not isinstance(parent, LayoutItemNode) or (parent.column or 0) != 0 or (parent.colspan or 1) > 1:
         return ""
     layout = doc.parent(parent.id)
     if not isinstance(layout, LayoutNode) or layout.class_name != "QFormLayout":
@@ -196,7 +201,7 @@ def _form_row_field_for_label(doc: UiDocument, label_node: WidgetNode) -> str:
         if (sibling.row or 0) != row or (sibling.column or 0) == 0 or (sibling.colspan or 1) > 1:
             continue
         field = sibling.content
-        if isinstance(field, WidgetNode) and field.object_name and takes_tab_focus(doc, field):
+        if isinstance(field, WidgetNode) and field.object_name and takes_tab_focus(field):
             return field.object_name
     return ""
 
@@ -256,11 +261,14 @@ def _patch_preferred(
     cached: Optional[_PreferredEntry],
     revision: object,
     face: object,
+    focus: object,
 ) -> Optional[Tuple[Dict[str, Tuple[str, bool]], Dict[NodeId, str], Dict[str, List[NodeId]]]]:
     """Patch spoken names incrementally for label/buddy edits and structural ops."""
-    if cached is None or not isinstance(revision, int) or not isinstance(face, int):
+    if cached is None or not isinstance(revision, int) or not isinstance(face, int) or not isinstance(focus, int):
         return None
     old, old_map, old_label_buddy, old_buddy_by_target = cached
+    if old[2] != focus:
+        return None
     # Bail if any target has >1 buddy label (document-order tie breaking could shift on moves).
     struct_edits: Tuple[Tuple[int, str, object], ...] = ()
     if old[0] != revision:

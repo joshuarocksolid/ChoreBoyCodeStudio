@@ -2,50 +2,28 @@
 
 from __future__ import annotations
 
-import hashlib
-import os
-import tempfile
 from pathlib import Path
-from typing import Dict
 
-_SVG_CACHE: Dict[str, str] = {}
+_THEME_DIR = Path(__file__).resolve().parent / "theme"
 
 
-def _contrasting_ink(hex_color: str) -> str:
+def _is_light_accent(hex_color: str) -> bool:
     cleaned = hex_color.strip().lstrip("#")
     if len(cleaned) == 6:
         try:
             r = int(cleaned[0:2], 16)
             g = int(cleaned[2:4], 16)
             b = int(cleaned[4:6], 16)
-            if (0.299 * r + 0.587 * g + 0.114 * b) > 175:
-                return "#000000"
+            return (0.299 * r + 0.587 * g + 0.114 * b) > 175
         except ValueError:
             pass
-    return "#FFFFFF"
+    return False
 
 
 def _checked_svg_path(accent: str) -> str:
-    ink = _contrasting_ink(accent)
-    cached = _SVG_CACHE.get(ink)
-    if cached is not None and os.path.isfile(cached):
-        return cached
-    svg = (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">'
-        '<path d="M3.2 7.3 L5.8 9.9 L10.8 4.4" stroke="%s" stroke-width="2.0"'
-        ' fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-        "</svg>"
-    ) % ink
-    digest = hashlib.sha256(svg.encode("utf-8")).hexdigest()[:12]
-    path = Path(tempfile.gettempdir()) / ("cbcs_fb_check_%s.svg" % digest)
-    if not path.is_file():
-        try:
-            path.write_text(svg, encoding="utf-8")
-        except OSError:
-            return ""
-    posix = path.as_posix()
-    _SVG_CACHE[ink] = posix
-    return posix
+    name = "check-dark.svg" if _is_light_accent(accent) else "check-light.svg"
+    path = _THEME_DIR / name
+    return path.as_posix() if path.is_file() else ""
 
 
 def checkbox_indicators(tokens: object) -> str:

@@ -7,6 +7,7 @@ that package exists. A skip does not fail the process. A failed gate does.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
@@ -74,10 +75,11 @@ class CommandResult:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    global _EXPLICIT_ONLY
+    global _EXPLICIT_ONLY, _UNIT_WORKERS
     parser = _parser()
     args = parser.parse_args(argv)
     _EXPLICIT_ONLY = frozenset(args.only or ())
+    _UNIT_WORKERS = _resolve_workers(args.workers)
     _apply_cloud_env()
     unknown = [name for name in (args.only or []) if name not in _GATE_RUNNERS]
     if unknown:
@@ -136,6 +138,13 @@ def _parser() -> argparse.ArgumentParser:
         "--json",
         metavar="PATH",
         help="Write the same rows as JSON for another program.",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Parallel pytest shards for unit gates (default: CBCS_FB_WORKERS or min(4, cpu_count)). Pass 1 for sequential.",
     )
     return parser
 
@@ -226,7 +235,45 @@ _RUNTIME_ALIASES = {
 _CLOUD_ENV_PATH = Path("/etc/cbcs-cloud.env")
 # Gates named with --only. A missing interpreter fails these instead of skipping.
 _EXPLICIT_ONLY: frozenset[str] = frozenset()
+_UNIT_WORKERS: int = 1
 _CLOUD_PY311 = Path("/usr/local/bin/cbcs-fb-python")
+
+
+def _resolve_workers(cli_value: int | None) -> int:
+    if cli_value is not None:
+        return max(1, int(cli_value))
+    env_raw = os.environ.get("CBCS_FB_WORKERS", "").strip()
+    if env_raw:
+        try:
+            return max(1, int(env_raw))
+        except ValueError:
+            pass
+    return max(1, min(4, os.cpu_count() or 1))
+
+
+def _discover_unit_shards(workers: int) -> list[tuple[str, ...]]:
+    """Partition TEST_PATHS test files into *workers* size-balanced shards."""
+    files: list[tuple[int, str]] = []
+    for raw in TEST_PATHS:
+        target = REPO_ROOT / raw
+        if target.is_file():
+            files.append((target.stat().st_size, raw))
+        elif target.is_dir():
+            for path in sorted(target.rglob("test_*.py")):
+                rel = path.relative_to(REPO_ROOT).as_posix()
+                files.append((path.stat().st_size, rel))
+    if workers <= 1 or len(files) <= 1:
+        return [tuple(TEST_PATHS)]
+    # Greedy longest-processing-time-first packing by file size.
+    files.sort(key=lambda item: (-item[0], item[1]))
+    shard_count = min(workers, len(files))
+    loads = [0] * shard_count
+    buckets: list[list[str]] = [[] for _ in range(shard_count)]
+    for size, rel in files:
+        lightest = min(range(shard_count), key=loads.__getitem__)
+        buckets[lightest].append(rel)
+        loads[lightest] += size
+    return [tuple(sorted(bucket)) for bucket in buckets if bucket]
 
 
 def _read_cloud_env(path: Path = _CLOUD_ENV_PATH) -> dict[str, str]:
@@ -437,10 +484,33 @@ def _tail(text: str, limit: int = 40) -> str:
     return "\n".join(lines[-limit:])
 
 
+def _pytest_failure_excerpt(text: str, limit: int = 160) -> str:
+    """Keep FAILURES and short-summary lines without letting deprecation warnings push them out."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    keep: list[str] = []
+    in_warnings = False
+    for line in lines:
+        if "warnings summary" in line and line.startswith("="):
+            in_warnings = True
+            continue
+        if in_warnings and (line.startswith("=") or line.startswith("-- Docs:")):
+            if line.startswith("="):
+                in_warnings = False
+                keep.append(line)
+            continue
+        if not in_warnings:
+            keep.append(line)
+    if not keep:
+        keep = lines
+    if len(keep) <= limit:
+        return "\n".join(keep)
+    return "\n".join(keep[-limit:])
+
+
 def _command_log(result: CommandResult) -> str:
     parts: list[str] = []
     if result.stdout.strip():
-        parts.append(_tail(result.stdout))
+        parts.append(_pytest_failure_excerpt(result.stdout))
     if result.stderr.strip():
         parts.append(_tail(result.stderr))
     return "\n".join(parts)
@@ -470,10 +540,11 @@ def _pytest_payload(
     vendor_first: bool,
     pin_vendor: bool = False,
     extra_paths: Sequence[Path] = (),
+    test_paths: Sequence[str] = TEST_PATHS,
 ) -> str:
     # os._exit skips the Shiboken destructor, which segfaults if Python
     # wrappers outlive Qt. Flush first so a captured pipe keeps the summary.
-    args = ["-q", "--tb=line", *TEST_PATHS, "-m", marker]
+    args = ["-q", "--tb=line", *test_paths, "-m", marker]
     if vendor_first:
         path_setup = "sys.path.insert(0, {repo!r});sys.path.insert(0, {vendor!r});"
     else:
@@ -560,6 +631,7 @@ def _pytest_in_runtime(
     pin_vendor: bool = False,
     extra_paths: Sequence[Path] = (),
     extra_env: dict[str, str] | None = None,
+    test_paths: Sequence[str] = TEST_PATHS,
 ) -> CommandResult:
     if not _is_runtime(runtime):
         return CommandResult(code=127, seconds=0.0, stdout="", stderr="runtime missing: %s" % runtime)
@@ -593,6 +665,7 @@ def _pytest_in_runtime(
                 vendor_first=vendor_first,
                 pin_vendor=pin_vendor and vendor_first,
                 extra_paths=extra_paths,
+                test_paths=test_paths,
             ),
         ],
         env=env,
@@ -600,22 +673,91 @@ def _pytest_in_runtime(
     )
 
 
-def _py311_pytest(marker: str, timeout: float | None = None) -> CommandResult:
-    return _pytest_in_runtime(
-        _runtime("CBCS_FORM_BUILDER_PY311", PY311_DEFAULT),
-        "py311",
-        marker,
-        timeout=PYTEST_TIMEOUT_SECONDS if timeout is None else timeout,
+def _sharded_pytest_in_runtime(
+    runtime: Path,
+    profile: str,
+    marker: str,
+    *,
+    workers: int,
+    timeout: float = PYTEST_TIMEOUT_SECONDS,
+    pin_vendor: bool = False,
+) -> CommandResult:
+    if workers <= 1 or not _is_runtime(runtime):
+        return _pytest_in_runtime(runtime, profile, marker, timeout=timeout, pin_vendor=pin_vendor)
+    shards = _discover_unit_shards(workers)
+    if len(shards) <= 1:
+        return _pytest_in_runtime(runtime, profile, marker, timeout=timeout, pin_vendor=pin_vendor)
+
+    started = time.monotonic()
+
+    def _run_shard(index: int, paths: tuple[str, ...]) -> tuple[int, CommandResult]:
+        shard_tmp = tempfile.mkdtemp(prefix="cbcs_fb_shard_%d_" % index)
+        try:
+            res = _pytest_in_runtime(
+                runtime,
+                profile,
+                marker,
+                timeout=timeout,
+                pin_vendor=pin_vendor,
+                extra_env={"TMPDIR": shard_tmp},
+                test_paths=paths,
+            )
+            return index, res
+        finally:
+            shutil.rmtree(shard_tmp, ignore_errors=True)
+
+    with ThreadPoolExecutor(max_workers=len(shards)) as pool:
+        futures = [pool.submit(_run_shard, idx, shard) for idx, shard in enumerate(shards)]
+        results = [fut.result() for fut in futures]
+
+    elapsed = time.monotonic() - started
+    totals: dict[str, int] = {}
+    failing_logs: list[str] = []
+    any_timeout = False
+    exit_code = 0
+    for idx, res in results:
+        if res.timed_out:
+            any_timeout = True
+        if res.code not in (0, 5):
+            if exit_code == 0:
+                exit_code = res.code
+            failing_logs.append("=== shard %d (exit %d, %.1fs) ===\n%s" % (idx + 1, res.code, res.seconds, _command_log(res)))
+        _line, counts = _pytest_counts(res.stdout + "\n" + res.stderr)
+        for key, value in counts.items():
+            totals[key] = totals.get(key, 0) + value
+
+    order = ("failed", "error", "passed", "skipped", "deselected", "xfailed", "xpassed")
+    summary_parts = ["%d %s" % (totals[k], k) for k in order if totals.get(k, 0) > 0]
+    summary_line = (
+        "%s in %.2fs (%d shards)" % (", ".join(summary_parts), elapsed, len(shards))
+        if summary_parts
+        else "no tests ran in %.2fs" % elapsed
+    )
+    if exit_code == 0 and totals.get("passed", 0) == 0 and totals.get("failed", 0) == 0:
+        exit_code = 5
+    stdout = "\n".join(failing_logs + [summary_line]) if failing_logs else summary_line
+    return CommandResult(
+        code=exit_code,
+        seconds=elapsed,
+        stdout=stdout,
+        stderr="",
+        timed_out=any_timeout,
     )
 
 
-def _py39_pytest(marker: str) -> CommandResult:
-    return _pytest_in_runtime(
-        _runtime("CBCS_FORM_BUILDER_PY39", PY39_DEFAULT),
-        "py39",
-        marker,
-        pin_vendor=True,
-    )
+def _py311_pytest(marker: str, timeout: float | None = None, *, shard: bool = False) -> CommandResult:
+    runtime = _runtime("CBCS_FORM_BUILDER_PY311", PY311_DEFAULT)
+    limit = PYTEST_TIMEOUT_SECONDS if timeout is None else timeout
+    if shard:
+        return _sharded_pytest_in_runtime(runtime, "py311", marker, workers=_UNIT_WORKERS, timeout=limit)
+    return _pytest_in_runtime(runtime, "py311", marker, timeout=limit)
+
+
+def _py39_pytest(marker: str, *, shard: bool = False) -> CommandResult:
+    runtime = _runtime("CBCS_FORM_BUILDER_PY39", PY39_DEFAULT)
+    if shard:
+        return _sharded_pytest_in_runtime(runtime, "py39", marker, workers=_UNIT_WORKERS, pin_vendor=True)
+    return _pytest_in_runtime(runtime, "py39", marker, pin_vendor=True)
 
 
 def _judge_pytest(name: str, result: CommandResult, *, require_pass: bool) -> GateResult:
@@ -651,7 +793,7 @@ def _judge_pytest(name: str, result: CommandResult, *, require_pass: bool) -> Ga
 
 def gate_unit_py311() -> GateResult:
     return _note_vendor_fallback(
-        _judge_pytest("unit-py311", _py311_pytest(UNIT_MARKER), require_pass=True),
+        _judge_pytest("unit-py311", _py311_pytest(UNIT_MARKER, shard=True), require_pass=True),
         "py311",
     )
 
@@ -695,7 +837,7 @@ def gate_unit_py39() -> GateResult:
     reason = _py39_skip_reason(runtime)
     if reason is not None:
         return _skip("unit-py39-pyside6", reason)
-    return _judge_pytest("unit-py39-pyside6", _py39_pytest(UNIT_MARKER), require_pass=True)
+    return _judge_pytest("unit-py39-pyside6", _py39_pytest(UNIT_MARKER, shard=True), require_pass=True)
 
 
 def gate_syntax_py39() -> GateResult:
