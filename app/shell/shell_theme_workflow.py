@@ -199,7 +199,6 @@ class ShellThemeWorkflow:
             return
         host.is_applying_theme_styles = True
         try:
-            self._clear_theme_icon_caches()
             tokens = self.resolve_theme_tokens()
             close_normal, close_hover = ensure_tab_close_icons(
                 tokens.text_muted,

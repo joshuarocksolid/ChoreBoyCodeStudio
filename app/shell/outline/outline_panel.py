@@ -21,7 +21,7 @@ from app.qt.QtWidgets import (
 from app.intelligence.outline_service import OutlineSymbol, find_innermost_symbol
 from app.shell.outline.outline_filter import _OutlineFilterRow
 from app.shell.outline.outline_header import _OutlineHeaderBar
-from app.shell.outline.outline_icons import clear_icon_caches, kind_color_for, kind_icon
+from app.shell.outline.outline_icons import kind_color_for, kind_icon
 from app.shell.theme_tokens import ShellThemeTokens, tokens_from_palette
 from app.shell.outline.outline_tree import (
     ROLE_END_LINE_NUMBER,
@@ -264,6 +264,8 @@ class OutlinePanel(QWidget):
         self._release_ui_hold()
         symbol_tuple = tuple(symbols)
         same_file = self._current_file_path == file_path
+        if same_file and symbol_tuple == self._symbols:
+            return
         expanded_snapshot: set[str] = set()
         if same_file:
             expanded_snapshot = self._snapshot_expanded()
@@ -361,7 +363,6 @@ class OutlinePanel(QWidget):
 
     def _refresh_symbol_icons(self) -> None:
         """Repaint kind icons in place without rebuilding the symbol tree."""
-        clear_icon_caches()
         tokens = self._resolve_theme_tokens()
         for item in self._iter_items(self._tree.invisibleRootItem()):
             kind = item.data(0, ROLE_KIND)
@@ -418,34 +419,45 @@ class OutlinePanel(QWidget):
     ) -> None:
         if expanded_snapshot is None and preserve_expansion:
             expanded_snapshot = self._snapshot_expanded()
+        tokens = self._resolve_theme_tokens()
+        icon_by_kind: dict[str, Any] = {}
         self._tree.setUpdatesEnabled(False)
         try:
             self._tree.clear()
             self._items_by_qualified_name.clear()
             sorted_symbols = self._sort_symbols(self._symbols)
-            for symbol in sorted_symbols:
-                self._add_symbol(symbol, parent=None)
+            top_items = [
+                self._build_symbol_item(
+                    symbol,
+                    parent=None,
+                    tokens=tokens,
+                    icon_by_kind=icon_by_kind,
+                )
+                for symbol in sorted_symbols
+            ]
+            if top_items:
+                self._tree.addTopLevelItems(top_items)
             if expanded_snapshot:
                 self._restore_expansion(expanded_snapshot)
         finally:
             self._tree.setUpdatesEnabled(True)
 
-    def _add_symbol(
+    def _build_symbol_item(
         self,
         symbol: OutlineSymbol,
         *,
         parent: Optional[QTreeWidgetItem],
-    ) -> None:
-        if parent is None:
-            item = QTreeWidgetItem(self._tree)
-        else:
-            item = QTreeWidgetItem(parent)
-        text = symbol.name
-        if symbol.detail:
-            text = f"{symbol.name}  {symbol.detail}"
+        tokens: ShellThemeTokens,
+        icon_by_kind: dict[str, Any],
+    ) -> QTreeWidgetItem:
+        item = QTreeWidgetItem() if parent is None else QTreeWidgetItem(parent)
+        text = f"{symbol.name}  {symbol.detail}" if symbol.detail else symbol.name
         item.setText(0, text)
-        color = kind_color_for(symbol.kind, self._resolve_theme_tokens())
-        item.setIcon(0, kind_icon(symbol.kind, color))
+        icon = icon_by_kind.get(symbol.kind)
+        if icon is None:
+            icon = kind_icon(symbol.kind, kind_color_for(symbol.kind, tokens))
+            icon_by_kind[symbol.kind] = icon
+        item.setIcon(0, icon)
         item.setData(0, ROLE_LINE_NUMBER, symbol.line_number)
         item.setData(0, ROLE_END_LINE_NUMBER, symbol.end_line_number)
         item.setData(0, ROLE_QUALIFIED_NAME, symbol.qualified_name)
@@ -454,7 +466,13 @@ class OutlinePanel(QWidget):
         item.setToolTip(0, f"{symbol.qualified_name} (Ln {symbol.line_number})")
         self._items_by_qualified_name[symbol.qualified_name] = item
         for child in symbol.children:
-            self._add_symbol(child, parent=item)
+            self._build_symbol_item(
+                child,
+                parent=item,
+                tokens=tokens,
+                icon_by_kind=icon_by_kind,
+            )
+        return item
 
     def _snapshot_expanded(self) -> set[str]:
         expanded: set[str] = set()

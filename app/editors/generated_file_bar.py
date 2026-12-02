@@ -105,7 +105,8 @@ class GeneratedFileBar(QFrame):
 
     def apply_theme(self, tokens: ShellThemeTokens) -> None:
         self._tokens = tokens
-        self._apply_look()
+        if self._banner is not None or self.isVisible():
+            self._apply_look()
 
     def resizeEvent(self, event: object) -> None:  # noqa: N802
         super().resizeEvent(event)  # type: ignore[arg-type]

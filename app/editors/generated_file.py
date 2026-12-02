@@ -45,11 +45,11 @@ def generated_source_basename(path: str, text: Optional[str] = None) -> str:
     header = _header_source(path, text)
     if header:
         return os.path.basename(header)
-    # PySide2 users never open the form builder. A neighboring .ui is their own file.
-    if not _form_builder_on():
-        return ""
     sibling = _sibling_name(os.path.basename(path))
     if not sibling:
+        return ""
+    # PySide2 users never open the form builder. A neighboring .ui is their own file.
+    if not _form_builder_on():
         return ""
     folder = os.path.dirname(path)
     sibling_path = os.path.join(folder, sibling) if folder else sibling
@@ -96,16 +96,26 @@ def generated_banner(path: str, text: str = "") -> Optional[GeneratedBanner]:
     return GeneratedBanner(message=message, source_path=source_path, logic_path=logic_path)
 
 
+_FORM_BUILDER_ON_CACHE: tuple[tuple[Optional[str], Optional[str]], bool] | None = None
+
+
 def _form_builder_on() -> bool:
     """The form-builder feature predicate.
 
     Editors cannot import ``app.features.form_builder``. The registry calls
     ``form_builder_enabled``.
     """
+    global _FORM_BUILDER_ON_CACHE
+    env_key = (os.environ.get("CBCS_FORM_BUILDER"), os.environ.get("CBCS_QT_API"))
+    cached = _FORM_BUILDER_ON_CACHE
+    if cached is not None and cached[0] == env_key:
+        return cached[1]
     from app.features import FEATURE_SPECS, feature_is_enabled
 
     spec = next((item for item in FEATURE_SPECS if item.key == "form-builder"), None)
-    return spec is not None and feature_is_enabled(spec)
+    enabled = spec is not None and feature_is_enabled(spec)
+    _FORM_BUILDER_ON_CACHE = (env_key, enabled)
+    return enabled
 
 
 def _header_source(path: str, text: Optional[str]) -> str:

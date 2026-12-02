@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.qt.QtCore import Qt, Signal
-from app.qt.QtGui import QFont, QHideEvent
+from app.qt.QtGui import QFont, QHideEvent, QShowEvent
 from app.qt.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -70,13 +70,32 @@ class CompletionPopupContainer(QFrame):
         chrome_layout.addWidget(self._docs_panel, 0)
 
         self._docs_visible = True
+        self._pending_theme_tokens: ShellThemeTokens | None = None
+        self._applied_theme_tokens: ShellThemeTokens | None = None
         self._list_view.current_item_changed.connect(self._docs_panel.set_item)
+
+    def showEvent(self, event: QShowEvent) -> None:  # type: ignore[override]
+        super().showEvent(event)
+        pending = self._pending_theme_tokens
+        if pending is not None:
+            self._pending_theme_tokens = None
+            self._apply_theme_now(pending)
 
     def hideEvent(self, event: QHideEvent) -> None:  # type: ignore[override]
         super().hideEvent(event)
         self.closed.emit()
 
     def apply_theme(self, tokens: ShellThemeTokens) -> None:
+        if not self.isVisible():
+            self._pending_theme_tokens = tokens
+            return
+        self._pending_theme_tokens = None
+        self._apply_theme_now(tokens)
+
+    def _apply_theme_now(self, tokens: ShellThemeTokens) -> None:
+        if tokens == self._applied_theme_tokens:
+            return
+        self._applied_theme_tokens = tokens
         bg = tokens.popup_bg or tokens.panel_bg
         border = tokens.popup_border or tokens.border
         self.setStyleSheet(

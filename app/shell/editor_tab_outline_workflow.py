@@ -72,6 +72,13 @@ class EditorTabOutlineWorkflow:
             self._outline_revision_by_buffer_id.pop(active_tab.buffer_id, None)
             return
         editor_widget = self._editor_widget_for_buffer_id(active_tab.buffer_id)
+        cached = self._cached_symbols_for_revision(file_path)
+        if cached is not None:
+            outline_panel.set_outline(cached, file_path)
+            if editor_widget is not None and self._host.outline_follow_cursor():
+                line_number = editor_widget.textCursor().blockNumber() + 1
+                outline_panel.highlight_symbol_at_line(line_number)
+            return
         source = editor_widget.toPlainText() if editor_widget is not None else active_tab.current_content
         self._schedule_outline_parse(
             file_path=file_path,

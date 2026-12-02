@@ -62,6 +62,8 @@ def render_glyph_icon(
         cached = _CONTEXT_ICON_CACHE.get(key)
         if cached is not None:
             return cached
+        if len(_CONTEXT_ICON_CACHE) >= 512:
+            _CONTEXT_ICON_CACHE.clear()
         icon = icon_from_svg(svg_text, size)
         _CONTEXT_ICON_CACHE[key] = icon
         return icon

@@ -29,6 +29,8 @@ class BreakpointStore:
         self._breakpoint_specs_by_key.clear()
 
     def clear_file(self, file_path: str) -> None:
+        if not self._breakpoints_by_file and not self._breakpoint_specs_by_key:
+            return
         resolved = breakpoint_key(file_path, 0)[0]
         self._breakpoints_by_file.pop(file_path, None)
         self._breakpoints_by_file.pop(resolved, None)

@@ -106,6 +106,7 @@ class EditorGroupsController:
         self._ghost: Optional[QLabel] = None
         self._drop_overlay: Optional[QFrame] = None
         self._accent_color = "#3366FF"
+        self._applied_accent_color: Optional[str] = None
         self._last_path_query: Optional[str] = None
 
     # -- Construction ------------------------------------------------------
@@ -155,19 +156,22 @@ class EditorGroupsController:
             pass
 
     def apply_theme_colors(self, *, accent: str) -> None:
-        self._accent_color = accent or "#3366FF"
-        if self._ghost is not None:
-            self._ghost.setStyleSheet(
-                f"background: {self._accent_color}; color: white; padding: 3px 8px; border-radius: 3px;"
-            )
-        if self._drop_overlay is not None:
-            # The fill is the theme accent, faint, so it tints light and dark editors alike.
-            fill = QColor(self._accent_color)
-            self._drop_overlay.setStyleSheet(
-                f"QFrame#shell\\.editorGroups\\.dropOverlay {{ background: rgba({fill.red()}, {fill.green()}, {fill.blue()}, 40);"
-                f" border: 2px dashed {self._accent_color}; }}"
-            )
-        self._refresh_accents(force=True)
+        new_accent = accent or "#3366FF"
+        self._accent_color = new_accent
+        if new_accent != self._applied_accent_color:
+            self._applied_accent_color = new_accent
+            if self._ghost is not None:
+                self._ghost.setStyleSheet(
+                    f"background: {new_accent}; color: white; padding: 3px 8px; border-radius: 3px;"
+                )
+            if self._drop_overlay is not None:
+                # The fill is the theme accent, faint, so it tints light and dark editors alike.
+                fill = QColor(new_accent)
+                self._drop_overlay.setStyleSheet(
+                    f"QFrame#shell\\.editorGroups\\.dropOverlay {{ background: rgba({fill.red()}, {fill.green()}, {fill.blue()}, 40);"
+                    f" border: 2px dashed {new_accent}; }}"
+                )
+        self._refresh_accents()
 
     def _add_group(self) -> EditorGroup:
         assert self._splitter is not None

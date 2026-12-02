@@ -97,7 +97,8 @@ class DiskConflictInfoBar(QFrame):
 
     def apply_theme(self, tokens: ShellThemeTokens) -> None:
         self._tokens = tokens
-        self._apply_look()
+        if self._state is not None or self.isVisible():
+            self._apply_look()
 
     def _apply_look(self) -> None:
         tokens = self._tokens

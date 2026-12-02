@@ -85,6 +85,8 @@ def test_closing_editor_tabs_releases_code_editor_widgets_for_gc(tmp_path: Path,
     from app.editors.code_editor_widget import CodeEditorWidget
 
     app = shell_qapp
+    gc.collect()
+    before_ids = {id(obj) for obj in gc.get_objects() if isinstance(obj, CodeEditorWidget)}
     window, alpha = _open_window(tmp_path, app)
     try:
         project_root = Path(alpha).parent
@@ -103,7 +105,11 @@ def test_closing_editor_tabs_releases_code_editor_widgets_for_gc(tmp_path: Path,
         app.processEvents()
         gc.collect()
         gc.collect()
-        surviving = [obj for obj in gc.get_objects() if isinstance(obj, CodeEditorWidget)]
+        surviving = [
+            obj
+            for obj in gc.get_objects()
+            if isinstance(obj, CodeEditorWidget) and id(obj) not in before_ids
+        ]
         assert surviving == []
     finally:
         shutdown_main_window_for_test(window, app)

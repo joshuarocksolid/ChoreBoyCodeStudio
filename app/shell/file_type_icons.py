@@ -492,19 +492,64 @@ _cached_ext_map: dict[str, QIcon] | None = None
 _cached_name_map: dict[str, QIcon] | None = None
 
 
+class _LazyIconMap(dict):
+    """Dict of extension/filename -> QIcon that builds each QIcon on first lookup."""
+
+    def __init__(self, builders: dict[str, Callable[[], QIcon]]) -> None:
+        super().__init__()
+        self._builders = builders
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._builders
+
+    def __len__(self) -> int:
+        return len(self._builders)
+
+    def __bool__(self) -> bool:
+        return bool(self._builders)
+
+    def __iter__(self):  # type: ignore[override]
+        return iter(self._builders)
+
+    def keys(self):  # type: ignore[override]
+        return self._builders.keys()
+
+    def __getitem__(self, key: str) -> QIcon:
+        if super().__contains__(key):
+            return super().__getitem__(key)
+        builder = self._builders[key]
+        icon = builder()
+        super().__setitem__(key, icon)
+        return icon
+
+    def get(self, key: str, default: object = None):  # type: ignore[override]
+        if key in self._builders:
+            return self[key]
+        return default
+
+    def items(self):  # type: ignore[override]
+        return [(key, self[key]) for key in self._builders]
+
+    def values(self):  # type: ignore[override]
+        return [self[key] for key in self._builders]
+
+    def copy(self) -> dict[str, QIcon]:
+        return {key: self[key] for key in self._builders}
+
+
 def build_file_type_icon_map() -> dict[str, QIcon]:
-    """Return extension -> QIcon mapping.  Cached after first call."""
+    """Return extension -> QIcon mapping.  Cached and materialized lazily per key."""
     global _cached_ext_map
     if _cached_ext_map is None:
-        _cached_ext_map = {ext: builder() for ext, builder in _EXT_ICON_BUILDERS.items()}
+        _cached_ext_map = _LazyIconMap(_EXT_ICON_BUILDERS)
     return _cached_ext_map
 
 
 def build_filename_icon_map() -> dict[str, QIcon]:
-    """Return lowercase-filename -> QIcon mapping.  Cached after first call."""
+    """Return lowercase-filename -> QIcon mapping.  Cached and materialized lazily per key."""
     global _cached_name_map
     if _cached_name_map is None:
-        _cached_name_map = {name: builder() for name, builder in _FILENAME_ICON_BUILDERS.items()}
+        _cached_name_map = _LazyIconMap(_FILENAME_ICON_BUILDERS)
     return _cached_name_map
 
 
