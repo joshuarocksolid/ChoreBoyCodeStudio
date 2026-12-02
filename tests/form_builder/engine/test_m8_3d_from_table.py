@@ -6,6 +6,7 @@ from __future__ import annotations
 import sqlite3
 import sys
 import time
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, List, Optional, Tuple
@@ -298,7 +299,8 @@ def test_keyword_column_names_still_generate(tmp_path: Path) -> None:
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     table = next(item for item in schema.tables if item.name == "order")
@@ -459,7 +461,8 @@ def _shop(tmp_path: Path) -> Tuple[Path, Schema]:
     (root / "data").mkdir()
     database = root / "data" / "shop.db"
     build(str(database))
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     return root, schema
@@ -765,7 +768,8 @@ def test_spaced_names_keep_the_lookup_and_skip_fb307(tmp_path: Path) -> None:
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     table = next(item for item in schema.tables if item.name == "first name")
@@ -802,7 +806,8 @@ def test_a_line_without_a_unique_position_writes_the_next_number(tmp_path: Path)
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     request = TableRequest(
@@ -936,7 +941,8 @@ def test_a_refused_line_column_is_left_out_and_the_note_still_saves(tmp_path: Pa
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     request = TableRequest(
@@ -990,7 +996,8 @@ def test_a_refused_line_link_is_not_planned(tmp_path: Path) -> None:
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     request = TableRequest(
         "shop",
         "jobs",
@@ -1052,7 +1059,8 @@ def test_a_nullable_position_sorts_after_reload(tmp_path: Path) -> None:
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     request = TableRequest(
@@ -1338,7 +1346,8 @@ def _staff_shop(tmp_path: Path, position_sql: str) -> Tuple[Path, Schema]:
     )
     connection.commit()
     connection.close()
-    schema = read_sqlite_file(str(database), "shop", read_at="2026-11-03T00:00:00")
+    read_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema = read_sqlite_file(str(database), "shop", read_at=read_at)
     _save_schema(root, schema)
     _save_connection(root)
     return root, schema
