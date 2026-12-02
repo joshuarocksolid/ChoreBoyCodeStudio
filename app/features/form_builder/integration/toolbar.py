@@ -379,7 +379,7 @@ class FormToolbar(QWidget):
             "Zoom out" if zoom_ready else "Zoom is not available yet",
             self,
         )
-        self.zoom_label = _tool(
+        self.zoom_label = _chevron_tool(
             "100%",
             "formBuilder.zoomLabel",
             "Choose a zoom" if zoom_ready else "Zoom is not available yet",
@@ -712,7 +712,7 @@ class FormToolbar(QWidget):
             if button is not None and kind.glyph:
                 _paint_glyph(button, kind.glyph, tokens, 16)
         ink = tokens.icon_muted or tokens.text_muted or tokens.text_primary
-        for button in (self.text_size, self.two_widths):
+        for button in (self.zoom_label, self.text_size, self.two_widths):
             if isinstance(button, _ChevronTool):
                 button.set_chevron_ink(ink)
 

@@ -131,6 +131,19 @@ QLabel#shell\\.settings\\.shopSharing\\.error {{
 }}
 """
 def settings_section_combo_spin_font(tokens: ShellThemeTokens) -> str:
+    from app.shell.style_sheet_sections_controls import ensure_dropdown_chevron_svg
+
+    chevron = ensure_dropdown_chevron_svg(tokens.text_muted or tokens.text_primary)
+    arrow_rule = (
+        f'QDialog#shell\\.settingsDialog QComboBox::down-arrow,\n'
+        f'QDialog#shell\\.settingsDialog QFontComboBox::down-arrow {{\n'
+        f'    image: url("{chevron}");\n'
+        f'    width: 10px;\n'
+        f'    height: 10px;\n'
+        f'}}\n'
+        if chevron
+        else ""
+    )
     return f"""/* -- Combo boxes --------------------------------------------------------- */
 QDialog#shell\\.settingsDialog QComboBox {{
     background: {tokens.input_bg};
@@ -148,11 +161,14 @@ QDialog#shell\\.settingsDialog QComboBox:focus {{
     border-color: {tokens.accent};
     border-width: {tokens.focus_border_width}px;
 }}
-QDialog#shell\\.settingsDialog QComboBox::drop-down {{
+QDialog#shell\\.settingsDialog QComboBox::drop-down,
+QDialog#shell\\.settingsDialog QFontComboBox::drop-down {{
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
     border: none;
-    width: 20px;
+    width: 22px;
 }}
-QDialog#shell\\.settingsDialog QComboBox QAbstractItemView {{
+{arrow_rule}QDialog#shell\\.settingsDialog QComboBox QAbstractItemView {{
     background: {tokens.panel_bg};
     color: {tokens.text_primary};
     border: 1px solid {tokens.border};

@@ -18,7 +18,7 @@ from app.qt.QtWidgets import (
 )
 from app.qt.qt_compat import event_pos
 
-from app.shell.outline.outline_icons import chevron_icon, make_codicon_text_icon
+from app.shell.outline.outline_icons import chevron_icon, outline_action_icon
 from app.shell.outline.outline_tree import (
     SORT_CATEGORY,
     SORT_NAME,
@@ -279,11 +279,11 @@ class _OutlineHeaderBar(QWidget):
 
     def _update_action_icons(self) -> None:
         color = self._resolved_icon_color()
-        self._filter_btn.setIcon(make_codicon_text_icon("F", color))
-        self._follow_btn.setIcon(make_codicon_text_icon("\u00b7", color))
-        self._sort_btn.setIcon(make_codicon_text_icon("\u21f5", color))
-        self._collapse_all_btn.setIcon(make_codicon_text_icon("\u2212", color))
-        self._more_btn.setIcon(make_codicon_text_icon("\u22ef", color))
+        self._filter_btn.setIcon(outline_action_icon("filter", color))
+        self._follow_btn.setIcon(outline_action_icon("follow", color))
+        self._sort_btn.setIcon(outline_action_icon("sort", color))
+        self._collapse_all_btn.setIcon(outline_action_icon("collapse", color))
+        self._more_btn.setIcon(outline_action_icon("more", color))
 
     def _refresh_action_visibility(self) -> None:
         if self._collapsed:

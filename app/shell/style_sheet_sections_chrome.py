@@ -173,6 +173,12 @@ QStatusBar#shell\\.statusBar QLabel {{
     font-size: 11px;
     padding: 0 4px;
 }}
+QStatusBar#shell\\.statusBar QSizeGrip {{
+    background: transparent;
+    image: none;
+    width: 10px;
+    height: 10px;
+}}
 QLabel#shell\\.formTimingsLabel {{
     color: {tokens.gutter_text};
 }}
@@ -247,8 +253,15 @@ QToolButton#shell\\.statusBar\\.activeRunConfig {{
     color: {tokens.text_muted};
     border: none;
     border-radius: 4px;
-    padding: 1px 6px;
+    padding: 1px 18px 1px 6px;
     font-size: 11px;
+}}
+QToolButton#shell\\.statusBar\\.activeRunConfig::menu-indicator {{
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    right: 4px;
+    width: 10px;
+    height: 10px;
 }}
 QToolButton#shell\\.statusBar\\.activeRunConfig:hover {{
     background: {tokens.tree_hover_bg};
