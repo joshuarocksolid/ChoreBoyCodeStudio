@@ -131,7 +131,7 @@ def _prune_invalid_projects(project_paths: list[str]) -> list[str]:
 def _is_valid_project_root(project_path: str) -> bool:
     try:
         validate_openable_project_root(project_path)
-    except (ProjectStructureValidationError, ValueError):
+    except (ProjectStructureValidationError, ValueError, OSError):
         return False
     return True
 

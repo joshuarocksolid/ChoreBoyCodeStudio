@@ -357,12 +357,23 @@ def _require_existing_project_root(project_root: PathInput) -> Path:
     except ValueError as exc:
         raise ProjectStructureValidationError(str(exc), project_root=Path(project_root)) from exc
 
-    if not resolved_root.exists():
+    # An unmounted removable drive can leave a mount point this user may not
+    # stat (EACCES), which Path.exists() raises instead of returning False.
+    try:
+        exists = resolved_root.exists()
+        is_dir = exists and resolved_root.is_dir()
+    except OSError as exc:
+        raise ProjectStructureValidationError(
+            f"Project folder cannot be read ({exc.strerror or exc}). "
+            "If it is on a removable drive, plug the drive in.",
+            project_root=resolved_root,
+        ) from exc
+    if not exists:
         raise ProjectStructureValidationError(
             "Project folder not found.",
             project_root=resolved_root,
         )
-    if not resolved_root.is_dir():
+    if not is_dir:
         raise ProjectStructureValidationError(
             "Project root must be a directory.",
             project_root=resolved_root,

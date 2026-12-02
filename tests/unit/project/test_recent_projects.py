@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -78,6 +79,28 @@ def test_load_recent_projects_prunes_invalid_entries(tmp_path: Path) -> None:
     )
 
     result = load_recent_projects(state_root=state_root)
+
+    assert result == [str(valid_project.resolve())]
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="root ignores directory permissions")
+def test_load_recent_projects_drops_entry_whose_folder_cannot_be_stat(tmp_path: Path) -> None:
+    """An unmounted drive's mount point can raise EACCES on stat; recents must not crash (Clair, v0.4.14)."""
+    state_root = tmp_path / "state"
+    valid_project = _write_valid_project(tmp_path / "valid_project", name="Valid")
+    mount_point = tmp_path / "sdb1"
+    mount_point.mkdir()
+    unreachable = mount_point / "Job Manager"
+    state_root.mkdir()
+    (state_root / "recent_projects.json").write_text(
+        json.dumps({"schema_version": 1, "projects": [str(unreachable), str(valid_project)]}),
+        encoding="utf-8",
+    )
+    mount_point.chmod(0)
+    try:
+        result = load_recent_projects(state_root=state_root)
+    finally:
+        mount_point.chmod(0o755)
 
     assert result == [str(valid_project.resolve())]
 
