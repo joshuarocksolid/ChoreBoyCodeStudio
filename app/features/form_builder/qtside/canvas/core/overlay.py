@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field, replace
-from typing import Callable, Dict, Hashable, List, Literal, Mapping, Optional, Sequence, Set, Tuple, Union
+from typing import Callable, Dict, FrozenSet, Hashable, List, Literal, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from app.features.form_builder.engine.ids import NodeId
 from app.features.form_builder.engine.query.direct import EMPTY, KnobSet, Readout, Site, Spacing, Turn
@@ -590,18 +590,30 @@ def _dimmed(items: Sequence[Item]) -> List[Item]:
 
 
 _REFRESH_LAYERS = frozenset({"feeds", "logic_badges"})
+SPLICE_LAYERS = frozenset({"feeds", "logic_badges", "tab_order"})
 
 
-def splice_layers(frame: OverlayFrame, static: StaticLayer, inputs: FrameInputs) -> OverlayFrame:
-    """Replace feed and logic-badge marks. The rest of the frame stays.
+def splice_layers(
+    frame: OverlayFrame,
+    static: StaticLayer,
+    inputs: FrameInputs,
+    layer_names: FrozenSet[str] = _REFRESH_LAYERS,
+) -> OverlayFrame:
+    """Replace only ``layer_names`` overlay marks. The rest of the frame stays.
 
-    Those two layers emit no hit targets, so the previous target list is kept.
-    A target they do emit is prepended, which is where ``build_frame`` puts layer targets.
+    None of ``SPLICE_LAYERS`` emit hit targets, so the previous target list is
+    kept. A target they do emit is prepended, which is where ``build_frame``
+    puts layer targets.
     """
+    strip_tab_chips = "tab_order" in layer_names
     kept: List[Item] = []
     insert_at: Optional[int] = None
     for item in frame.items:
-        if isinstance(item, LayerItem) and item.layer in _REFRESH_LAYERS:
+        if isinstance(item, LayerItem) and item.layer in layer_names:
+            if insert_at is None:
+                insert_at = len(kept)
+            continue
+        if strip_tab_chips and isinstance(item, Chip) and item.role == "tab":
             if insert_at is None:
                 insert_at = len(kept)
             continue
@@ -609,7 +621,7 @@ def splice_layers(frame: OverlayFrame, static: StaticLayer, inputs: FrameInputs)
     fresh: List[Item] = []
     fresh_targets: List[Tuple[CanvasRect, Target]] = []
     for layer in inputs.layers:
-        if layer.name not in _REFRESH_LAYERS:
+        if layer.name not in layer_names:
             continue
         try:
             output = layer.build(static, inputs, layer.state)

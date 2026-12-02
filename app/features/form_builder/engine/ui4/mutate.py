@@ -114,6 +114,31 @@ def apply(doc: UiDocument, op: Op) -> Op:
         last_touched = _touched
 
 
+def _form_row_partner_names(doc: UiDocument, node: Node) -> Tuple[str, ...]:
+    """Object names of widgets sharing a QFormLayout row with ``node``. O(1)."""
+    item_node: Optional[Node] = None
+    if node.kind == "item":
+        item_node = node
+    elif node.parent_id is not None:
+        parent = doc._nodes.get(node.parent_id)
+        if parent is not None and parent.kind == "item":
+            item_node = parent
+    if item_node is None or item_node.parent_id is None:
+        return ()
+    layout = doc._nodes.get(item_node.parent_id)
+    if layout is None or layout.kind != "layout" or layout.field("class_name") != "QFormLayout":
+        return ()
+    target_row = item_node.field("row") or 0
+    names: List[str] = []
+    for sibling in layout.children("items"):
+        if (sibling.field("row") or 0) != target_row:
+            continue
+        for child in sibling.children("content"):
+            if isinstance(child, WidgetNode) and child.object_name and child.object_name not in names:
+                names.append(child.object_name)
+    return tuple(names)
+
+
 def _insert(doc: UiDocument, op: InsertNodeOp) -> Op:
     parent = _require(doc, op.parent)
     _require_slot(parent.kind, op.slot, op.spec.kind)
@@ -134,13 +159,18 @@ def _insert(doc: UiDocument, op: InsertNodeOp) -> Op:
     if _spec_has_custom(op.spec):
         doc._rebuild_custom_index()
     doc._bump()
+    inserted_node = doc._nodes[op.spec.id]
+    inserted_widgets = tuple(item.id for item in _walk(inserted_node) if isinstance(item, WidgetNode))
     added = doc._added_widgets
     if added is not None:
-        for item in _walk(doc._nodes[op.spec.id]):
-            if isinstance(item, WidgetNode):
-                added.append((doc.structure_revision, item.id))
+        for wid in inserted_widgets:
+            added.append((doc.structure_revision, wid))
         if len(added) > 32:
             doc._added_widgets = None
+    doc._note_structure_edit(
+        "add",
+        (inserted_widgets, _form_row_partner_names(doc, inserted_node)),
+    )
     return RemoveNodeOp(op.spec.id)
 
 
@@ -155,6 +185,10 @@ def _remove(doc: UiDocument, op: RemoveNodeOp) -> Op:
     index = node.slot_index
     snapshot = node.to_spec()
     custom = _node_has_custom(node)
+    removed_widgets = tuple(item for item in _walk(node) if isinstance(item, WidgetNode))
+    removed_ids = tuple(item.id for item in removed_widgets)
+    removed_names = tuple(item.object_name for item in removed_widgets if item.object_name)
+    partners = _form_row_partner_names(doc, node)
     parent = doc._nodes[parent_id]
     kids = [child for child in parent.children(slot) if child.id != op.node]
     _forget_subtree(doc, node)
@@ -163,6 +197,7 @@ def _remove(doc: UiDocument, op: RemoveNodeOp) -> Op:
         doc._rebuild_custom_index()
     doc._added_widgets = None
     doc._bump()
+    doc._note_structure_edit("remove", (removed_ids, removed_names, partners))
     return InsertNodeOp(parent=parent_id, slot=slot, index=index, spec=snapshot)
 
 
@@ -179,6 +214,7 @@ def _move(doc: UiDocument, op: MoveNodeOp) -> Op:
     old_parent = node.parent_id
     old_slot = node.parent_slot
     old_index = node.slot_index
+    old_partners = _form_row_partner_names(doc, node)
     destination = list(parent.children(op.slot))
     if old_parent == op.parent and old_slot == op.slot:
         destination = [item for item in destination if item.id != op.node]
@@ -200,6 +236,9 @@ def _move(doc: UiDocument, op: MoveNodeOp) -> Op:
         doc._rebuild_custom_index()
     doc._added_widgets = None
     doc._bump()
+    moved_node = doc._nodes[op.node]
+    new_partners = _form_row_partner_names(doc, moved_node)
+    doc._note_structure_edit("move", (old_partners + new_partners,))
     return MoveNodeOp(node=op.node, parent=old_parent, slot=old_slot, index=old_index)
 
 
@@ -279,14 +318,31 @@ def _set_field(doc: UiDocument, op: SetFieldOp) -> Op:
     old = node.field(op.field)
     updated = _fields_with(node, op.field, op.value)
     _bubble(doc, updated)
+    renamed_pair: Optional[Tuple[Optional[str], Optional[str]]] = None
     if _NAME_FIELD.get(node.kind) == op.field:
         old_name = old if isinstance(old, str) else None
         new_name = op.value if isinstance(op.value, str) else None
         doc._rebind_name(node.id, old_name, new_name)
         doc._added_widgets = None
+        renamed_pair = (old_name, new_name)
     if node.kind == "customwidget" and op.field == "class_name":
         doc._rebuild_custom_index()
-    doc._bump()
+    structural = not (node.kind == "ui" and op.field == "tabstops")
+    doc._bump(structure=structural)
+    if structural:
+        live = doc._nodes[node.id]
+        if renamed_pair is not None:
+            doc._note_structure_edit(
+                "rename",
+                (
+                    node.id,
+                    renamed_pair[0],
+                    renamed_pair[1],
+                    _form_row_partner_names(doc, live),
+                ),
+            )
+        elif node.kind == "item" and op.field in ("row", "column", "colspan"):
+            doc._note_structure_edit("move", (_form_row_partner_names(doc, live),))
     return SetFieldOp(node=op.node, field=op.field, value=old)
 
 
@@ -346,6 +402,8 @@ def apply_field_batch(doc: UiDocument, ops: Sequence[SetFieldOp]) -> Tuple[Op, .
             doc._rebuild_custom_index()
         for _op in ops:
             doc._bump()
+        if names or any(op.field != "row" for op in ops):
+            doc._structure_edits = None
         return tuple(inverses)
     finally:
         last_touched = _touched
@@ -360,6 +418,7 @@ def _replace_root(doc: UiDocument, op: ReplaceRootOp) -> Op:
     previous = doc.to_spec()
     previous_newline = doc.newline
     doc._added_widgets = None
+    doc._structure_edits = None
     doc._replace_tree(UiDocument.from_spec(op.spec).ui)
     if op.newline is not None:
         doc.newline = op.newline

@@ -85,6 +85,7 @@ class TabOrderBody:
         column.addWidget(self.reset, 0, Qt.AlignmentFlag.AlignLeft)
         self._names: Tuple[str, ...] = ()
         self._painting = False
+        self._applied_chrome: Optional[FormChrome] = None
 
     @property
     def widget(self) -> QWidget:
@@ -107,11 +108,31 @@ class TabOrderBody:
         current = self.list.currentRow()
         self._painting = True
         self._names = names
-        self.list.clear()
-        for number, stop in enumerate(stops, 1):
-            item = QListWidgetItem(row_text(number, stop.name, stop.qt_class))
-            item.setData(Qt.ItemDataRole.UserRole, stop.name)
-            self.list.addItem(item)
+        if self.list.count() == len(stops) and stops:
+            self.list.setUpdatesEnabled(False)
+            try:
+                for row_index, stop in enumerate(stops):
+                    item = self.list.item(row_index)
+                    label = row_text(row_index + 1, stop.name, stop.qt_class)
+                    if item.text() != label:
+                        item.setText(label)
+                    if item.data(Qt.ItemDataRole.UserRole) != stop.name:
+                        item.setData(Qt.ItemDataRole.UserRole, stop.name)
+            finally:
+                self.list.setUpdatesEnabled(True)
+            self._painting = False
+            if current < 0 or current >= self.list.count():
+                self.list.setCurrentRow(max(0, min(current, self.list.count() - 1)))
+            return
+        self.list.setUpdatesEnabled(False)
+        try:
+            self.list.clear()
+            for number, stop in enumerate(stops, 1):
+                item = QListWidgetItem(row_text(number, stop.name, stop.qt_class))
+                item.setData(Qt.ItemDataRole.UserRole, stop.name)
+                self.list.addItem(item)
+        finally:
+            self.list.setUpdatesEnabled(True)
         self._painting = False
         if self.list.count():
             self.list.setCurrentRow(max(0, min(current, self.list.count() - 1)))
@@ -126,8 +147,9 @@ class TabOrderBody:
 
     def apply_chrome(self, chrome: Optional[FormChrome]) -> None:
         """Panel fill and primary text. The viewport otherwise stays the platform white."""
-        if chrome is None:
+        if chrome is None or chrome == self._applied_chrome:
             return
+        self._applied_chrome = chrome
         fill = chrome.input or chrome.panel
         ink = chrome.text
         chosen = chrome.selected or chrome.row_hover

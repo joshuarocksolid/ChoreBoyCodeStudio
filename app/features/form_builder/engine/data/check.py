@@ -112,7 +112,10 @@ def _records_without_source(doc: object, connections: object, schema: object) ->
         for entry in _properties(node):
             if not is_signal_property(entry.name) or not isinstance(entry.value, StringValue):
                 continue
-            read = parse_steps(entry.value.text)
+            text = entry.value.text
+            if not any(verb in text for verb in RECORD_VERBS):
+                continue
+            read = parse_steps(text)
             if read.error is not None or not any(step.verb in RECORD_VERBS for step in read.steps):
                 continue
             found.append(

@@ -87,6 +87,7 @@ class ConnectionHost(QObject):
         self._viewport: Optional[QObject] = None
         self._swallow_delete = False
         self._said = False
+        self._last_layers: Optional[Tuple[object, ...]] = None
 
     @property
     def show_all(self) -> bool:
@@ -119,35 +120,45 @@ class ConnectionHost(QObject):
                 QTimer.singleShot(0, self, self.sync)
             return
         self._wire(surface)
-        from app.features.form_builder.engine.logic.events import read_events
         from app.features.form_builder.qtside.canvas.layers.connections import ARROWS, ArrowState
         from app.features.form_builder.qtside.canvas.layers.feeds import NAME as FEEDS
-        from app.features.form_builder.qtside.canvas.layers.feeds import form_has_rules
         from app.features.form_builder.qtside.canvas.layers.logic_badges import NAME as BADGES
 
         canvas = workbench.canvas
-        document = workbench._session.document
-        has_rules = form_has_rules(document)
-        badges, scope = layer_plan(
-            bool(surface.can_use_overlays()),
-            str(getattr(surface._modes, "active", "") or ""),
-            _behavior(workbench),
-            self._show_all,
-            bool(read_events(document)),
-            has_rules,
-        )
-        if badges:
-            canvas.show_layer(BADGES, True)
+        overlay = str(getattr(surface._modes, "active", "") or "")
+        design = bool(surface.can_use_overlays())
+        if not design or overlay in ("tab_order", "buddies"):
+            has_rules = False
+            badges, scope = False, None
         else:
-            canvas.hide_layer(BADGES)
-        if scope is None:
-            canvas.hide_layer(ARROWS)
-        else:
-            canvas.show_layer(ARROWS, ArrowState(scope, self._hover, self._aimed))
-        if scope is not None and has_rules:
-            canvas.show_layer(FEEDS, scope)
-        else:
-            canvas.hide_layer(FEEDS)
+            from app.features.form_builder.engine.logic.events import read_events
+            from app.features.form_builder.qtside.canvas.layers.feeds import form_has_rules
+
+            document = workbench._session.document
+            has_rules = form_has_rules(document)
+            badges, scope = layer_plan(
+                design,
+                overlay,
+                _behavior(workbench),
+                self._show_all,
+                bool(read_events(document)),
+                has_rules,
+            )
+        layer_key: Tuple[object, ...] = (badges, scope, has_rules, self._hover, self._aimed)
+        if layer_key != self._last_layers:
+            self._last_layers = layer_key
+            if badges:
+                canvas.show_layer(BADGES, True)
+            else:
+                canvas.hide_layer(BADGES)
+            if scope is None:
+                canvas.hide_layer(ARROWS)
+            else:
+                canvas.show_layer(ARROWS, ArrowState(scope, self._hover, self._aimed))
+            if scope is not None and has_rules:
+                canvas.show_layer(FEEDS, scope)
+            else:
+                canvas.hide_layer(FEEDS)
         self._announce()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
@@ -202,7 +213,18 @@ class ConnectionHost(QObject):
         for button in getattr(toolbar, "overlay_toggles", {}).values():
             button.toggled.connect(self.sync)
 
-    def _on_log(self, *_ignored: object) -> None:
+    def _on_log(self, change: object = None, *_ignored: object) -> None:
+        if change is not None and not (
+            getattr(change, "replaced", False)
+            or getattr(change, "added", None)
+            or getattr(change, "removed", None)
+            or getattr(change, "renamed", ())
+            or getattr(change, "structure_dirty", None)
+            or getattr(change, "property_dirty", ())
+        ):
+            changes = getattr(change, "changes", ())
+            if changes and all(getattr(item, "field", None) == "tabstops" for item in changes):
+                return
         self._aimed = None
         self.sync()
 

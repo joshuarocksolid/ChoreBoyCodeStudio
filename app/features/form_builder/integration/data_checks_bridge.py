@@ -36,17 +36,67 @@ _BEHAVIOR_ONLY = frozenset(
 )
 
 
-def _behavior_only(change: object) -> bool:
+def _behavior_only(session: object, change: object) -> bool:
     """True when this edit cannot change a data diagnostic."""
 
     if change is None or getattr(change, "replaced", False) or getattr(change, "renamed", ()):
         return False
+    changes = getattr(change, "changes", ())
     if getattr(change, "added", None) or getattr(change, "removed", None) or getattr(change, "structure_dirty", None):
-        return False
+        # Native <connection> inserts/removes on <ui> never touch data diagnostics.
+        if not changes:
+            return False
+        for item in changes:
+            if hasattr(item, "old_parent"):
+                return False
+            if hasattr(item, "subtree"):
+                if getattr(item, "kind", None) != "connection" and getattr(item, "slot", None) != "connections":
+                    return False
     dirty = getattr(change, "property_dirty", ())
     if not dirty:
+        return bool(changes) and all(
+            getattr(item, "field", None) == "tabstops"
+            or getattr(item, "kind", None) == "connection"
+            or getattr(item, "slot", None) == "connections"
+            for item in changes
+        )
+    if all(name in _BEHAVIOR_ONLY for _owner, _kind, name in dirty):
+        return True
+    from app.features.form_builder.engine.logic.storage import is_signal_property
+
+    if not all(name in _BEHAVIOR_ONLY or is_signal_property(name) for _owner, _kind, name in dirty):
         return False
-    return all(name in _BEHAVIOR_ONLY for _owner, _kind, name in dirty)
+    document = getattr(session, "document", None)
+    if document is None:
+        return False
+    from app.features.form_builder.engine.data.source import has_data_source
+
+    if has_data_source(document):
+        return True
+    # Without a data source, only FB318 inspects signal properties (for record verbs).
+    from app.features.form_builder.engine.logic.verbs.m8 import RECORD_VERBS
+    from app.features.form_builder.engine.ui4.values import StringValue
+
+    signal_targets = {(owner, name) for owner, _kind, name in dirty if is_signal_property(name)}
+    diagnostics = getattr(session, "diagnostics", None)
+    rows_fn = getattr(diagnostics, "rows", None)
+    if callable(rows_fn):
+        existing = rows_fn(SOURCE)
+        if isinstance(existing, (list, tuple)):
+            for row in existing:
+                if getattr(row, "code", None) != "FB318":
+                    continue
+                loc = getattr(row, "location", None)
+                if (getattr(loc, "node_id", None), getattr(loc, "property_name", None)) in signal_targets:
+                    return False
+    for owner, name in signal_targets:
+        node = document.get(owner)
+        entry = node.prop(name) if node is not None and hasattr(node, "prop") else None
+        if entry is not None and isinstance(entry.value, StringValue):
+            text = entry.value.text
+            if any(verb in text for verb in RECORD_VERBS):
+                return False
+    return True
 
 
 def arm(session: object) -> None:
@@ -62,7 +112,7 @@ def arm(session: object) -> None:
     from app.features.form_builder.engine.events import PRIORITY_DIAGNOSTICS
 
     def refresh(_change: object = None) -> None:
-        if _behavior_only(_change):
+        if _behavior_only(session, _change):
             return
         publish_session(session)
 

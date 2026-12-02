@@ -117,6 +117,8 @@ from app.features.form_builder.qtside.canvas.core.place import resolve_at
 from app.features.form_builder.qtside.canvas.core.space import CanvasPoint, CanvasRect, FormPoint
 from app.features.form_builder.qtside.canvas import layers as canvas_layers
 from app.features.form_builder.qtside.canvas.core.overlay import (
+    MODE_LAYERS,
+    SPLICE_LAYERS,
     ActiveLayer,
     FrameInputs,
     StaticLayer,
@@ -215,6 +217,7 @@ class CanvasController:
             (),
         )
         self._frame_stamp: Optional[Tuple[object, ...]] = None
+        self._frame_layer_stamps: Dict[str, Tuple[object, int]] = {}
         self._frame_requested = False
         self._pending_reveal: Optional[NodeId] = None
         self._greeted = False
@@ -1268,14 +1271,31 @@ class CanvasController:
         selection = self._session.selection.state
         self._stage.set_name_chip_select(any(layer.name == "tab_order" for layer in self._layers))
         inputs = self._frame_inputs(view, selection)
-        # A rule commit leaves the static layer and the structure alone. Feeds and
-        # badges are the only marks that read the new formula text.
-        if not static and self._frame_stamp == self._frame_stamp_of(inputs):
-            self._frame = splice_layers(self._frame, self._static, inputs)
-            self._sync_refusal_access()
-            return
+        base_stamp = self._frame_stamp_of(inputs)
+        layer_stamps = {
+            layer.name: (layer.state, _overlay_stamp(layer.name, inputs.document))
+            for layer in inputs.layers
+        }
+        # A rule commit or tab-order renumbering leaves the static layer and
+        # base frame untouched. Splice only the changed overlay layers.
+        if not static and self._frame_stamp == base_stamp:
+            changed = frozenset(
+                name
+                for name in (self._frame_layer_stamps.keys() | layer_stamps.keys())
+                if self._frame_layer_stamps.get(name) != layer_stamps.get(name)
+            )
+            if not changed:
+                self._frame = splice_layers(self._frame, self._static, inputs)
+                self._sync_refusal_access()
+                return
+            if changed <= SPLICE_LAYERS:
+                self._frame = splice_layers(self._frame, self._static, inputs, layer_names=changed)
+                self._frame_layer_stamps = layer_stamps
+                self._sync_refusal_access()
+                return
         self._frame = build_frame(self._static, inputs)
-        self._frame_stamp = self._frame_stamp_of(inputs)
+        self._frame_stamp = base_stamp
+        self._frame_layer_stamps = layer_stamps
         self._sync_refusal_access()
 
     def _frame_inputs(self, view: ViewMap, selection: SelectionState) -> FrameInputs:
@@ -1313,9 +1333,7 @@ class CanvasController:
         shown_key: Tuple[Tuple[int, int], ...] = ()
         if shown:
             shown_key = tuple(sorted((int(node), page) for node, page in shown.items()))
-        layers = tuple(
-            (layer.name, layer.state, _overlay_stamp(layer.name, inputs.document)) for layer in inputs.layers
-        )
+        dim = any(layer.name in MODE_LAYERS for layer in inputs.layers)
         return (
             None if static is None else id(static.placed),
             None if static is None else id(static.content),
@@ -1334,7 +1352,7 @@ class CanvasController:
             inputs.knobs,
             inputs.readout,
             inputs.refusals,
-            layers,
+            dim,
         )
 
     def _refusal_tips(self) -> Tuple[Tuple[NodeId, str], ...]:

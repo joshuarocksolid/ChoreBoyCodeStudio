@@ -108,6 +108,10 @@ class UiDocument:
         # Widgets inserted since the last full snapshot, or None after a remove,
         # move, or rename. Row shifts leave it alone: a paste can patch.
         self._added_widgets: Optional[List[Tuple[int, NodeId]]] = []
+        # Structural edits (structure_revision, kind, payload) for incremental
+        # spoken-name cache patching; None only after ReplaceRootOp.
+        self._structure_edits: Optional[List[Tuple[int, str, object]]] = []
+        self._structure_edits_floor: int = 0
         self._event_only_depth = 0
         self._structure_memos: Dict[str, Tuple[int, Any]] = {}
         self._nodes: Dict[NodeId, Node] = {}
@@ -189,6 +193,28 @@ class UiDocument:
 
     def _reset_added_widgets(self) -> None:
         self._added_widgets = []
+
+    def structure_edits_since(
+        self, structure_revision: int
+    ) -> Optional[Tuple[Tuple[int, str, object], ...]]:
+        """Structural edits recorded after ``structure_revision``, or None if a rebuild is required."""
+        edits = self._structure_edits
+        if edits is None or structure_revision < self._structure_edits_floor:
+            return None
+        return tuple(entry for entry in edits if entry[0] > structure_revision)
+
+    def _reset_structure_edits(self) -> None:
+        self._structure_edits = []
+        self._structure_edits_floor = self._structure_revision
+
+    def _note_structure_edit(self, kind: str, payload: object) -> None:
+        edits = self._structure_edits
+        if edits is None:
+            return
+        edits.append((self._structure_revision, kind, payload))
+        if len(edits) > 64:
+            self._structure_edits_floor = edits[-64][0]
+            del edits[:-64]
 
     def _note_face(self, node_id: NodeId, name: str) -> None:
         """A caption or formula-facing property just changed."""

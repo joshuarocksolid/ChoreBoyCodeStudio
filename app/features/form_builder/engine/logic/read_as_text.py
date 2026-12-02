@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import weakref
 from dataclasses import dataclass, replace
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from app.features.form_builder.engine.logic.checks import (
     FormulaCheck,
@@ -24,10 +24,19 @@ from app.features.form_builder.engine.logic.formula.env import FormulaEnv
 from app.features.form_builder.engine.logic.formula.speak import speak_text
 from app.features.form_builder.engine.logic.formula_env import env_for
 from app.features.form_builder.engine.logic.storage import FORMULA_KEYS
-from app.features.form_builder.engine.query.tab_stops import buddy_of, caption, display_name, form_row_pairs
+from app.features.form_builder.engine.ids import NodeId
+from app.features.form_builder.engine.query.actions import plain_text, text_of
+from app.features.form_builder.engine.query.tab_stops import (
+    buddy_of,
+    caption,
+    display_name,
+    form_row_pairs,
+    labels,
+)
+from app.features.form_builder.engine.query.tree import takes_tab_focus
 from app.features.form_builder.engine.ui4.defaults import QtClassTable
 from app.features.form_builder.engine.ui4.document import UiDocument
-from app.features.form_builder.engine.ui4.nodes import WidgetNode
+from app.features.form_builder.engine.ui4.nodes import ActionNode, ItemNode, LayoutNode, WidgetNode
 from app.features.form_builder.engine.ui4.values import CStringValue, StringValue
 
 _SUFFIXES = ("Label", "Spin", "Edit", "Button", "Check", "Combo", "Box", "View", "Widget")
@@ -56,7 +65,13 @@ class Sentence:
 
 # One page per live document. The revision sits in the value, so a freed
 # document cannot leave its names for the next object that reuses the address.
-_PREFERRED: "weakref.WeakKeyDictionary[UiDocument, Tuple[int, Dict[str, Tuple[str, bool]]]]" = (
+_PreferredEntry = Tuple[
+    Tuple[int, int],
+    Dict[str, Tuple[str, bool]],
+    Dict[NodeId, str],
+    Dict[str, List[NodeId]],
+]
+_PREFERRED: "weakref.WeakKeyDictionary[UiDocument, _PreferredEntry]" = (
     weakref.WeakKeyDictionary()
 )
 
@@ -84,10 +99,12 @@ def spoken_display(doc: UiDocument, name: str) -> str:
     """The name a sentence uses. A fallback that collides becomes the split object name."""
     preferred = _preferred(doc)
     mine, mine_fallback = preferred.get(name, (_humanize(name), True))
+    if not mine_fallback:
+        return mine
     folded = mine.casefold()
-    taken = {text.casefold() for key, (text, _flag) in preferred.items() if key != name}
-    if mine_fallback and folded in taken:
-        return _split_name(name)
+    for key, (text, _flag) in preferred.items():
+        if key != name and text.casefold() == folded:
+            return _split_name(name)
     return mine
 
 
@@ -99,15 +116,22 @@ def _preferred(doc: UiDocument) -> Dict[str, Tuple[str, bool]]:
     """
     revision = getattr(doc, "structure_revision", None)
     face = getattr(doc, "face_revision", None)
-    stamp = (revision, face)
-    cached = _PREFERRED.get(doc) if isinstance(revision, int) and isinstance(face, int) else None
+    stamp = (revision, face) if isinstance(revision, int) and isinstance(face, int) else None
+    cached = _PREFERRED.get(doc) if stamp is not None else None
     if cached is not None and cached[0] == stamp:
         return cached[1]
     patched = _patch_preferred(doc, cached, revision, face)
-    if patched is not None:
-        _PREFERRED[doc] = (stamp, patched)
-        return patched
-    doc._reset_added_widgets()
+    if patched is not None and stamp is not None:
+        _PREFERRED[doc] = (stamp, patched[0], patched[1], patched[2])
+        return patched[0]
+    doc._reset_structure_edits()
+    label_buddy: Dict[NodeId, str] = {}
+    buddy_by_target: Dict[str, List[NodeId]] = {}
+    for label_id in labels(doc):
+        target = buddy_of(doc, label_id)
+        if target:
+            label_buddy[label_id] = target
+            buddy_by_target.setdefault(target, []).append(label_id)
     captions: Dict[str, str] = {}
     for label_id, field in form_row_pairs(doc):
         if field in captions:
@@ -129,52 +153,236 @@ def _preferred(doc: UiDocument) -> Dict[str, Tuple[str, bool]]:
             found[name] = (captions[name], False)
         else:
             found[name] = (_humanize(name), True)
-    if isinstance(revision, int) and isinstance(face, int):
-        _PREFERRED[doc] = (stamp, found)
+    if stamp is not None:
+        _PREFERRED[doc] = (stamp, found, label_buddy, buddy_by_target)
     return found
+
+
+def _form_row_caption_for_field(doc: UiDocument, node: WidgetNode) -> str:
+    """O(1) QFormLayout row label caption for ``node`` if it sits in a field column."""
+    parent = doc.parent(node.id)
+    if not isinstance(parent, ItemNode) or (parent.column or 0) == 0 or (parent.colspan or 1) > 1:
+        return ""
+    layout = doc.parent(parent.id)
+    if not isinstance(layout, LayoutNode) or layout.class_name != "QFormLayout":
+        return ""
+    if not takes_tab_focus(doc, node):
+        return ""
+    row = parent.row or 0
+    for sibling in layout.items:
+        if (sibling.row or 0) != row or (sibling.column or 0) != 0 or (sibling.colspan or 1) > 1:
+            continue
+        label = sibling.content
+        if isinstance(label, WidgetNode) and label.class_name == "QLabel" and label.object_name:
+            text = caption(doc, label.id)
+            if text and text != label.object_name:
+                return text
+        return ""
+    return ""
+
+
+def _form_row_field_for_label(doc: UiDocument, label_node: WidgetNode) -> str:
+    """O(1) QFormLayout field name paired with ``label_node``, or empty."""
+    if label_node.class_name != "QLabel" or not label_node.object_name:
+        return ""
+    parent = doc.parent(label_node.id)
+    if not isinstance(parent, ItemNode) or (parent.column or 0) != 0 or (parent.colspan or 1) > 1:
+        return ""
+    layout = doc.parent(parent.id)
+    if not isinstance(layout, LayoutNode) or layout.class_name != "QFormLayout":
+        return ""
+    row = parent.row or 0
+    for sibling in layout.items:
+        if (sibling.row or 0) != row or (sibling.column or 0) == 0 or (sibling.colspan or 1) > 1:
+            continue
+        field = sibling.content
+        if isinstance(field, WidgetNode) and field.object_name and takes_tab_focus(doc, field):
+            return field.object_name
+    return ""
+
+
+def _buddy_caption_for(
+    doc: UiDocument,
+    buddy_by_target: Dict[str, List[NodeId]],
+    name: str,
+) -> str:
+    for label_id in buddy_by_target.get(name, ()):
+        label = doc.get(label_id)
+        if not isinstance(label, WidgetNode) or label.class_name != "QLabel" or not label.object_name:
+            continue
+        text = caption(doc, label_id)
+        if text and text != label.object_name:
+            return text
+    return ""
+
+
+def _put_spoken_fast(
+    doc: UiDocument,
+    found: Dict[str, Tuple[str, bool]],
+    buddy_by_target: Dict[str, List[NodeId]],
+    name: str,
+) -> None:
+    """O(1) spoken-name update using the incrementally maintained buddy map."""
+    buddy_text = _buddy_caption_for(doc, buddy_by_target, name)
+    if buddy_text:
+        found[name] = (buddy_text, False)
+        return
+    ids = doc.by_name(name)
+    node = doc.get(ids[0]) if ids else None
+    if isinstance(node, WidgetNode):
+        if node.id == doc.root.id:
+            title = plain_text(text_of(node, "windowTitle"))
+            if title and title != name:
+                found[name] = (title, False)
+                return
+        own_caption = caption(doc, node.id)
+        if own_caption and own_caption != name:
+            found[name] = (own_caption, False)
+            return
+        row_text = _form_row_caption_for_field(doc, node)
+        if row_text:
+            found[name] = (row_text, False)
+            return
+    elif isinstance(node, ActionNode):
+        label = plain_text(text_of(node))
+        if label and label != name:
+            found[name] = (label, False)
+            return
+    found[name] = (_humanize(name), True)
 
 
 def _patch_preferred(
     doc: UiDocument,
-    cached: Optional[Tuple[object, Dict[str, Tuple[str, bool]]]],
+    cached: Optional[_PreferredEntry],
     revision: object,
     face: object,
-) -> Optional[Dict[str, Tuple[str, bool]]]:
-    """One label text edit rewrites the names that show that caption."""
+) -> Optional[Tuple[Dict[str, Tuple[str, bool]], Dict[NodeId, str], Dict[str, List[NodeId]]]]:
+    """Patch spoken names incrementally for label/buddy edits and structural ops."""
     if cached is None or not isinstance(revision, int) or not isinstance(face, int):
         return None
-    old = cached[0]
-    if not isinstance(old, tuple) or len(old) < 2:
-        return None
+    old, old_map, old_label_buddy, old_buddy_by_target = cached
+    # Bail if any target has >1 buddy label (document-order tie breaking could shift on moves).
+    struct_edits: Tuple[Tuple[int, str, object], ...] = ()
     if old[0] != revision:
-        if not isinstance(old[0], int) or old[1] != face:
+        fetched = doc.structure_edits_since(old[0])
+        if fetched is None:
             return None
-        added = doc.added_widgets_since(old[0])
-        if not added:
+        struct_edits = fetched
+    face_edits: List[Tuple[int, NodeId, str]] = []
+    if old[1] != face:
+        raw_face = getattr(doc, "_face_edits", ())
+        face_edits = [edit for edit in raw_face if edit[0] > old[1]]
+        # If more than 16 face edits landed since cache, the ring buffer overflowed.
+        if face - old[1] > len(face_edits):
             return None
-        return _patch_added_spoken(doc, dict(cached[1]), added)
-    edits = [
-        edit
-        for edit in getattr(doc, "_face_edits", ())
-        if isinstance(old[1], int) and edit[0] > old[1]
-    ]
-    if len(edits) != 1 or edits[0][2] != "text":
+    if not struct_edits and not face_edits:
         return None
-    node = doc.get(edits[0][1])
-    if not isinstance(node, WidgetNode) or not node.object_name:
-        return None
-    found = dict(cached[1])
-    names = [node.object_name]
-    target = buddy_of(doc, node.id)
-    if target and target not in names:
-        names.append(target)
-    for label_id, field in form_row_pairs(doc):
-        if label_id == node.id and field not in names:
-            names.append(field)
-            break
-    for name in names:
-        _put_spoken(doc, found, name)
-    return found
+
+    found = dict(old_map)
+    label_buddy = dict(old_label_buddy)
+    buddy_by_target: Dict[str, List[NodeId]] = {k: list(v) for k, v in old_buddy_by_target.items()}
+    dirty_names: List[str] = []
+
+    def _mark(target_name: Optional[str]) -> None:
+        if target_name and target_name not in dirty_names:
+            dirty_names.append(target_name)
+
+    def _drop_buddy(label_id: NodeId) -> None:
+        prev = label_buddy.pop(label_id, None)
+        if prev is not None:
+            bucket = buddy_by_target.get(prev)
+            if bucket is not None:
+                if label_id in bucket:
+                    bucket.remove(label_id)
+                if not bucket:
+                    buddy_by_target.pop(prev, None)
+            _mark(prev)
+
+    def _set_buddy(label_id: NodeId, target: Optional[str]) -> bool:
+        _drop_buddy(label_id)
+        if not target:
+            return True
+        bucket = buddy_by_target.get(target)
+        if bucket:
+            # Two labels targeting the same field depend on document order.
+            return False
+        label_buddy[label_id] = target
+        buddy_by_target[target] = [label_id]
+        _mark(target)
+        return True
+
+    for _rev, kind, payload in struct_edits:
+        if kind == "add":
+            added_ids, partners = payload  # type: ignore[misc]
+            for node_id in added_ids:
+                node = doc.get(node_id)
+                if not isinstance(node, WidgetNode):
+                    continue
+                if node.class_name == "QLabel" and node.object_name:
+                    target = buddy_of(doc, node_id)
+                    if target and not _set_buddy(node_id, target):
+                        return None
+                _mark(node.object_name)
+            for pname in partners:
+                _mark(pname)
+        elif kind == "remove":
+            removed_ids, removed_names, partners = payload  # type: ignore[misc]
+            for rid in removed_ids:
+                _drop_buddy(rid)
+            for rname in removed_names:
+                if not doc.by_name(rname):
+                    found.pop(rname, None)
+                else:
+                    _mark(rname)
+            for pname in partners:
+                _mark(pname)
+        elif kind == "move":
+            if any(len(ids) > 1 for ids in buddy_by_target.values()):
+                return None
+            (partners,) = payload  # type: ignore[misc]
+            for pname in partners:
+                _mark(pname)
+        elif kind == "rename":
+            node_id, old_name, new_name, partners = payload  # type: ignore[misc]
+            if old_name:
+                if not doc.by_name(old_name):
+                    found.pop(old_name, None)
+                else:
+                    _mark(old_name)
+            if new_name:
+                _mark(new_name)
+            # If a buddy label was renamed, its buddy caption fallback may change.
+            if node_id in label_buddy:
+                _mark(label_buddy[node_id])
+            for pname in partners:
+                _mark(pname)
+        else:
+            return None
+
+    for _frev, node_id, prop in face_edits:
+        if prop == "buddy":
+            node = doc.get(node_id)
+            if isinstance(node, WidgetNode) and node.class_name == "QLabel" and node.object_name:
+                if not _set_buddy(node_id, buddy_of(doc, node_id)):
+                    return None
+            else:
+                _drop_buddy(node_id)
+        elif prop == "text":
+            node = doc.get(node_id)
+            if isinstance(node, WidgetNode) and node.object_name:
+                _mark(node.object_name)
+                if node_id in label_buddy:
+                    _mark(label_buddy[node_id])
+                row_field = _form_row_field_for_label(doc, node)
+                if row_field:
+                    _mark(row_field)
+
+    for name in dirty_names:
+        if doc.by_name(name):
+            _put_spoken_fast(doc, found, buddy_by_target, name)
+        else:
+            found.pop(name, None)
+    return (found, label_buddy, buddy_by_target)
 
 
 def _patch_added_spoken(

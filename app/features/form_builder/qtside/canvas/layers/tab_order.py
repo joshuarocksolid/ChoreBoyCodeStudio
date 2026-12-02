@@ -34,6 +34,7 @@ from app.qt.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 
 NAME = "tab_order"
 _CROSSINGS: Optional[Tuple[FrozenSet[Tuple[int, int]], Dict[Tuple[int, int, int, int], bool]]] = None
+_SEAT_CACHE: Optional[Tuple[Tuple[int, int, int, int], Dict[NodeId, CanvasRect]]] = None
 BADGE = 16
 #: Gap between the badge and the widget's right edge.
 INSET = 4
@@ -75,16 +76,31 @@ def build(static: object, inputs: object, state: Hashable) -> LayerOutput:
         found = document.by_name(name)
         if found and found[0] in placed:
             ids[name] = found[0]
+    global _SEAT_CACHE
+    seat_key: Optional[Tuple[int, int, int, int]] = None
+    seat_memo: Optional[Dict[NodeId, CanvasRect]] = None
+    if isinstance(document, UiDocument) and callable(measure):
+        seat_key = (id(document), document.structure_revision, document.face_revision, int(getattr(static, "epoch", 0)))
+        if _SEAT_CACHE is not None and _SEAT_CACHE[0] == seat_key:
+            seat_memo = _SEAT_CACHE[1]
+        else:
+            seat_memo = {}
+            _SEAT_CACHE = (seat_key, seat_memo)
     chrome = tuple(getattr(inputs, "chrome", ()))
     badges: List[LayerItem] = []
     centres: List[Tuple[int, int]] = []
     for number, name in enumerate(state.order, 1):
         if name not in ids:
             continue
-        text_right = 0
-        if isinstance(document, UiDocument) and callable(measure):
-            text_right = _text_right(document, ids[name], placed[ids[name]], measure)
-        rect = seat(placed[ids[name]], text_right)
+        node_id = ids[name]
+        rect = seat_memo.get(node_id) if seat_memo is not None else None
+        if rect is None:
+            text_right = 0
+            if isinstance(document, UiDocument) and callable(measure):
+                text_right = _text_right(document, node_id, placed[node_id], measure)
+            rect = seat(placed[node_id], text_right)
+            if seat_memo is not None:
+                seat_memo[node_id] = rect
         solid = state.assigned == 0 or number <= state.assigned
         line = ()
         badges.append(LayerItem(rect=rect, role="tab", layer=NAME, data=("badge", number, solid, line)))
