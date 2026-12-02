@@ -13,17 +13,15 @@ from __future__ import annotations
 import dataclasses
 import logging
 import os
-from typing import Any, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Optional, Tuple
 
-from app.features.form_builder.engine.codegen.api import generate_form_module
-from app.features.form_builder.engine.codegen.names import ui_basename_ok
-from app.features.form_builder.engine.project.forms import FormScope
-from app.features.form_builder.engine.query.selection import SelectionSource
-from app.features.form_builder.qtside.code_view.lines import CodeIndex
-from app.features.form_builder.integration.chrome import chrome_for
-from app.features.form_builder.qtside.code_view.panel import CodeViewPanel
 from app.qt.QtCore import QTimer
 from app.qt.QtWidgets import QPlainTextEdit, QWidget
+
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.project.forms import FormScope
+    from app.features.form_builder.qtside.code_view.lines import CodeIndex
+    from app.features.form_builder.qtside.code_view.panel import CodeViewPanel
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +81,9 @@ def view_scope(scope: FormScope, form_path: str) -> FormScope:
 
 def generate_view(session: Any, form_path: str) -> Tuple[Optional[str], str]:
     """``(text, "")`` for the current form, or ``(None, sentence)`` when it cannot be generated."""
+    from app.features.form_builder.engine.codegen.api import generate_form_module
+    from app.features.form_builder.engine.codegen.names import ui_basename_ok
+
     scope = view_scope(session.scope, form_path)
     basename = os.path.basename(scope.ui_path)
     if not ui_basename_ok(basename):
@@ -102,7 +103,7 @@ class CodeViewController:
         self._workbench = workbench
         self._session = session
         self._panel: Optional[CodeViewPanel] = None
-        self._index = CodeIndex("")
+        self._index: Optional[CodeIndex] = None
         self._selecting = False
         self._timer = QTimer()
         self._timer.setSingleShot(True)
@@ -179,9 +180,13 @@ class CodeViewController:
         saved = bool(scope.generated_path) and self._session.scope.generates and os.path.isfile(scope.generated_path)
         panel.set_header(module_file, can_open=saved)
         if text is None:
+            from app.features.form_builder.qtside.code_view.lines import CodeIndex
+
             self._index = CodeIndex("")
             panel.show_error(problem)
             return
+        from app.features.form_builder.qtside.code_view.lines import CodeIndex
+
         self._index = CodeIndex(text)
         panel.show_code(text)
         self._mark_selection(scroll=False)
@@ -213,23 +218,28 @@ class CodeViewController:
 
     def _mark_selection(self, *, scroll: bool) -> None:
         panel = self._panel
-        if panel is None or panel.error_text():
+        index = self._index
+        if panel is None or index is None or panel.error_text():
             return
         lines = []
         target: Optional[int] = None
         for name in self._selected_names():
-            lines.extend(self._index.lines_of(name))
+            lines.extend(index.lines_of(name))
             if target is None:
-                target = self._index.first_line(name)
+                target = index.first_line(name)
         panel.mark(tuple(sorted(set(lines))), target if scroll else None)
 
     def _line_clicked(self, line: int) -> None:
+        if self._index is None:
+            return
         name = self._index.name_on(line)
         if not name:
             return
         found = self._session.document.by_name(name)
         if not found or tuple(self._session.selection.state.ids) == (found[0],):
             return
+        from app.features.form_builder.engine.query.selection import SelectionSource
+
         self._selecting = True
         try:
             self._session.selection.set((found[0],), source=SelectionSource.PROGRAM)
@@ -241,6 +251,8 @@ class CodeViewController:
     def _ensure(self) -> CodeViewPanel:
         if self._panel is not None:
             return self._panel
+        from app.features.form_builder.qtside.code_view.panel import CodeViewPanel
+
         panel = CodeViewPanel(self._workbench, make_editor(self._workbench))
         panel.close_requested.connect(self.close)
         panel.open_file_requested.connect(self._open_file)
@@ -285,6 +297,8 @@ class CodeViewController:
                 apply(tokens)
             except Exception:
                 logger.exception("the code view could not apply the theme to its editor")
+        from app.features.form_builder.integration.chrome import chrome_for
+
         panel.apply_chrome(chrome_for(tokens))
 
 

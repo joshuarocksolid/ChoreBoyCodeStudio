@@ -9,18 +9,13 @@ absent-not-disabled rule.
 from __future__ import annotations
 
 import logging
+import sys
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 from app.qt.QtCore import QObject, Qt, QTimer
 from app.qt.QtGui import QKeySequence
 
-from app.features.form_builder.engine.layout_actions import gate, request_for
 from app.features.form_builder.engine.shell_commands import FormCommand, menu_commands, menu_hint
-from app.features.form_builder.engine.clipboard import command_enabled
-from app.features.form_builder.integration.clipboard_actions import (
-    CLIPBOARD_COMMAND_IDS,
-    clipboard_has_fragment,
-)
 from app.features.form_builder.integration.form_menu_ext import (
     FORM,
     HELP,
@@ -31,7 +26,6 @@ from app.features.form_builder.integration.form_menu_ext import (
     default_registry,
     plan_menu,
 )
-from app.features.form_builder.integration.surface import FormSurface
 from app.shell.menu_action_builder import register_menu_action
 from app.shell.menus import register_menu_contributor
 
@@ -69,6 +63,7 @@ class _State:
         self.menus = ctx.menus
         self.help_attached = False
         self.help_actions: Dict[str, Any] = {}
+        self.last_visible: Optional[bool] = None
 
 
 def _build(window: Any, ctx: Any, registry: FormMenuRegistry) -> None:
@@ -210,6 +205,9 @@ def _trigger(window: Any, command_id: str) -> None:
     surface = _active_form(window)
     if surface is None:
         return
+    from app.features.form_builder.engine.layout_actions import request_for
+    from app.features.form_builder.integration.clipboard_actions import CLIPBOARD_COMMAND_IDS
+
     if request_for(command_id) is not None or command_id in CLIPBOARD_COMMAND_IDS:
         surface.dispatch(command_id)
         return
@@ -240,6 +238,12 @@ def _trigger(window: Any, command_id: str) -> None:
 def _active_form(window: Any) -> Any:
     if not _qt_alive(window):
         return None
+    surface_mod = sys.modules.get("app.features.form_builder.integration.surface")
+    if surface_mod is None:
+        return None
+    form_surface_cls = getattr(surface_mod, "FormSurface", None)
+    if form_surface_cls is None:
+        return None
     manager = getattr(window, "_editor_manager", None)
     registry = getattr(window, "_tab_content_registry", None)
     if manager is None or registry is None:
@@ -248,7 +252,7 @@ def _active_form(window: Any) -> Any:
     if active is None:
         return None
     surface = registry.surface_for_path(active.file_path)
-    if isinstance(surface, FormSurface):
+    if isinstance(surface, form_surface_cls):
         return surface
     return None
 
@@ -263,10 +267,30 @@ def _sync(window: Any, menu: Any, state: _State) -> None:
     actions = state.actions
     surface = _active_form(window)
     visible = surface is not None
-    sheet = surface.layout_offers() if surface is not None else None
-    editable = bool(surface.can_edit_text()) if surface is not None else False
+    if not visible and state.last_visible is False and (state.help_attached or not state.help_items):
+        return
     menu_action = menu.menuAction()
     _assign(menu_action, visible=visible)
+    if surface is None:
+        for command_id, action in actions.items():
+            item = state.items.get(command_id)
+            if item is not None:
+                _sync_item(action, item, None)
+            else:
+                _assign(action, enabled=False, tool_tip="")
+        _tidy(menu)
+        _sync_help(window, state, None)
+        state.last_visible = False
+        return
+    from app.features.form_builder.engine.clipboard import command_enabled
+    from app.features.form_builder.engine.layout_actions import gate, request_for
+    from app.features.form_builder.integration.clipboard_actions import (
+        CLIPBOARD_COMMAND_IDS,
+        clipboard_has_fragment,
+    )
+
+    sheet = surface.layout_offers()
+    editable = bool(surface.can_edit_text())
     by_id = {command.command_id: command for command in menu_commands()}
     for command_id, action in actions.items():
         item = state.items.get(command_id)
@@ -281,7 +305,7 @@ def _sync(window: Any, menu: Any, state: _State) -> None:
             offer = gate(sheet, request)
             available = available and offer.enabled
             reason = offer.reason
-        if surface is not None and command_id in CLIPBOARD_COMMAND_IDS:
+        if command_id in CLIPBOARD_COMMAND_IDS:
             available = command_enabled(
                 surface._session.document,
                 surface._session.selection.state.ids,
@@ -289,7 +313,7 @@ def _sync(window: Any, menu: Any, state: _State) -> None:
                 clipboard_has_fragment(),
             )
         text_block = command_id == "form.action.editText" and not editable
-        if command_id == "form.action.createWindowClass" and surface is not None:
+        if command_id == "form.action.createWindowClass":
             klass = _window_class_name(surface)
             if klass:
                 _assign(action, enabled=False, tool_tip="%s is the window class." % klass)
@@ -297,6 +321,7 @@ def _sync(window: Any, menu: Any, state: _State) -> None:
         _assign(action, enabled=visible and available and not text_block, tool_tip=reason)
     _tidy(menu)
     _sync_help(window, state, surface)
+    state.last_visible = True
 
 
 def _window_class_name(surface: Any) -> str:

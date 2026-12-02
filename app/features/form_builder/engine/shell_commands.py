@@ -11,7 +11,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Mapping, Sequence, Tuple
 
-from app.features.form_builder.engine.layout_actions import request_for
+_LAYOUT_COMMAND_IDS = frozenset(
+    {
+        "form.action.layoutHorizontal",
+        "form.action.layoutVertical",
+        "form.action.layoutHorizontalSplitter",
+        "form.action.layoutVerticalSplitter",
+        "form.action.layoutGrid",
+        "form.action.layoutForm",
+        "form.action.wrap",
+        "form.action.unwrap",
+        "form.action.removeLayout",
+        "form.action.adjustSize",
+        "form.action.simplifyGrid",
+        "form.action.keepAtContentSize",
+    }
+)
 
 
 FORM_SHORTCUT_CATEGORY = "Form designer"
@@ -59,7 +74,7 @@ def _row(
         shortcut=shortcut,
         contexts=contexts,
         menu_path=menu,
-        available=available or request_for(command_id) is not None,
+        available=available or command_id in _LAYOUT_COMMAND_IDS,
         kind=kind,
         shell_action_id=shell_action_id,
     )

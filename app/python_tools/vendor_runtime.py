@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import importlib
+import importlib.util
 from pathlib import Path
+import sys
 from typing import Any
 
 from app.bootstrap.vendor_paths import ensure_vendor_path_on_sys_path
@@ -38,6 +40,39 @@ _REQUIRED_ISORT_APIS: tuple[str, ...] = (
     "api",
     "api.sort_code_string",
 )
+
+
+def probe_python_tooling_availability(app_root: Path | None = None) -> PythonToolingRuntimeStatus:
+    """Fast startup probe: verify black/isort/tomli specs without importing blib2to3."""
+    vendor_root = ensure_vendor_path_on_sys_path(app_root)
+    if "black" in sys.modules and "isort" in sys.modules and "tomli" in sys.modules:
+        return initialize_python_tooling_runtime(app_root)
+    black_ok = "black" in sys.modules or importlib.util.find_spec("black") is not None
+    isort_ok = "isort" in sys.modules or importlib.util.find_spec("isort") is not None
+    tomli_ok = "tomli" in sys.modules or importlib.util.find_spec("tomli") is not None
+    black_error = None if black_ok else "No module named 'black'"
+    isort_error = None if isort_ok else "No module named 'isort'"
+    tomli_error = None if tomli_ok else "No module named 'tomli'"
+    is_available = black_ok and isort_ok and tomli_ok
+    message = _build_status_message(
+        is_available=is_available,
+        black_error=black_error,
+        black_missing_apis=(),
+        isort_error=isort_error,
+        isort_missing_apis=(),
+        tomli_error=tomli_error,
+    )
+    return PythonToolingRuntimeStatus(
+        is_available=is_available,
+        vendor_root=vendor_root,
+        black_available=black_ok,
+        isort_available=isort_ok,
+        tomli_available=tomli_ok,
+        message=message,
+        black_error=black_error,
+        isort_error=isort_error,
+        tomli_error=tomli_error,
+    )
 
 
 def initialize_python_tooling_runtime(app_root: Path | None = None) -> PythonToolingRuntimeStatus:

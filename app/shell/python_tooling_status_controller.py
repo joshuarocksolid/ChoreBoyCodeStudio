@@ -6,7 +6,10 @@ from pathlib import Path
 from typing import Callable
 
 from app.python_tools.config import resolve_python_tooling_settings
-from app.python_tools.vendor_runtime import initialize_python_tooling_runtime
+from app.python_tools.vendor_runtime import (
+    initialize_python_tooling_runtime,
+    probe_python_tooling_availability,
+)
 from app.shell.python_tooling_status_copy import (
     PythonToolingRuntimeContext,
     PythonToolingSettingsCopy,
@@ -21,7 +24,7 @@ class PythonToolingStatusController:
         self._current_project_root = current_project_root
 
     def current_status_context(self) -> PythonToolingRuntimeContext:
-        runtime_status = initialize_python_tooling_runtime()
+        runtime_status = probe_python_tooling_availability()
         project_root = self._current_project_root()
         if project_root is None:
             return PythonToolingRuntimeContext(

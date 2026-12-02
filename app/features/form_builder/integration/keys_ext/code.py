@@ -11,17 +11,16 @@ from typing import Any
 
 from app.qt.QtWidgets import QApplication
 
-from app.features.form_builder.engine.logic.events import read_event, read_events
-from app.features.form_builder.engine.query.tab_stops import display_name
-from app.features.form_builder.integration.activate_ext.handlers import _default, _target
-from app.features.form_builder.integration.handlers import service
-
 _FORM = ("form_tab",)
 _NO_CODE = "%s has no code yet. Double-click it, or press Ctrl+Shift+E to add an event."
 _MISSING = "%s() isn't in %s yet. Press Ctrl+. to create it."
 
 
 def go_to_code(surface: Any) -> None:
+    from app.features.form_builder.engine.query.tab_stops import display_name
+    from app.features.form_builder.integration.activate_ext.handlers import _default, _target
+    from app.features.form_builder.integration.handlers import service
+
     focused = _focused_method()
     if focused:
         _open(surface, focused)
@@ -56,6 +55,8 @@ def register(keys: Any) -> None:
 
 
 def _open(surface: Any, method: str) -> None:
+    from app.features.form_builder.integration.handlers import service
+
     if service().go_to(surface, method):
         return
     _narrate(surface, _MISSING % (method, _file(surface)))
@@ -195,6 +196,8 @@ def _named(surface: Any, sender: str, signal: str) -> str:
 
 
 def _call(doc: Any, sender: str, signal: str) -> str:
+    from app.features.form_builder.engine.logic.events import read_event, read_events
+
     states = (read_event(doc, sender, signal),) if signal else read_events(doc)
     for state in states:
         if state.sender != sender:

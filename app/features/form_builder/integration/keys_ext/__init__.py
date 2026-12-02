@@ -39,8 +39,8 @@ from types import ModuleType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.features.form_builder.engine.contributors import run_contributors
-from app.features.form_builder.engine.layout_actions import request_for
 from app.features.form_builder.engine.shell_commands import (
+    _LAYOUT_COMMAND_IDS,  # pyright: ignore[reportPrivateUsage]
     _WM_FORBIDDEN,  # pyright: ignore[reportPrivateUsage]
     FORM_COMMANDS,
     FORM_SHORTCUT_CATEGORY,
@@ -95,7 +95,7 @@ class KeyRegistry:
                 shortcut=shortcut,
                 contexts=contexts,
                 menu_path=menu,
-                available=available or run is not None or request_for(command_id) is not None,
+                available=available or run is not None or command_id in _LAYOUT_COMMAND_IDS,
                 kind=kind,
                 shell_action_id=shell_action_id,
             ),

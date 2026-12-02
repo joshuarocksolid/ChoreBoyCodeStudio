@@ -9,9 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.engine.query.selection import SelectionSource
 from app.features.form_builder.integration.form_menu_ext import FormMenuItem
-from app.features.form_builder.qtside.inspector import TabId
 from app.qt.QtWidgets import QLineEdit, QWidget
 
 #: The Code group's key (``qtside/inspector/editors/form_settings.py``).
@@ -20,6 +18,9 @@ _CODE_GROUP = "code"
 
 def reveal(surface: Any) -> bool:
     """Select the form, open the inspector, open Code and focus Author. True when focus landed."""
+    from app.features.form_builder.engine.query.selection import SelectionSource
+    from app.features.form_builder.qtside.inspector import TabId
+
     session = surface.session
     workbench = surface.workbench
     session.selection.clear(source=SelectionSource.PROGRAM)

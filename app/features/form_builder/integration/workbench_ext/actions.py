@@ -2,25 +2,29 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from app.features.form_builder.engine.layout_actions import NeedsConfirm
-from app.features.form_builder.engine.query import actions as q
 from app.features.form_builder.integration.workbench_ext import LeftSection
-from app.features.form_builder.qtside.actions.pane import ActionsPane
-from app.features.form_builder.qtside.layout_gestures import ask
 from app.qt.QtCore import QPoint, QRect
 from app.qt.QtWidgets import QTreeWidget, QWidget
+
+if TYPE_CHECKING:
+    from app.features.form_builder.qtside.actions.pane import ActionsPane
 
 
 def _shown(session: Any) -> bool:
     """On a main window, or on any form that already has an action."""
+    from app.features.form_builder.engine.query import actions as q
+
     doc = session.document
     return q.is_main_window(doc) or bool(q.all_actions(doc))
 
 
 def _confirm(parent: Any, sentence: str, ok: str) -> bool:
     """The same anchored confirm the layout tools use, beside the selected row."""
+    from app.features.form_builder.engine.layout_actions import NeedsConfirm
+    from app.features.form_builder.qtside.layout_gestures import ask
+
     if not isinstance(parent, QWidget):
         return False
 
@@ -40,7 +44,9 @@ def _confirm(parent: Any, sentence: str, ok: str) -> bool:
     return ask(parent, None, place)(NeedsConfirm(sentence, ok))
 
 
-def _build(workbench: Any) -> ActionsPane:
+def _build(workbench: Any) -> "ActionsPane":
+    from app.features.form_builder.qtside.actions.pane import ActionsPane
+
     holder: dict = {}
 
     def say(sentence: str) -> None:

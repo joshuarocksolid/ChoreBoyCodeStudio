@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.qtside.inspector import TabId
-
 _FORM = ("form_tab",)
 
 
@@ -23,6 +21,8 @@ def _data_pane(surface: Any) -> None:
 
 
 def _data_tab(surface: Any) -> None:
+    from app.features.form_builder.qtside.inspector import TabId
+
     surface.workbench.inspector.focus_tab(TabId.DATA)
 
 

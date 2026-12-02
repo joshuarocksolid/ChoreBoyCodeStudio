@@ -11,11 +11,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.integration.custom_checks import attach_custom_checks
-from app.features.form_builder.integration import preview_notice
-from app.features.form_builder.integration.custom_registry import project_root_of, registry_for
-from app.features.form_builder.qtside.canvas.layers import own_class
-
 
 def _surface_of(workbench: Any) -> Any:
     """The form tab that holds the workbench (its stack is the workbench's parent)."""
@@ -28,6 +23,11 @@ def _surface_of(workbench: Any) -> Any:
 
 
 def _attach(workbench: Any) -> None:
+    from app.features.form_builder.integration import preview_notice
+    from app.features.form_builder.integration.custom_checks import attach_custom_checks
+    from app.features.form_builder.integration.custom_registry import project_root_of, registry_for
+    from app.features.form_builder.qtside.canvas.layers import own_class
+
     session = workbench._session
     root = project_root_of(session)
     registry = registry_for(root)

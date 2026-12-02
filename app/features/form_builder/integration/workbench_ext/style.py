@@ -8,17 +8,16 @@ for the life of the workbench.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional, Tuple, cast
+from typing import TYPE_CHECKING, Any, Optional, Tuple, cast
 
-from app.features.form_builder.engine.ids import NodeId
-from app.features.form_builder.engine.ui4.nodes import WidgetNode
-from app.features.form_builder.integration.workbench_ext._style_memory import DrawerHeight
-from app.features.form_builder.qtside.style import gateway
-from app.features.form_builder.qtside.style.drawer import DrawerHooks, StyleDrawer
-from app.features.form_builder.qtside.style.problems import StyleProblems
-from app.features.form_builder.qtside.theme.chrome import default_chrome
 from app.qt.QtCore import QTimer
 from app.qt.QtWidgets import QPlainTextEdit, QWidget
+
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.ids import NodeId
+    from app.features.form_builder.integration.workbench_ext._style_memory import DrawerHeight
+    from app.features.form_builder.qtside.style.drawer import StyleDrawer
+    from app.features.form_builder.qtside.style.problems import StyleProblems
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +30,8 @@ def register(slots: Any) -> None:
 
 
 def attach(workbench: Any) -> None:
+    from app.features.form_builder.qtside.style import gateway
+
     try:
         session = workbench.outline.session()
     except (AssertionError, AttributeError):
@@ -67,9 +68,13 @@ class _Controller:
         self._problems: Optional[StyleProblems] = None
 
     def start_problems(self) -> None:
+        from app.features.form_builder.qtside.style.problems import StyleProblems
+
         self._problems = StyleProblems(self._session)
 
     def dispose(self) -> None:
+        from app.features.form_builder.qtside.style import gateway
+
         gateway.forget_opener(self._session)
         problems, self._problems = self._problems, None
         if problems is not None:
@@ -78,13 +83,15 @@ class _Controller:
         if drawer is not None:
             drawer.dispose()
 
-    def _height(self) -> DrawerHeight:
+    def _height(self) -> "DrawerHeight":
         if self._memory is None:
+            from app.features.form_builder.integration.workbench_ext._style_memory import DrawerHeight
+
             root = getattr(self._workbench.window(), "_state_root", None)
             self._memory = DrawerHeight(str(root) if root else None)
         return self._memory
 
-    def open(self, node_id: Optional[NodeId]) -> bool:
+    def open(self, node_id: Optional["NodeId"]) -> bool:
         workbench = self._workbench
         drawer = self._ensure()
         target = node_id if node_id is not None else self._selected()
@@ -96,14 +103,18 @@ class _Controller:
         drawer.show_for(target)
         return True
 
-    def _selected(self) -> NodeId:
+    def _selected(self) -> "NodeId":
+        from app.features.form_builder.engine.ui4.nodes import WidgetNode
+
         document = self._session.document
         ids = [i for i in self._session.selection.state.ids if isinstance(document.get(i), WidgetNode)]
         return ids[0] if len(ids) == 1 else document.root.id
 
-    def _ensure(self) -> StyleDrawer:
+    def _ensure(self) -> "StyleDrawer":
         if self._drawer is not None:
             return self._drawer
+        from app.features.form_builder.qtside.style.drawer import DrawerHooks, StyleDrawer
+
         workbench = self._workbench
         editor = make_editor(workbench)
         hooks = DrawerHooks(
@@ -117,6 +128,8 @@ class _Controller:
         return self._drawer
 
     def _chrome(self) -> Any:
+        from app.features.form_builder.qtside.theme.chrome import default_chrome
+
         services = getattr(getattr(self._workbench, "inspector", None), "_services", None)
         chrome = getattr(services, "chrome", None)
         return chrome if chrome is not None else default_chrome()

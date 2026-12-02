@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence
 
-from app.features.form_builder.engine.logic.repair import RepairFix, repair_edits, repair_references, widget_classes
-from app.features.form_builder.qtside.dialogs.repair_refs import RepairDialog
 from app.qt.QtCore import QTimer
 from app.qt.qt_compat import exec_qt
+
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.logic.repair import RepairFix
 
 def repair_sentence(count: int) -> str:
     """The banner line. One missing use is singular. The spec line is for more than one."""
@@ -32,6 +33,8 @@ def attach(workbench: Any) -> None:
 
 
 def offer_repair(workbench: Any, previous: Mapping[str, str]) -> None:
+    from app.features.form_builder.engine.logic.repair import repair_references
+
     session = getattr(workbench, "_session", None)
     canvas = getattr(workbench, "canvas", None)
     if session is None or canvas is None or not hasattr(canvas, "show_banner"):
@@ -53,7 +56,10 @@ def offer_repair(workbench: Any, previous: Mapping[str, str]) -> None:
     _style(workbench)
 
 
-def _repair(workbench: Any, fixes: Sequence[RepairFix]) -> None:
+def _repair(workbench: Any, fixes: Sequence["RepairFix"]) -> None:
+    from app.features.form_builder.engine.logic.repair import repair_edits
+    from app.features.form_builder.qtside.dialogs.repair_refs import RepairDialog
+
     session = getattr(workbench, "_session", None)
     dialog = RepairDialog(fixes, workbench, getattr(session, "document", None))
     chrome = _chrome(workbench)
@@ -76,6 +82,8 @@ def _repair(workbench: Any, fixes: Sequence[RepairFix]) -> None:
 
 
 def _previous(workbench: Any) -> Optional[Mapping[str, str]]:
+    from app.features.form_builder.engine.logic.repair import widget_classes
+
     session = getattr(workbench, "_session", None)
     scope = getattr(session, "scope", None)
     path = getattr(scope, "generated_path", None)

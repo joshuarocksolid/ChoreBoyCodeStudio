@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.qt.QtCore import Qt
 from app.qt.QtWidgets import QWidget
 
-from app.features.form_builder.integration.data_checks_bridge import arm
 from app.features.form_builder.integration.workbench_ext import LeftSection
-from app.features.form_builder.qtside.data_panel.panel import DataPanel
+
+if TYPE_CHECKING:
+    from app.features.form_builder.qtside.data_panel.panel import DataPanel
 
 
 def open_connections_settings(workbench: object) -> None:
@@ -22,7 +23,9 @@ def open_connections_settings(workbench: object) -> None:
         opener(page_key="connections")
 
 
-def _build(workbench: Any) -> DataPanel:
+def _build(workbench: Any) -> "DataPanel":
+    from app.features.form_builder.qtside.data_panel.panel import DataPanel
+
     panel = DataPanel(workbench)
     panel.add_connection_requested.connect(lambda: open_connections_settings(workbench))
     return panel
@@ -47,6 +50,8 @@ def _focus(widget: Any) -> None:
 def _arm(workbench: Any) -> None:
     session = getattr(workbench, "session", None)
     if session is not None:
+        from app.features.form_builder.integration.data_checks_bridge import arm
+
         arm(session)
 
 

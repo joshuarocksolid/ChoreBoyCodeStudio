@@ -2,23 +2,12 @@
 
 from __future__ import annotations
 
-from app.features.form_builder.engine.session import FormSession
-from app.features.form_builder.engine.ui4.reader import UiReadError
 from app.features.form_builder.install import PROVIDER_ID
-from app.features.form_builder.integration.content_source import (
-    FormContentSource,
-    form_scope,
-    plain_read_error,
-)
-from app.features.form_builder.integration.qrc_provider import (
-    QrcTabProvider,
-    attach_picture_checks,
-    attach_picture_drops,
-    is_qrc,
-)
-from app.features.form_builder.integration.surface import FormSurface
-from app.editors.editor_manager import NON_UTF8_UI_NOTICE
 from app.shell.tab_content_providers import ProviderDeclined, TabMatchContext, TabSurfaceRequest
+
+
+def _is_qrc(file_path: str) -> bool:
+    return file_path.lower().endswith(".qrc")
 
 
 class FormTabProvider:
@@ -30,10 +19,32 @@ class FormTabProvider:
     def matches(self, file_path: str, context: TabMatchContext) -> bool:
         if context.forced_text:
             return False
-        return file_path.lower().endswith(".ui") or is_qrc(file_path)
+        return file_path.lower().endswith(".ui") or _is_qrc(file_path)
 
     def create_surface(self, request: TabSurfaceRequest) -> object:
-        if is_qrc(request.file_path):
+        from app.editors.editor_manager import NON_UTF8_UI_NOTICE
+        from app.features.form_builder.engine.session import FormSession
+        from app.features.form_builder.engine.ui4.reader import UiReadError
+        from app.features.form_builder.install import ensure_schema_services_registered
+        from app.features.form_builder.integration.content_source import (
+            FormContentSource,
+            form_scope,
+            plain_read_error,
+        )
+        from app.features.form_builder.integration.keys_ext.behavior import (
+            ensure_method_actions_registered,
+        )
+        from app.features.form_builder.integration.qrc_provider import (
+            QrcTabProvider,
+            attach_picture_checks,
+            attach_picture_drops,
+        )
+        from app.features.form_builder.integration.surface import FormSurface
+
+        ensure_schema_services_registered()
+        ensure_method_actions_registered()
+
+        if _is_qrc(request.file_path):
             return QrcTabProvider().create_surface(request)
         if _not_utf8(request.initial_text):
             raise ProviderDeclined(NON_UTF8_UI_NOTICE)

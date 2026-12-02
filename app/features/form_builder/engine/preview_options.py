@@ -12,9 +12,10 @@ profile checks can be tested without a display.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Iterable, List, Optional, Sequence, Tuple
 
-from app.features.form_builder.engine.ipc.protocol import Appearance
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.ipc.protocol import Appearance
 
 DEFAULT_STYLE = "Fusion"
 DEFAULT_SCREEN = "ChoreBoy screen"
@@ -136,8 +137,10 @@ def window_title(form_file: str, choices: PreviewChoices, user: Sequence[ScreenP
     return _DOT.join(parts)
 
 
-def appearance_for(form_file: str, choices: PreviewChoices, user: Sequence[ScreenProfile]) -> Appearance:
+def appearance_for(form_file: str, choices: PreviewChoices, user: Sequence[ScreenProfile]) -> "Appearance":
     """The ``Appearance`` of a load or a ``set_appearance`` for these choices."""
+    from app.features.form_builder.engine.ipc.protocol import Appearance
+
     profile = find_profile(choices.screen, user)
     return Appearance(
         style=choices.style or DEFAULT_STYLE,

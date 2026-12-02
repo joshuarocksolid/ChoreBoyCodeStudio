@@ -7,36 +7,25 @@ through ``FormSurface.select_object`` and focuses the canvas (UX-START-004).
 from __future__ import annotations
 
 import os
-from typing import Callable, Dict, Optional, Sequence
+import sys
+from typing import TYPE_CHECKING, Callable, Dict, Optional, Sequence
 
 from app.qt.QtCore import QTimer
 from app.qt.QtWidgets import QDialog, QInputDialog, QLineEdit, QMessageBox, QWidget
 
-from app.features.form_builder.engine.project.create import CreateResult, create_form
-from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
-from app.features.form_builder.engine.project.recents import (
-    recent_folder,
-    recent_forms,
-    recent_name,
-    remember_form,
-)
-from app.features.form_builder.engine.project.names import class_name_for_stem
-from app.features.form_builder.engine.project import user_templates as ut
-from app.features.form_builder.engine.project.qrc_write import default_qrc_path
-from app.features.form_builder.engine.project.template_use import create_from_template
-from app.features.form_builder.engine.project.templates import first_useful_widget
-from app.features.form_builder.engine.project.written_files import note_written_files
-from app.features.form_builder.integration import settings_page, template_store
-from app.features.form_builder.integration.settings_ext import connections_page as connections_settings
-from app.features.form_builder.integration.chrome import chrome_for, shell_dialog_parts
 from app.features.form_builder.integration.provider import FormTabProvider
-from app.features.form_builder.qtside.dialogs.from_table import FromTableDialog, locale_date_format
-from app.features.form_builder.qtside.start.panel import NewFormPanel
-from app.features.form_builder.qtside.start.wizard import WIZARD_KEY, wizard_document
 from app.qt.qt_compat import enum_value, exec_qt, wrapper_is_valid
+from app.shell.settings_pages import SCOPE_PROJECT, SettingsPage, register_settings_page
 from app.shell.tab_content_providers import TabMatchContext, TabSurfaceRequest
 from app.shell.theme_tokens import ShellThemeTokens
 
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.project import user_templates as ut
+    from app.features.form_builder.engine.project.create import CreateResult
+    from app.features.form_builder.engine.project.fs import OsFileSystem
+    from app.features.form_builder.qtside.dialogs.from_table import FromTableDialog
+
+WIZARD_KEY = "wizard"
 NEW_FORM_PROVIDER_ID = "form-builder.new-form"
 NEW_FORM_BASENAME = "new-form.cbcs-tab"
 _ADOPT: Optional[Callable[[], None]] = None
@@ -67,7 +56,9 @@ def is_new_form_tab(file_path: str) -> bool:
     return os.path.basename(file_path) == NEW_FORM_BASENAME
 
 
-def recent_entries(project_root: str, fs: OsFileSystem) -> tuple:
+def recent_entries(project_root: str, fs: "OsFileSystem") -> tuple:
+    from app.features.form_builder.engine.project.recents import recent_folder, recent_forms, recent_name
+
     found = []
     for relative in recent_forms(project_root, fs):
         found.append((recent_name(relative), recent_folder(relative), relative))
@@ -97,14 +88,23 @@ def perform_create(
     directory: str,
     ui_text: Optional[str] = None,
     first_widget: Optional[str] = None,
-    saved_template: Optional[ut.TemplateInfo] = None,
-) -> CreateResult:
+    saved_template: Optional["ut.TemplateInfo"] = None,
+) -> "CreateResult":
     """Write the form with ``create_form``, then open the ``.ui`` tab.
 
     ``saved_template`` makes the form from a template the user saved
     (UX-TMPL-003): the root takes the name, its pictures are merged into the
     project, and the Workbench opens with the root selected.
     """
+    from app.features.form_builder.engine.project.create import CreateResult, create_form
+    from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
+    from app.features.form_builder.engine.project.names import class_name_for_stem
+    from app.features.form_builder.engine.project.qrc_write import default_qrc_path
+    from app.features.form_builder.engine.project.recents import remember_form
+    from app.features.form_builder.engine.project.template_use import create_from_template
+    from app.features.form_builder.engine.project.templates import first_useful_widget
+    from app.features.form_builder.engine.project.written_files import note_written_files
+
     project = getattr(window, "_loaded_project", None)
     if project is None:
         return CreateResult((), (), None, "Open a project first.")
@@ -220,6 +220,48 @@ def open_window_kind(window: object, kind_key: str) -> None:
         focus(card)
 
 
+def _register_lazy_settings_pages() -> None:
+    def _build_form_designer(parent: QWidget, payload: object) -> QWidget:
+        from app.features.form_builder.integration import settings_page
+
+        return settings_page._build(parent, payload)  # type: ignore[arg-type]
+
+    def _apply_form_designer(page: QWidget, payload: dict) -> object:
+        from app.features.form_builder.integration import settings_page
+
+        return settings_page._apply(page, payload)
+
+    def _build_connections(parent: QWidget, payload: object, project_root: str) -> QWidget:
+        from app.features.form_builder.install import ensure_schema_services_registered
+        from app.features.form_builder.integration.settings_ext import connections_page
+
+        ensure_schema_services_registered()
+        return connections_page.build(parent, payload, project_root)
+
+    def _apply_connections(widget: QWidget, project_root: str) -> object:
+        from app.features.form_builder.integration.settings_ext import connections_page
+
+        return connections_page.apply(widget, project_root)
+
+    register_settings_page(
+        SettingsPage(
+            key="form_builder",
+            title="Form designer",
+            build=_build_form_designer,
+            apply=_apply_form_designer,
+        )
+    )
+    register_settings_page(
+        SettingsPage(
+            key="connections",
+            title="Connections",
+            build=_build_connections,
+            apply=_apply_connections,
+            scope=SCOPE_PROJECT,
+        )
+    )
+
+
 def attach_new_form(window: object) -> None:
     """Register the virtual tab and the File / tree callback. Menus read it later.
 
@@ -232,8 +274,7 @@ def attach_new_form(window: object) -> None:
     def open_new_form(directory: Optional[str] = None) -> None:
         open_new_form_tab(window, directory)
 
-    settings_page.install()
-    connections_settings.install()
+    _register_lazy_settings_pages()
     window._open_new_form = open_new_form  # type: ignore[attr-defined]
     window._open_new_form_card = lambda key: open_window_kind(window, key)  # type: ignore[attr-defined]
 
@@ -253,6 +294,9 @@ class RememberingFormTabProvider:
         surface = self._inner.create_surface(request)
         root = request.project_root
         if root and request.file_path.lower().endswith(".ui"):
+            from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
+            from app.features.form_builder.engine.project.recents import remember_form
+
             try:
                 remember_form(root, request.file_path, OsFileSystem())
             except ProjectOpError:
@@ -279,9 +323,15 @@ class NewFormTabProvider:
 
 class NewFormSurface:
     def __init__(self, request: TabSurfaceRequest, window: object) -> None:
+        from app.features.form_builder.engine.project.fs import OsFileSystem
+        from app.features.form_builder.install import ensure_schema_services_registered
+        from app.features.form_builder.integration.chrome import chrome_for
+        from app.features.form_builder.qtside.start.panel import NewFormPanel
+
+        ensure_schema_services_registered()
         self._request = request
         self._window = window
-        self._saved: Dict[str, ut.TemplateInfo] = {}
+        self._saved: Dict[str, "ut.TemplateInfo"] = {}
         root = request.project_root or os.getcwd()
         preferred = os.path.join(root, "forms")
         self._panel = NewFormPanel(
@@ -309,6 +359,8 @@ class NewFormSurface:
         return None
 
     def apply_theme(self, tokens: ShellThemeTokens) -> None:
+        from app.features.form_builder.integration.chrome import chrome_for
+
         self._panel.apply_chrome(chrome_for(tokens))
 
     def set_diagnostics(self, diagnostics: Sequence[object]) -> None:
@@ -352,6 +404,9 @@ class NewFormSurface:
                 saved_template=saved,
             )
         elif key == WIZARD_KEY:
+            from app.features.form_builder.engine.project.names import class_name_for_stem
+            from app.features.form_builder.qtside.start.wizard import wizard_document
+
             # The Wizard card is finished .ui text; create_form canonicalises it (see qtside/start/wizard.py).
             result = perform_create(
                 self._host(),
@@ -362,6 +417,8 @@ class NewFormSurface:
                 first_widget=None,
             )
         else:
+            from app.features.form_builder.engine.project.templates import first_useful_widget
+
             result = perform_create(
                 self._host(),
                 template=key,
@@ -378,12 +435,18 @@ class NewFormSurface:
         return self._request.project_root or None
 
     def _reload_templates(self) -> None:
+        from app.features.form_builder.integration import template_store
+
         found = template_store.load_templates(self._project_root())
         self._saved = {info.card_key: info for info in found}
         self._panel.set_user_templates(found)
 
     def _template_action(self, action: str, key: str) -> None:
         """Rename, change the description or delete a saved template (UX-TMPL-004)."""
+        from app.features.form_builder.engine.project import user_templates as ut
+        from app.features.form_builder.engine.project.fs import ProjectOpError
+        from app.features.form_builder.integration import template_store
+
         info = self._saved.get(key)
         if info is None:
             return
@@ -416,6 +479,9 @@ class NewFormSurface:
         self._panel.focus_card_near(key)
 
     def _from_table(self) -> None:
+        from app.features.form_builder.integration.chrome import chrome_for, shell_dialog_parts
+        from app.features.form_builder.qtside.dialogs.from_table import FromTableDialog, locale_date_format
+
         root = self._request.project_root or os.getcwd()
         window = self._host()
 
@@ -595,6 +661,7 @@ class NewFormSurface:
         if scope is None:
             return result
         from app.features.form_builder.engine.ids import IdAllocator
+        from app.features.form_builder.engine.project.create import CreateResult
         from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
         from app.features.form_builder.engine.project.save import write_generated
         from app.features.form_builder.engine.ui4.reader import read_ui
@@ -665,6 +732,8 @@ class NewFormSurface:
             factory.open_file_in_editor(path)
 
     def _reload_recents(self) -> None:
+        from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
+
         root = self._request.project_root
         try:
             if not root:
@@ -728,7 +797,9 @@ def _close_start_tab(window: object, project_root: str) -> None:
     (list and record). Closing then deletes the dialog, and the second file
     is never written.
     """
-    if FromTableDialog.is_open():
+    mod = sys.modules.get("app.features.form_builder.qtside.dialogs.from_table")
+    from_table_cls = getattr(mod, "FromTableDialog", None) if mod is not None else None
+    if from_table_cls is not None and from_table_cls.is_open():
         QTimer.singleShot(100, lambda: _close_start_tab(window, project_root))
         return
     workflow = getattr(window, "_editor_tab_workflow", None)

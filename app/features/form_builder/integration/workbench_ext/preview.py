@@ -9,8 +9,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.integration.preview_control import PreviewControl
-
 
 def _surface_of(workbench: Any) -> Any:
     widget = workbench.parentWidget()
@@ -22,6 +20,8 @@ def _surface_of(workbench: Any) -> Any:
 
 
 def _attach(workbench: Any) -> None:
+    from app.features.form_builder.integration.preview_control import PreviewControl
+
     surface = _surface_of(workbench)
     notices = getattr(surface, "own_class_preview", None)
     if surface is None or notices is None:

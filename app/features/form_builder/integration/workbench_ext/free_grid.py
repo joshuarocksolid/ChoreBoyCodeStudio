@@ -10,14 +10,14 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from app.features.form_builder.engine.commands.catalog_ext.form_fields import form_grid, has_free_container
-from app.features.form_builder.engine.events import PRIORITY_VIEWS
-from app.features.form_builder.qtside.canvas.layers.free_grid import NAME, FreeGrid
-
 logger = logging.getLogger(__name__)
 
 
 def _attach(workbench: Any) -> None:
+    from app.features.form_builder.engine.commands.catalog_ext.form_fields import form_grid, has_free_container
+    from app.features.form_builder.engine.events import PRIORITY_VIEWS
+    from app.features.form_builder.qtside.canvas.layers.free_grid import NAME, FreeGrid
+
     session = workbench._session
     canvas = workbench.canvas
 

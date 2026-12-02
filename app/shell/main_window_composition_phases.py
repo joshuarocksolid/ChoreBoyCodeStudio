@@ -209,6 +209,7 @@ def install_persistence(ctx: ShellCompositionContext) -> None:
     completion_prefs = preferences.load_completion_preferences()
     diagnostics_prefs = preferences.load_diagnostics_preferences()
     output_prefs = preferences.load_output_preferences()
+    shortcut_overrides = preferences.load_shortcut_overrides()
     bind_private_attrs(
         window,
         {
@@ -242,8 +243,8 @@ def install_persistence(ctx: ShellCompositionContext) -> None:
             "_theme_mode": ShellThemeWorkflow.load_theme_mode(window._settings_service),
             "_ui_font_weight": ShellThemeWorkflow.load_ui_font_weight(window._settings_service),
             "_dark_chrome_palette": ShellThemeWorkflow.load_dark_chrome_palette(window._settings_service),
-            "_shortcut_overrides": preferences.load_shortcut_overrides(),
-            "_effective_shortcuts": build_effective_shortcut_map(preferences.load_shortcut_overrides()),
+            "_shortcut_overrides": shortcut_overrides,
+            "_effective_shortcuts": build_effective_shortcut_map(shortcut_overrides),
             "_syntax_color_overrides": ShellThemeWorkflow.load_syntax_color_overrides(window._settings_service),
             "_lint_rule_overrides": preferences.load_lint_rule_overrides(),
             "_selected_linter": preferences.load_selected_linter(),

@@ -9,25 +9,6 @@ from __future__ import annotations
 
 from typing import Any, Optional, Tuple
 
-from app.features.form_builder.engine.commands.catalog_ext.events import SetEventSteps
-from app.features.form_builder.engine.events import PRIORITY_VIEWS
-from app.features.form_builder.engine.logic.compat import split_signature
-from app.features.form_builder.engine.logic.events import read_event, read_events
-from app.features.form_builder.engine.query.selection import SelectionSource
-from app.features.form_builder.engine.ui4.nodes import WidgetNode
-from app.features.form_builder.integration.overlay_ext.connections import arrow_status, code_status, step_sentence, window_file
-from app.features.form_builder.qtside.canvas.layers.connections import (
-    ARROWS,
-    ArrowState,
-    drawable_steps,
-    mark_at,
-)
-from app.features.form_builder.qtside.canvas.layers.feeds import NAME as FEEDS
-from app.features.form_builder.qtside.canvas.layers.feeds import form_has_rules
-from app.features.form_builder.qtside.canvas.layers.logic_badges import NAME as BADGES
-from app.features.form_builder.qtside.canvas.layers.logic_badges import mark_at as badge_at
-from app.features.form_builder.qtside.canvas.layers.logic_badges import tip_at
-from app.features.form_builder.qtside.inspector import TabId
 from app.qt.QtCore import QEvent, QObject, Qt, QTimer
 from app.qt.QtGui import QKeyEvent, QMouseEvent
 from app.qt.qt_compat import enum_value, event_pos
@@ -121,6 +102,8 @@ class ConnectionHost(QObject):
         if surface is None or getattr(surface._modes, "active", ""):
             return
         if self._show_all:
+            from app.features.form_builder.qtside.canvas.layers.connections import drawable_steps
+
             count = len(drawable_steps(self._workbench._session.document))
             surface.set_overlay_status(SHOW_ALL % count)
         else:
@@ -136,6 +119,12 @@ class ConnectionHost(QObject):
                 QTimer.singleShot(0, self, self.sync)
             return
         self._wire(surface)
+        from app.features.form_builder.engine.logic.events import read_events
+        from app.features.form_builder.qtside.canvas.layers.connections import ARROWS, ArrowState
+        from app.features.form_builder.qtside.canvas.layers.feeds import NAME as FEEDS
+        from app.features.form_builder.qtside.canvas.layers.feeds import form_has_rules
+        from app.features.form_builder.qtside.canvas.layers.logic_badges import NAME as BADGES
+
         canvas = workbench.canvas
         document = workbench._session.document
         has_rules = form_has_rules(document)
@@ -196,6 +185,8 @@ class ConnectionHost(QObject):
         if viewport is not None:
             viewport.installEventFilter(self)
         self._workbench.inspector.tabs.currentChanged.connect(self.sync)
+        from app.features.form_builder.engine.events import PRIORITY_VIEWS
+
         session = self._workbench._session
         subscription = session.log.subscribe(self._on_log, priority=PRIORITY_VIEWS + 1)
         self._log_sub = subscription
@@ -234,6 +225,10 @@ class ConnectionHost(QObject):
         if self._overlay() == "connections" and self._on_widget(event):
             self._aimed = None
             return False
+        from app.features.form_builder.qtside.canvas.layers.connections import mark_at
+        from app.features.form_builder.qtside.canvas.layers.logic_badges import mark_at as badge_at
+        from app.features.form_builder.qtside.inspector import TabId
+
         items = self._workbench.canvas.overlay().items
         badge = badge_at(items, point[0], point[1])
         if badge:
@@ -271,6 +266,8 @@ class ConnectionHost(QObject):
 
     def _go_chip(self, found: Any) -> None:
         """A click on the { } chip opens the method the step calls."""
+        from app.features.form_builder.engine.logic.compat import split_signature
+        from app.features.form_builder.engine.logic.events import read_event
         from app.features.form_builder.integration.handlers import service
 
         surface = _surface(self._workbench)
@@ -286,6 +283,8 @@ class ConnectionHost(QObject):
             service().go_to(surface, method)
 
     def _on_widget(self, event: QMouseEvent) -> bool:
+        from app.features.form_builder.engine.ui4.nodes import WidgetNode
+
         canvas = self._canvas
         if canvas is None or not hasattr(canvas, "node_at"):
             return False
@@ -302,6 +301,9 @@ class ConnectionHost(QObject):
         point = self._scene(event)
         if point is None:
             return
+        from app.features.form_builder.qtside.canvas.layers.connections import mark_at
+        from app.features.form_builder.qtside.canvas.layers.logic_badges import tip_at
+
         items = self._workbench.canvas.overlay().items
         tip = tip_at(items, point[0], point[1])
         found = mark_at(items, point[0], point[1])
@@ -324,6 +326,14 @@ class ConnectionHost(QObject):
         self._say(sentence)
 
     def _hover_sentence(self, found: Any) -> str:
+        from app.features.form_builder.engine.logic.compat import split_signature
+        from app.features.form_builder.engine.logic.events import read_event
+        from app.features.form_builder.integration.overlay_ext.connections import (
+            arrow_status,
+            code_status,
+            window_file,
+        )
+
         surface = _surface(self._workbench)
         document = self._workbench._session.document
         if found.kind == "code":
@@ -377,6 +387,11 @@ class ConnectionHost(QObject):
         self._aimed = None
         if aimed is None:
             return
+        from app.features.form_builder.engine.commands.catalog_ext.events import SetEventSteps
+        from app.features.form_builder.engine.logic.compat import split_signature
+        from app.features.form_builder.engine.logic.events import read_event
+        from app.features.form_builder.integration.overlay_ext.connections import step_sentence
+
         sender, signal, index = aimed
         surface = _surface(self._workbench)
         if surface is None:
@@ -391,6 +406,8 @@ class ConnectionHost(QObject):
         surface.session.log.execute(SetEventSteps(sender, bare, kept, caption="Delete %s" % words))
 
     def _select(self, name: str) -> None:
+        from app.features.form_builder.engine.query.selection import SelectionSource
+
         document = self._workbench._session.document
         found = document.by_name(name)
         if not found:

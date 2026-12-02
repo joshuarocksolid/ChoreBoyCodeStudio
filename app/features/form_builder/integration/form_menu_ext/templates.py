@@ -8,20 +8,18 @@ stack, and the toast says where the template went.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from app.qt.QtCore import QBuffer, QByteArray, QIODevice, QPoint, Qt
 from app.qt.QtWidgets import QMessageBox, QWidget
 
-from app.features.form_builder.engine.project import user_templates as ut
-from app.features.form_builder.engine.project.fs import ProjectOpError
-from app.features.form_builder.engine.ui4.values import StringValue
-from app.features.form_builder.integration import template_store
-from app.features.form_builder.integration.chrome import chrome_for
 from app.features.form_builder.integration.form_menu_ext import FormMenuItem
-from app.features.form_builder.qtside.dialogs.save_template import SaveTemplatePopover
 from app.qt.qt_compat import exec_qt
 from app.shell.theme_tokens import tokens_from_palette
+
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.project import user_templates as ut
+    from app.features.form_builder.qtside.dialogs.save_template import SaveTemplatePopover
 
 COMMAND_ID = "form.action.saveAsTemplate"
 THUMBNAIL_SIZE = (200, 120)
@@ -31,6 +29,8 @@ SAVED_TOAST = "Saved the template “%s”. It's on the New form tab."
 
 def default_name(surface: Any) -> str:
     """The window title, else the file name in words (UX-TMPL-001)."""
+    from app.features.form_builder.engine.ui4.values import StringValue
+
     session = surface.session
     title = session.document.root.prop("windowTitle")
     if title is not None and isinstance(title.value, StringValue) and title.value.text.strip():
@@ -79,8 +79,12 @@ def thumbnail_png(surface: Any) -> bytes:
     return bytes(data.data())
 
 
-def save_now(surface: Any, name: str, description: str, scope: str, *, replace: bool = False) -> Optional[ut.TemplateInfo]:
+def save_now(surface: Any, name: str, description: str, scope: str, *, replace: bool = False) -> Optional["ut.TemplateInfo"]:
     """Write the template and toast. Asks before replacing one with the same name; None when nothing was saved."""
+    from app.features.form_builder.engine.project import user_templates as ut
+    from app.features.form_builder.engine.project.fs import ProjectOpError
+    from app.features.form_builder.integration import template_store
+
     root = project_root_of(surface)
     session = surface.session
     try:
@@ -112,8 +116,12 @@ def open_popover(
     name: Optional[str] = None,
     description: str = "",
     scope: Optional[str] = None,
-) -> SaveTemplatePopover:
+) -> "SaveTemplatePopover":
     """The popover under the tab toolbar. Saving runs ``save_now``; a declined Replace brings it back."""
+    from app.features.form_builder.integration import template_store
+    from app.features.form_builder.integration.chrome import chrome_for
+    from app.features.form_builder.qtside.dialogs.save_template import SaveTemplatePopover
+
     root = project_root_of(surface)
     chosen_scope = scope or template_store.default_scope()
     tokens = getattr(surface, "_tokens", None) or tokens_from_palette(surface.palette())
@@ -138,6 +146,9 @@ def open_popover(
 
 
 def _name_taken(surface: Any, name: str, scope: str) -> bool:
+    from app.features.form_builder.engine.project import user_templates as ut
+    from app.features.form_builder.integration import template_store
+
     try:
         taken = ut.find_by_name(
             ut.list_templates(template_store.state_root(), project_root_of(surface)), name, scope

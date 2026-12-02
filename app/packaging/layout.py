@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from app.packaging.form_files import form_lines
 from app.packaging.launcher_bootstrap import validate_packaged_entry_relative_path
 from app.packaging.payload_policy import DEFAULT_PACKAGING_PAYLOAD_POLICY
 
@@ -108,6 +107,8 @@ def form_package_lines(project_root: str) -> list[str]:
     Shell code already imports this module. The shell import list does not
     include ``app.packaging.form_files``.
     """
+    from app.packaging.form_files import form_lines
+
     return form_lines(project_root)
 
 

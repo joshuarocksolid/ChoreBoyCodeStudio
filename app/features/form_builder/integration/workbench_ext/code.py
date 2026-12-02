@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.integration.handler_checks_bridge import arm
-
 
 def _surface_of(workbench: Any) -> Any:
     widget = workbench.parentWidget()
@@ -19,6 +17,8 @@ def _surface_of(workbench: Any) -> Any:
 def _attach(workbench: Any) -> None:
     surface = _surface_of(workbench)
     if surface is not None:
+        from app.features.form_builder.integration.handler_checks_bridge import arm
+
         arm(surface)
 
 

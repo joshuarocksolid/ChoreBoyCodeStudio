@@ -7,21 +7,15 @@ that turns it into packaging problems.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.bootstrap.qt_binding_choice import select_binding
 from app.core.models import RuntimeIssue
-from app.features.form_builder.engine.project.fs import ProjectOpError, relative_posix
-from app.features.form_builder.engine.project.loaders import loader_kind_label, scan_ui_loaders
-from app.features.form_builder.engine.project.packaging import (
-    GeneratedFile,
-    adopt_pictures_now,
-    inspect_forms,
-    save_form_now,
-)
-from app.features.form_builder.engine.ui4.reader import UiReadError
 from app.features.form_builder.install import form_builder_enabled
 from app.packaging.payload_policy import DEFAULT_PACKAGING_PAYLOAD_POLICY
+
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.project.packaging import GeneratedFile
 
 _FIX_LABEL = "Save the form now"
 _PYSIDE2_NEXT = "Open this project in FreeCAD 1.1 or later and save the form."
@@ -43,6 +37,8 @@ def form_packaging_issues(project_root: str) -> list[RuntimeIssue]:
     """
     if not form_builder_enabled():
         return []
+    from app.features.form_builder.engine.project.packaging import inspect_forms
+
     report = inspect_forms(project_root)
     issues = [_issue_for_file(project_root, item) for item in report.files if item.state != "current"]
     issues.extend(_loader_issues(project_root))
@@ -52,6 +48,8 @@ def form_packaging_issues(project_root: str) -> list[RuntimeIssue]:
 
 def form_lines(project_root: str) -> list[str]:
     """One line per generated file, for the package wizard."""
+    from app.features.form_builder.engine.project.packaging import inspect_forms
+
     lines: list[str] = []
     for item in inspect_forms(project_root).files:
         if item.state == "current":
@@ -66,6 +64,8 @@ def form_lines(project_root: str) -> list[str]:
 
 def form_report_dict(project_root: str) -> dict[str, Any]:
     """``forms`` entry for ``package_report.json``."""
+    from app.features.form_builder.engine.project.packaging import inspect_forms
+
     report = inspect_forms(project_root)
     return {"forms": [_file_dict(item) for item in report.files]}
 
@@ -76,6 +76,10 @@ def save_packaged_form(project_root: str, ui_path: str) -> str:
     An empty string means the Python files were written. Otherwise the string
     is the reason, including an FB code when the generator reported one.
     """
+    from app.features.form_builder.engine.project.fs import ProjectOpError
+    from app.features.form_builder.engine.project.packaging import save_form_now
+    from app.features.form_builder.engine.ui4.reader import UiReadError
+
     try:
         written = save_form_now(project_root, ui_path)
     except (OSError, UnicodeError, ProjectOpError, UiReadError, ValueError) as exc:
@@ -90,6 +94,10 @@ def save_packaged_form(project_root: str, ui_path: str) -> str:
 
 def add_packaged_pictures(project_root: str, ui_path: str) -> str:
     """The "Add to project pictures" fix for one form. An empty string means every picture was fixed."""
+    from app.features.form_builder.engine.project.fs import ProjectOpError
+    from app.features.form_builder.engine.project.packaging import adopt_pictures_now
+    from app.features.form_builder.engine.ui4.reader import UiReadError
+
     try:
         fixed, reason = adopt_pictures_now(project_root, ui_path)
     except (OSError, UnicodeError, ProjectOpError, UiReadError, ValueError) as exc:
@@ -180,6 +188,9 @@ def _picture_path_issue(item: GeneratedFile, ui_path: str) -> RuntimeIssue:
 
 
 def _loader_issues(project_root: str) -> list[RuntimeIssue]:
+    from app.features.form_builder.engine.project.fs import ProjectOpError, relative_posix
+    from app.features.form_builder.engine.project.loaders import loader_kind_label, scan_ui_loaders
+
     issues: list[RuntimeIssue] = []
     for site in scan_ui_loaders(project_root):
         try:
@@ -218,6 +229,9 @@ def _missing_loaded_ui_issues(project_root: str) -> list[RuntimeIssue]:
     The package copies the project tree. A literal path the app loads has to
     be one of those files. Removing it from that set fails the package step.
     """
+    from app.features.form_builder.engine.project.fs import ProjectOpError, relative_posix
+    from app.features.form_builder.engine.project.loaders import scan_ui_loaders
+
     root = Path(project_root).resolve()
     issues: list[RuntimeIssue] = []
     seen: set[str] = set()

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.qtside.logic_panel.open import show_uses
-
 _FORM = ("form_tab",)
 _LIST = ("logic_list",)
 
 
 def open_uses(surface: Any) -> None:
     """The shell's Find References action calls this while a form is focused."""
+    from app.features.form_builder.qtside.logic_panel.open import show_uses
+
     show_uses(surface)
 
 
@@ -22,7 +22,7 @@ def register(keys: Any) -> None:
         "Shift+F12",
         _FORM,
         shell_action_id="shell.action.edit.findReferences",
-        run=show_uses,
+        run=open_uses,
     )
     keys.key(
         "form.action.openLogicRow",

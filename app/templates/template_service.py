@@ -11,9 +11,6 @@ from typing import Any
 from app.bootstrap.paths import project_manifest_path, resolve_app_root
 from app.bootstrap.qt_binding_choice import select_binding
 from app.core.errors import AppValidationError
-from app.features.form_builder.engine.project.create import stamp_window_title
-from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
-from app.features.form_builder.engine.ui4.reader import UiReadError
 from app.project.project_manifest import build_default_project_manifest_payload, parse_project_manifest, save_project_manifest
 
 TEMPLATE_METADATA_FILENAME = "template.json"
@@ -152,6 +149,10 @@ class TemplateService:
         ui_path = destination / "forms" / "main_window.ui"
         if not ui_path.is_file() or not project_name:
             return
+        from app.features.form_builder.engine.project.create import stamp_window_title
+        from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError
+        from app.features.form_builder.engine.ui4.reader import UiReadError
+
         try:
             stamp_window_title(str(destination), str(ui_path), project_name, OsFileSystem())
         except (OSError, UnicodeError, ValueError, ProjectOpError, UiReadError) as exc:

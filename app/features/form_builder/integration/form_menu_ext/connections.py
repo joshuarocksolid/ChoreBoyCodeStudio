@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from app.features.form_builder.integration.form_menu_ext import FormMenuItem
-from app.features.form_builder.integration.workbench_ext.connections import links_for
 from app.qt.QtGui import QAction
 
 _TITLE = "Overlays"
@@ -18,6 +17,8 @@ def _visual(surface: Any) -> bool:
 def _show_all_offered(surface: Any) -> bool:
     if not _visual(surface):
         return False
+    from app.features.form_builder.integration.workbench_ext.connections import links_for
+
     host = links_for(surface)
     if host is None or surface is None:
         return True
@@ -52,6 +53,8 @@ def register(registry: Any) -> None:
 
 
 def _toggle(surface: Any) -> None:
+    from app.features.form_builder.integration.workbench_ext.connections import links_for
+
     host = links_for(surface)
     if host is not None:
         host.toggle_show_all()

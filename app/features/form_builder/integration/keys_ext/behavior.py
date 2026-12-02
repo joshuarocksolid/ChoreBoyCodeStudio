@@ -4,16 +4,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.features.form_builder.qtside.inspector import TabId
-from app.features.form_builder.qtside.pickers import open_event_picker, set_method_actions
-
 _FORM = ("form_tab",)
 _LIST = ("behavior_list",)
+_METHOD_ACTIONS_READY = False
+
+
+def ensure_method_actions_registered() -> None:
+    global _METHOD_ACTIONS_READY
+    if _METHOD_ACTIONS_READY:
+        return
+    from app.features.form_builder.integration.handlers import service
+    from app.features.form_builder.qtside.pickers import set_method_actions
+
+    set_method_actions(service())
+    _METHOD_ACTIONS_READY = True
 
 
 def _behavior(surface: Any) -> None:
+    from app.features.form_builder.qtside.inspector import TabId
     from app.qt.QtWidgets import QWidget
 
+    ensure_method_actions_registered()
     inspector = surface.workbench.inspector
     inspector.focus_tab(TabId.BEHAVIOR)
     events = inspector.findChild(QWidget, "formBuilder.events")
@@ -64,13 +75,12 @@ def add_event(surface: Any) -> None:
         host = inspector.findChild(QWidget, "formBuilder.events.first")
     if host is None:
         host = inspector
+    from app.features.form_builder.qtside.pickers import open_event_picker
+
     open_event_picker(host, _selected_name(surface), "")
 
 
 def register(keys: Any) -> None:
-    from app.features.form_builder.integration.handlers import service
-
-    set_method_actions(service())
     keys.key("form.action.behavior", "Behavior", "Alt+B", _FORM, run=_behavior)
     keys.key("form.action.addEvent", "Add event\u2026", "Ctrl+Shift+E", _FORM, run=add_event)
     keys.key("form.action.behaviorUp", "Previous event row", "Up", _LIST, kind="qt", available=True)

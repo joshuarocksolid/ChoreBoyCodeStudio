@@ -46,12 +46,14 @@ class SettingsService:
 
     def load_global(self, *, force_refresh: bool = False) -> dict[str, Any]:
         route = _route(self._state_root)
+        refreshed = False
         if self._cached_global_payload is None or force_refresh or route.generation != self._cached_generation:
             self._cached_global_payload = (
                 route.shop.load_settings() if route.shop is not None else load_settings(state_root=self._state_root)
             )
             self._cached_generation = route.generation
-        if self._merge_base is None or not route.reloading:
+            refreshed = True
+        if self._merge_base is None or (refreshed and not route.reloading):
             self._merge_base = copy.deepcopy(self._cached_global_payload)
         return copy.deepcopy(self._cached_global_payload)
 
