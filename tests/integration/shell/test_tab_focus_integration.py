@@ -77,3 +77,33 @@ def test_tab_still_indents_in_code_editor(tmp_path: Path, shell_qapp) -> None:  
     assert QApplication.focusWidget() is editor
     assert editor.toPlainText().startswith(("    x = 1", "\tx = 1"))
     shutdown_main_window_for_test(window, app)
+
+
+def test_closing_editor_tabs_releases_code_editor_widgets_for_gc(tmp_path: Path, shell_qapp) -> None:  # type: ignore[no-untyped-def]
+    import gc
+    from app.qt.QtCore import QCoreApplication, QEvent
+    from app.editors.code_editor_widget import CodeEditorWidget
+
+    app = shell_qapp
+    window, alpha = _open_window(tmp_path, app)
+    try:
+        project_root = Path(alpha).parent
+        created = []
+        for idx in range(6):
+            target = project_root / f"mod_{idx}.py"
+            target.write_text(f"value_{idx} = {idx}\n", encoding="utf-8")
+            created.append(str(target.resolve()))
+        for path in created:
+            assert window._editor_tab_factory.open_file_in_editor(path, preview=False) is True
+            app.processEvents()
+            window._editor_tab_workflow.close_tab_discarding_edits(path)
+            app.processEvents()
+        deferred_type = getattr(getattr(QEvent, "Type", QEvent), "DeferredDelete")
+        QCoreApplication.sendPostedEvents(None, int(getattr(deferred_type, "value", deferred_type)))
+        app.processEvents()
+        gc.collect()
+        gc.collect()
+        surviving = [obj for obj in gc.get_objects() if isinstance(obj, CodeEditorWidget)]
+        assert surviving == []
+    finally:
+        shutdown_main_window_for_test(window, app)

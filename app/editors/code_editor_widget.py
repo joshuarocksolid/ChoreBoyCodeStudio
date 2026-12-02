@@ -400,6 +400,31 @@ class CodeEditorWidget(
         self._destroy_paste_hint_overlay_on_close()
         super().closeEvent(event)
 
+    def dispose(self) -> None:
+        """Break callback and child back-references so closed tabs are garbage collected."""
+        self._destroy_paste_hint_overlay_on_close()
+        self._completion_requester = None
+        self._completion_resolve_requester = None
+        self._completion_accepted_callback = None
+        self._hover_requester = None
+        self._signature_help_provider = None
+        self._signature_help_requester = None
+        self._operation_latency_sink = None
+        self._breakpoint_toggled_callback = None
+        self._change_mark_callback = None
+        self._line_hover_callback = None
+        self._paste_hint_enable_always_callback = None
+        self._paste_hint_status_callback = None
+        popup = getattr(self, "_completion_popup", None)
+        if popup is not None:
+            popup.hide()
+            popup.set_widget(None)
+            popup.set_host(None)
+        gutter = getattr(self, "_line_number_area", None)
+        if gutter is not None:
+            gutter._editor = None
+        self._buffer.detach(self)
+
     def go_to_line(self, line_number: int) -> None:
         safe_line = max(1, line_number)
         block = self.document().findBlockByNumber(safe_line - 1)

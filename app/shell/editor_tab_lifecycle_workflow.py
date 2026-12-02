@@ -56,6 +56,12 @@ class EditorTabLifecycleWorkflow:
                 registry.unbind(file_path)
             surface.release()
             return
+        dispose = getattr(widget, "dispose", None)
+        if callable(dispose):
+            dispose()
+        set_parent = getattr(widget, "setParent", None)
+        if callable(set_parent):
+            set_parent(None)
         widget.deleteLater()
 
     def release_tab_content(self, file_path: str, buffer_id: str | None = None) -> None:
@@ -79,6 +85,12 @@ class EditorTabLifecycleWorkflow:
             surface.release()
             return
         if widget is not None:
+            dispose = getattr(widget, "dispose", None)
+            if callable(dispose):
+                dispose()
+            set_parent = getattr(widget, "setParent", None)
+            if callable(set_parent):
+                set_parent(None)
             widget.deleteLater()
 
     def remove_tab_widget_for_buffer_id(self, buffer_id: str, file_path: str | None = None) -> None:
@@ -225,6 +237,9 @@ class EditorTabLifecycleWorkflow:
         if tab_state is not None:
             self._host.stored_lint_diagnostics().pop(tab_state.buffer_id, None)
             self._host.indent_source_by_path().pop(tab_state.buffer_id, None)
+            outline_symbols = getattr(self._host, "outline_symbols_by_path", None)
+            if callable(outline_symbols):
+                outline_symbols().pop(tab_state.buffer_id, None)
         self._editor_manager.close_file(file_path)
         self._debug_control_workflow.breakpoint_store.clear_file(file_path)
         self._host.render_merged_problems_panel()
@@ -304,6 +319,7 @@ def remove_tab_and_page(tabs: Any, tab_index: int) -> None:
     tabs.removeTab(tab_index)
     if isinstance(page, EditorTabPage):
         page.hide()
+        page.setParent(None)
         page.deleteLater()
 
 

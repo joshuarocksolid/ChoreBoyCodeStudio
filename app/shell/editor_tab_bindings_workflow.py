@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any, Protocol
+import weakref
 
 from app.editors.code_editor_widget import CodeEditorWidget
 from app.intelligence.completion_models import CompletionItem
@@ -42,14 +43,21 @@ class EditorTabBindingsWorkflow:
         primary_view_for_buffer_id: Callable[[str], object | None] | None = None,
     ) -> None:
         semantic_navigation = host.semantic_navigation_workflow()
+        try:
+            editor_ref: Callable[[], CodeEditorWidget | None] = weakref.ref(editor_widget)
+        except TypeError:
+            editor_ref = lambda _w=editor_widget: _w  # noqa: E731
 
         def is_primary_view() -> bool:
             # Views of one buffer share a document, so each emits textChanged
             # for every edit. Only the buffer's primary view reports it.
+            widget = editor_ref()
+            if widget is None:
+                return False
             if primary_view_for_buffer_id is None:
                 return True
             primary = primary_view_for_buffer_id(buffer_id)
-            return primary is None or primary is editor_widget
+            return primary is None or primary is widget
 
         def current_path() -> str | None:
             return path_for_buffer_id(buffer_id)
@@ -63,11 +71,12 @@ class EditorTabBindingsWorkflow:
             trigger_character: str,
         ) -> None:
             file_path = current_path()
-            if file_path is None:
+            widget = editor_ref()
+            if file_path is None or widget is None:
                 return
             semantic_navigation.request_editor_completions_async(
                 file_path=file_path,
-                editor_widget=editor_widget,
+                editor_widget=widget,
                 source_text=source_text,
                 cursor_position=cursor_position,
                 manual_trigger=manual_trigger,
@@ -78,11 +87,12 @@ class EditorTabBindingsWorkflow:
 
         def hover_requester(source_text: str, cursor_position: int, request_generation: int) -> None:
             file_path = current_path()
-            if file_path is None:
+            widget = editor_ref()
+            if file_path is None or widget is None:
                 return
             semantic_navigation.request_inline_hover_text_async(
                 file_path=file_path,
-                editor_widget=editor_widget,
+                editor_widget=widget,
                 source_text=source_text,
                 cursor_position=cursor_position,
                 request_generation=request_generation,
@@ -90,11 +100,12 @@ class EditorTabBindingsWorkflow:
 
         def signature_requester(source_text: str, cursor_position: int, request_generation: int) -> None:
             file_path = current_path()
-            if file_path is None:
+            widget = editor_ref()
+            if file_path is None or widget is None:
                 return
             semantic_navigation.request_inline_signature_text_async(
                 file_path=file_path,
-                editor_widget=editor_widget,
+                editor_widget=widget,
                 source_text=source_text,
                 cursor_position=cursor_position,
                 request_generation=request_generation,
@@ -107,11 +118,12 @@ class EditorTabBindingsWorkflow:
             request_generation: int,
         ) -> None:
             file_path = current_path()
-            if file_path is None:
+            widget = editor_ref()
+            if file_path is None or widget is None:
                 return
             semantic_navigation.request_completion_item_resolve_async(
                 file_path=file_path,
-                editor_widget=editor_widget,
+                editor_widget=widget,
                 item=item,
                 source_text=source_text,
                 cursor_position=cursor_position,
@@ -126,15 +138,17 @@ class EditorTabBindingsWorkflow:
 
         def on_text_changed() -> None:
             file_path = current_path()
-            if file_path is None or not is_primary_view():
+            widget = editor_ref()
+            if file_path is None or widget is None or not is_primary_view():
                 return
-            tab_workflow.handle_editor_text_changed(file_path, editor_widget)
+            tab_workflow.handle_editor_text_changed(file_path, widget)
 
         def on_cursor_position_changed() -> None:
             file_path = current_path()
-            if file_path is None or not is_primary_view():
+            widget = editor_ref()
+            if file_path is None or widget is None or not is_primary_view():
                 return
-            tab_workflow.handle_editor_cursor_position_changed(file_path, editor_widget)
+            tab_workflow.handle_editor_cursor_position_changed(file_path, widget)
 
         def on_completion_accepted(item: CompletionItem) -> None:
             file_path = current_path()

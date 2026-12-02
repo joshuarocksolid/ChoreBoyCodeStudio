@@ -42,6 +42,25 @@ class EditorBuffer:
 
     def detach(self, view: QWidget) -> None:
         self._views.pop(id(view), None)
+        if not self._views:
+            self.release_if_unattached()
+
+    def release_if_unattached(self) -> None:
+        """Release the document and syntax highlighter once no views remain."""
+        if any(wrapper_is_valid(v) for v in self._views.values()):
+            return
+        self._views.clear()
+        highlighter = self.highlighter
+        self.highlighter = None
+        if highlighter is not None:
+            set_doc = getattr(highlighter, "setDocument", None)
+            if callable(set_doc):
+                try:
+                    set_doc(None)
+                except RuntimeError:
+                    pass
+        if wrapper_is_valid(self.document):
+            self.document.deleteLater()
 
     def views(self) -> Iterator[Any]:
         """Views showing this buffer, including the caller."""

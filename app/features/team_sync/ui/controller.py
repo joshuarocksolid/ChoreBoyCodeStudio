@@ -9,6 +9,7 @@ from typing import Callable, Optional
 from app.qt.QtCore import QObject, QPoint, QTimer, Qt
 from app.qt.QtGui import QTextCursor
 from app.qt.QtWidgets import QCheckBox, QInputDialog, QMenu, QWidget
+from app.qt.qt_compat import wrapper_is_valid
 
 from app.features.team_sync.api import (
     EVENT_COMBINE,
@@ -186,10 +187,19 @@ class TeamSyncController(QObject):
             self._card.apply_theme(tokens)
         if self._peek is not None:
             self._peek.apply_theme(tokens)
-        for summary in self._summaries.values():
-            summary.apply_theme(tokens)
+        stale_summaries: list[int] = []
+        for eid, summary in list(self._summaries.items()):
+            if wrapper_is_valid(summary):
+                summary.apply_theme(tokens)
+            else:
+                stale_summaries.append(eid)
+        for eid in stale_summaries:
+            self._summaries.pop(eid, None)
         for bar in list(self._info_bars):
-            bar.apply_theme(tokens)
+            if wrapper_is_valid(bar):
+                bar.apply_theme(tokens)
+            else:
+                self._info_bars.remove(bar)
 
     def on_project_opened(self, project_root: str, project_name: str) -> None:
         del project_name
@@ -499,26 +509,44 @@ class TeamSyncController(QObject):
         self._run_void(task)
 
     def attach_editor_page(self, page: QWidget, path: str) -> None:
+        import weakref
+
         editor = page.content() if hasattr(page, "content") else None
         if editor is None:
             return
         relative = self._relative(path)
+        try:
+            editor_ref: Callable[[], object] = weakref.ref(editor)
+        except TypeError:
+            editor_ref = lambda _e=editor: _e  # noqa: E731
+        editor_id = id(editor)
         if hasattr(editor, "set_line_hover_callback"):
             editor.set_line_hover_callback(
-                lambda line, pos, local, rel=relative, editor=editor: self._hover(editor, rel, line, pos, local)
+                lambda line, pos, local, rel=relative, ref=editor_ref: (
+                    self._hover(ed, rel, line, pos, local) if (ed := ref()) is not None else False
+                )
             )
         if hasattr(editor, "cursorPositionChanged"):
             summary = LineSummary(editor.viewport())
-            self._summaries[id(editor)] = summary
+            self._summaries[editor_id] = summary
+            summary_ref = weakref.ref(summary)
             if self._tokens is not None:
                 summary.apply_theme(self._tokens)
-            editor.cursorPositionChanged.connect(lambda rel=relative, summary=summary: self._place_summary(editor, rel, summary))
+            editor.cursorPositionChanged.connect(
+                lambda rel=relative, e_ref=editor_ref, s_ref=summary_ref: (
+                    self._place_summary(ed, rel, sm)
+                    if (ed := e_ref()) is not None and (sm := s_ref()) is not None
+                    else None
+                )
+            )
+            if hasattr(editor, "destroyed"):
+                editor.destroyed.connect(lambda *_args, eid=editor_id: self._summaries.pop(eid, None))
         self._blame_paths.add(relative)
         self._load_blame(relative)
         self._run(
             "team-sync-gutter",
             lambda: self._service.working_diff(relative),  # type: ignore[attr-defined]
-            lambda diff, editor=editor: self._apply_marks(editor, diff),
+            lambda diff, ref=editor_ref: self._apply_marks(ed, diff) if (ed := ref()) is not None else None,
         )
         self._refresh_notices()
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+import weakref
 
 from app.editors.code_editor_widget import CodeEditorWidget
 from app.editors.editor_manager import EditorManager
@@ -200,12 +201,20 @@ class EditorTabOutlineWorkflow:
         )
         if editor_widget is None:
             requested_revision = None
+            editor_ref: Callable[[], CodeEditorWidget | None] | None = None
+        else:
+            try:
+                editor_ref = weakref.ref(editor_widget)
+            except TypeError:
+                editor_ref = lambda _w=editor_widget: _w  # noqa: E731
         key = f"outline::{file_path}"
 
         def task(_cancel_event: object) -> tuple[OutlineSymbol, ...]:
             return build_outline_from_source(source)
 
         def on_success(symbols: tuple[OutlineSymbol, ...]) -> None:
+            live_editor = None if editor_ref is None else editor_ref()
+
             def deliver() -> None:
                 current_path = file_path
                 if buffer_id is not None and requested_revision is not None:
@@ -218,19 +227,21 @@ class EditorTabOutlineWorkflow:
                     outline_panel = self._host.outline_panel()
                     if outline_panel is not None:
                         outline_panel.set_outline(symbols, current_path)
-                        if editor_widget is not None and self._host.outline_follow_cursor():
-                            line_number = editor_widget.textCursor().blockNumber() + 1
+                        if live_editor is not None and self._host.outline_follow_cursor():
+                            line_number = live_editor.textCursor().blockNumber() + 1
                             outline_panel.highlight_symbol_at_line(line_number)
                 if on_flat_success is not None:
                     on_flat_success(flatten_symbols(symbols))
 
-            if editor_widget is None:
+            if editor_ref is None:
                 deliver()
+                return
+            if live_editor is None:
                 return
 
             deliver_revision_gated_editor_result(
                 buffer_id=buffer_id,
-                editor_widget=editor_widget,
+                editor_widget=live_editor,
                 requested_revision=requested_revision,
                 editor_widget_for_buffer_id=self._editor_widget_for_buffer_id,
                 buffer_revision_for_buffer_id=self._buffer_revision_for_buffer_id,

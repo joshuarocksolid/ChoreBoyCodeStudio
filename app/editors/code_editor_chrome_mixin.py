@@ -46,37 +46,42 @@ else:
 class _LineNumberArea(QWidget):
     def __init__(self, editor: CodeEditorChromeMixin) -> None:
         super().__init__(editor)
-        self._editor = editor
+        self._editor: CodeEditorChromeMixin | None = editor
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt signature
-        return QSize(self._editor.line_number_area_width(), 0)
+        editor = self._editor
+        return QSize(editor.line_number_area_width() if editor is not None else 0, 0)
 
     def paintEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
-        self._editor.paint_line_number_area(event)
+        editor = self._editor
+        if editor is not None:
+            editor.paint_line_number_area(event)
 
     def event(self, event) -> bool:  # noqa: N802 - Qt signature
-        if event.type() == QEvent.ToolTip:
-            callback = getattr(self._editor, "_line_hover_callback", None)
+        editor = self._editor
+        if editor is not None and event.type() == QEvent.ToolTip:
+            callback = getattr(editor, "_line_hover_callback", None)
             if callback is not None:
                 point = event_pos(event)
-                line = self._editor._line_at_y(int(point.y()))
-                local = self.mapTo(self._editor, point)
+                line = editor._line_at_y(int(point.y()))
+                local = self.mapTo(editor, point)
                 if callback(line, QPoint(event.globalPos()), QPoint(local)):
                     return True
         return super().event(event)
 
     def mousePressEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
-        if event.button() != Qt.LeftButton:
+        editor = self._editor
+        if editor is None or event.button() != Qt.LeftButton:
             return super().mousePressEvent(event)
         point = event_pos(event)
-        marks = getattr(self._editor, "_change_mark_lines", None)
-        callback = getattr(self._editor, "_change_mark_callback", None)
+        marks = getattr(editor, "_change_mark_lines", None)
+        callback = getattr(editor, "_change_mark_callback", None)
         if marks and callback is not None and point.x() >= self.width() - 8:
-            line = self._editor._line_at_y(point.y())
+            line = editor._line_at_y(point.y())
             if line in marks:
                 callback(line)
                 return
-        self._editor.toggle_breakpoint_at_y(point.y())
+        editor.toggle_breakpoint_at_y(point.y())
 
 
 class CodeEditorChromeMixin(_CodeEditorChromeBase):
