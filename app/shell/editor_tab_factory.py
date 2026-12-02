@@ -156,7 +156,8 @@ class EditorTabFactory:
     ) -> bool:
         # The status bar is read once, after the tab is in place.
         hold = getattr(self._window._editor_tab_workflow, "hold_status_updates", None)
-        with hold() if callable(hold) else nullcontext():
+        hold_ctx: Any = hold() if callable(hold) else nullcontext()
+        with hold_ctx:
             return self._materialize_held(opened_result, started_at=started_at, restore_draft=restore_draft)
 
     def _materialize_held(

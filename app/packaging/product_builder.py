@@ -47,6 +47,8 @@ INCLUDE_FILES = (
     "run_editor.py",
     "run_runner.py",
     "run_plugin_host.py",
+    "run_form_preview.py",
+    "run_schema_helper.py",
     "launcher.py",
     "LICENSE",
 )

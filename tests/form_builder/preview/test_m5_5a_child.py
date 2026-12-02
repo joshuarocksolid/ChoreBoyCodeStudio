@@ -255,3 +255,42 @@ def test_a_main_window_or_dialog_form_previews_from_its_generated_module(session
     answer = writer.responses()[-1]
     assert answer.ok, answer.detail
     assert isinstance(child._views["v9"].widget, getattr(QtWidgets, kind))  # noqa: SLF001
+
+
+def test_child_reports_applied_style_name_even_when_app_stylesheet_is_active(session) -> None:  # type: ignore[no-untyped-def]
+    """QStyleSheetStyle returns an empty objectName(); _look() must still report the active style."""
+    from app.qt.QtWidgets import QApplication, QStyleFactory
+
+    child, writer = session
+    app = QApplication.instance()
+    assert app is not None
+    available = {name.casefold(): name for name in QStyleFactory.keys()}
+    targets = [available[key] for key in ("fusion", "windows") if key in available]
+    if len(targets) < 2:
+        pytest.skip("requires at least Fusion and Windows Qt styles")
+    previous_qss = app.styleSheet()
+    try:
+        app.setStyleSheet("QWidget { background: transparent; }")
+        for idx, style_name in enumerate(targets, start=1):
+            _send(
+                child,
+                LoadForm(
+                    request_id=f"st-{idx}",
+                    view_id="v_style",
+                    form_path="/p/forms/main.ui",
+                    module_name="",
+                    module_source=None,
+                    ui_xml=_DIALOG,
+                    project_root=None,
+                    sys_path=(),
+                    appearance=Appearance(style=style_name),
+                    keep_values=False,
+                    revision=idx,
+                ),
+            )
+            answer = writer.responses()[-1]
+            assert answer.ok, answer.detail
+            assert isinstance(answer.result, dict)
+            assert str(answer.result.get("style", "")).casefold() == style_name.casefold()
+    finally:
+        app.setStyleSheet(previous_qss)

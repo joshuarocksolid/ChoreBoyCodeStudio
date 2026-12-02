@@ -106,7 +106,8 @@ class SemanticRenameWorkflow:
             preview_body = "\n\n".join(chunk for chunk in preview_chunks if chunk)
             if seed is not None and hook is not None:
                 note_of = getattr(hook, "closed_note", None)
-                closed_note = note_of(parent, seed, plan) if callable(note_of) else ""
+                raw_note = note_of(parent, seed, plan) if callable(note_of) else ""
+                closed_note = str(raw_note) if raw_note else ""
                 if closed_note:
                     preview_body = closed_note + ("\n\n" + preview_body if preview_body else "")
             if len(plan.preview_patches) > 3:

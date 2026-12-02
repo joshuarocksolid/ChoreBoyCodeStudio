@@ -743,7 +743,7 @@ class _Row(QWidget):
                 | getattr(getattr(Qt, "AlignmentFlag", Qt), "AlignVCenter")
             )
             number.setStyleSheet(
-                "color: %s; background: transparent; font-variant-numeric: tabular-nums;"
+                "color: %s; background: transparent;"
                 % body._chrome.faint
             )
             line.addWidget(number)

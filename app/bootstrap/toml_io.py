@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 try:  # Python 3.11+
-    import tomllib as _toml_module
+    import tomllib as _toml_module  # type: ignore[import-not-found]
 except ModuleNotFoundError:  # pragma: no cover - exercised on Python 3.9 runtimes
     try:
         import tomli as _toml_module  # type: ignore[import-not-found]

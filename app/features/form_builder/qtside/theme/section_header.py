@@ -231,7 +231,7 @@ class SectionHeader(QWidget):
             "QLabel#%s { color: %s; background: %s; border: none; padding: 0px;"
             " font-size: %dpx; font-weight: 700; letter-spacing: %spx; }"
             "QLabel#formBuilder\\.sectionCount { color: %s; background: transparent; border: none;"
-            " font-size: %dpx; font-variant-numeric: tabular-nums; }"
+            " font-size: %dpx; }"
             "%s { background: transparent; border: none; border-radius: %dpx; padding: 0px; }"
             "%s:hover { background: %s; }"
             "%s:pressed { background: %s; }"

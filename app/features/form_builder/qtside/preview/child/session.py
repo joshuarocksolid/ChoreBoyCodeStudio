@@ -182,6 +182,7 @@ class ChildSession:
             size = float(font.pointSize() if font.pointSize() > 0 else 12)
         self._base_point_size = size
         self._base_font = QFont(font)
+        self._style_name = app.style().objectName() if app.style() is not None else ""
         self._user_close = _UserClose(self)
         app.installEventFilter(self._user_close)
         self._filter_finalizer = weakref.finalize(self, _drop_app_filter, app, self._user_close)
@@ -650,10 +651,13 @@ class ChildSession:
     def _apply_appearance(self, appearance: object) -> None:
         """Style and font are the application's, so every open window follows (no restart)."""
         style_name = getattr(appearance, "style", "") or ""
-        if style_name and self._app.style().objectName().lower() != style_name.lower():
+        current_style = self._app.style().objectName() or self._style_name
+        if style_name and current_style.lower() != style_name.lower():
             style = QStyleFactory.create(style_name)
             if style is not None:
+                applied_name = style.objectName() or style_name
                 self._app.setStyle(style)
+                self._style_name = applied_name
         scale = float(getattr(appearance, "font_scale", 1.0) or 1.0)
         font = QFont(self._base_font)
         family = getattr(appearance, "font_family", None)
@@ -688,7 +692,10 @@ class ChildSession:
     def _look(self, view_id: str) -> Dict[str, object]:
         """What the editor shows back: the styles this runtime has, and how the window came out."""
         view = self._views.get(view_id)
-        look: Dict[str, object] = {"styles": list(QStyleFactory.keys()), "style": self._app.style().objectName()}
+        look: Dict[str, object] = {
+            "styles": list(QStyleFactory.keys()),
+            "style": self._app.style().objectName() or self._style_name,
+        }
         if view is not None:
             look["title"] = view.widget.windowTitle()
             look["size"] = [view.widget.width(), view.widget.height()]

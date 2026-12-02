@@ -443,8 +443,12 @@ class TreeSitterLocalSemanticsMixin:
                 header_end = int(body.start_point[0]) - 1 if body is not None else -1
                 scope = self._find_class_scope(int(inner.start_point[0]), int(inner.start_point[1]))
                 plain_header = all(part.type in _CLASS_HEADER_PARTS for part in inner.children)
-                body_below = body is not None and int(body.start_point[0]) > int(inner.start_point[0])
-                if body_below and scope is not None and plain_header:
+                if (
+                    body is not None
+                    and int(body.start_point[0]) > int(inner.start_point[0])
+                    and scope is not None
+                    and plain_header
+                ):
                     if any(not (header_end < first or start > last) for first, last in pieces):
                         regions.append(
                             _Region(

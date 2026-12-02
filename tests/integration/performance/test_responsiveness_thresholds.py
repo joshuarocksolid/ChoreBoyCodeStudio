@@ -46,7 +46,9 @@ def _ensure_qapplication(monkeypatch: pytest.MonkeyPatch) -> QApplication:
 
 
 def _stub_background_project_open(window: MainWindow) -> None:
-    window._intelligence_cache_workflow.start_symbol_indexing = lambda _project_root, exclude_patterns=None: None  # type: ignore[method-assign]
+    window._intelligence_cache_workflow.start_symbol_indexing = (
+        lambda _project_root, exclude_patterns=None, **_kwargs: None
+    )  # type: ignore[method-assign]
     test_runner_workflow = getattr(window, "_test_runner_workflow", None)
     if test_runner_workflow is not None:
         test_runner_workflow.refresh_discovery = lambda: None  # type: ignore[method-assign]

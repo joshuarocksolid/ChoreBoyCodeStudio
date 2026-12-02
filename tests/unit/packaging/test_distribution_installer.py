@@ -1257,3 +1257,8 @@ def test_denied_menu_copy_is_not_a_done_page_warning(tmp_path: Path) -> None:
     assert outcome.warnings == ()
     assert str(home / "shop_tracker.desktop") in outcome.published_paths
     assert not any(".local/share/applications" in path for path in outcome.published_paths)
+
+
+def test_product_include_files_stage_form_builder_helper_entrypoints() -> None:
+    assert "run_form_preview.py" in product_package.INCLUDE_FILES
+    assert "run_schema_helper.py" in product_package.INCLUDE_FILES

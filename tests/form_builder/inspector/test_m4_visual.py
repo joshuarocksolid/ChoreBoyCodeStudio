@@ -944,3 +944,23 @@ def test_an_open_popover_restyles_on_a_live_theme_switch(qapp: QApplication) -> 
         _done(qapp)
     finally:
         _close(window, pane, realizer, session, qapp)
+
+
+def test_color_picker_live_update_refreshes_summary_swatch_without_error(qapp: QApplication) -> None:
+    """Dragging the colour square invokes ColorEditor._live and must update the RowSummary swatch."""
+    window, pane, session, realizer = _pane(qapp)
+    try:
+        _select(session, "title")
+        pane.flush()
+        _open_row(pane, "formBuilder.row.color", qapp)
+        square = _widget("formBuilder.colorSquare")
+        from app.qt.QtTest import QTest
+
+        QTest.mousePress(square, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, square.rect().center())
+        QTest.mouseRelease(square, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, square.rect().center())
+        qapp.processEvents()
+        stored = session.document.node(session.document.by_name("title")[0]).prop("color")
+        assert stored is not None
+        _done(qapp)
+    finally:
+        _close(window, pane, realizer, session, qapp)

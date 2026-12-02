@@ -116,7 +116,7 @@ class ColorEditor:
         self._written = True
         self._host.commit(color, session=popover.session)  # type: ignore[attr-defined]
         self._summary.set_summary(colour_summary(color, mixed=False, unset=False))
-        self._swatch.set_color(color)
+        self._summary.set_swatch((color.red, color.green, color.blue))
 
     def _invalid(self, message: str) -> None:
         if not message:
