@@ -53,13 +53,13 @@ class Machine:
     default_home: Path = Path("/home/default")
 
     @classmethod
-    def current(cls) -> "Machine":
+    def current(cls, state_root: Optional[Path] = None) -> "Machine":
         from app.bootstrap.paths import resolve_global_state_root
 
         return cls(
             home=Path(os.path.abspath(str(Path.home()))),
             hostname=socket.gethostname(),
-            local_state=resolve_global_state_root(None),
+            local_state=resolve_global_state_root(state_root),
         )
 
 

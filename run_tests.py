@@ -32,7 +32,11 @@ from pathlib import Path
 import dev_launch_editor
 from app.run.runtime_launch import sanitize_apprun_child_env
 
-APPRUN = os.environ.get("CBCS_APPRUN", "/opt/freecad/AppRun")
+APPRUN = (
+    os.environ.get("CBCS_APPRUN", "").strip()
+    or os.environ.get("FREECAD_APPRUN", "").strip()
+    or "/opt/freecad/AppRun"
+)
 PYTEST_WORKERS_ENV_VAR = "CBCS_PYTEST_WORKERS"
 
 
@@ -163,7 +167,9 @@ def main() -> int:
         f"sys.path.insert(0, {vendor_root!r});"
         f"{pg93_insert}"
         f"{runtime_site_inserts}"
-        f"os._exit(__import__('pytest').main({pytest_args}))"
+        f"rc = int(__import__('pytest').main({pytest_args}));"
+        "sys.stdout.flush(); sys.stderr.flush();"
+        "os._exit(rc)"
     )
 
     env = sanitize_apprun_child_env()

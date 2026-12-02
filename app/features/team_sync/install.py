@@ -46,11 +46,13 @@ def make_team_sync_service() -> tuple[object, bool, bool]:
     return IdleTeamSync(), False, False
 
 
-def _project_service(project_root: str) -> object:
+def _project_service(project_root: str, *, state_root: object = None) -> object:
+    from pathlib import Path
     from app.features.shop_sharing.model import Machine
     from app.features.team_sync.core.service import TeamSyncService
 
-    return TeamSyncService(project_root, machine=Machine.current())
+    resolved_state = Path(str(state_root)) if state_root else None
+    return TeamSyncService(project_root, machine=Machine.current(state_root=resolved_state))
 
 
 class TeamSyncShell:
@@ -92,6 +94,8 @@ class TeamSyncShell:
             ports: object = SyncPorts()
         else:
             ports = SchedulerPorts(window._background_tasks)  # type: ignore[attr-defined]
+        state_root = getattr(window, "_state_root", None)
+        factory = None if fake else (lambda root, sr=state_root: _project_service(root, state_root=sr))
         self._controller = TeamSyncController(  # type: ignore[arg-type]
             window,
             service,
@@ -99,7 +103,7 @@ class TeamSyncShell:
             dormant=dormant,
             fake=fake,
             watch_invites=not fake and not dormant,
-            project_factory=None if fake else _project_service,
+            project_factory=factory,
         )
         if self._view is None or self._send is None:
             return

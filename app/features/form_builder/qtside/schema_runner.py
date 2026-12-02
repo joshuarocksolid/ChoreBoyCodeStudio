@@ -24,6 +24,7 @@ from app.features.form_builder.engine.ipc.protocol import (
 from app.features.form_builder.qtside.preview.launch import preview_command, repo_root
 from app.features.form_builder.qtside.schema_prompt import project_slug, stored_machine_password
 from app.run.process_supervisor import ProcessEvent, ProcessSupervisor
+from app.run.runtime_launch import sanitize_apprun_child_env
 
 _EXIT = object()
 _HELPER_SCRIPT = "run_schema_helper.py"
@@ -343,7 +344,7 @@ def _connection_payload(connection: Connection) -> Dict[str, object]:
 
 
 def _helper_env() -> Dict[str, str]:
-    env = dict(os.environ)
+    env = sanitize_apprun_child_env()
     # The test DSN and libpq password vars must not ride along. The secret arrives as provide_secret.
     for key in ("CBCS_PG93_DSN", "PGPASSWORD", "PGPASSFILE"):
         env.pop(key, None)

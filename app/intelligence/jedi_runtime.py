@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from app.bootstrap.paths import PathInput, ensure_directory, global_cache_dir
+from app.bootstrap.paths import PathInput, ensure_directory, global_cache_dir, resolve_temp_root
 from app.bootstrap.vendor_paths import ensure_vendor_path_on_sys_path
 
 
@@ -44,7 +44,12 @@ def initialize_jedi_runtime(state_root: Optional[PathInput] = None) -> JediRunti
         if not callable(script_api):
             raise AttributeError("module 'jedi' is missing required callable 'Script'")
 
-        cache_directory = ensure_directory(global_cache_dir(state_root) / "jedi")
+        try:
+            cache_directory = ensure_directory(global_cache_dir(state_root) / "jedi")
+        except OSError:
+            if state_root is not None:
+                raise
+            cache_directory = ensure_directory(resolve_temp_root() / "jedi")
         settings_obj = getattr(jedi, "settings", None)
         if settings_obj is not None and hasattr(settings_obj, "cache_directory"):
             settings_obj.cache_directory = str(cache_directory)

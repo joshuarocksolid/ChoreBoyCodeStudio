@@ -43,6 +43,12 @@ def is_freecad_runtime_executable(runtime_executable: str) -> bool:
 def resolve_runtime_executable(runtime_executable: str | None) -> str:
     if runtime_executable:
         return str(Path(runtime_executable).expanduser().resolve())
+    for env_key in ("CBCS_APPRUN", "FREECAD_APPRUN"):
+        configured = os.environ.get(env_key, "").strip()
+        if configured:
+            candidate = Path(configured).expanduser()
+            if candidate.exists():
+                return str(candidate.resolve())
     default_runtime = Path(constants.APP_RUN_PATH)
     if default_runtime.exists():
         return str(default_runtime.resolve())

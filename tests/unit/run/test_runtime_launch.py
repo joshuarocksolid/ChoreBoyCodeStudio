@@ -93,9 +93,25 @@ def test_build_runpy_bootstrap_payload_stringifies_path_objects_in_argv() -> Non
     assert "'/tmp/manifest.json'" in payload
 
 
+def test_resolve_runtime_executable_honors_cbcs_apprun_env(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    custom_apprun = tmp_path / "AppRun"
+    custom_apprun.write_text("", encoding="utf-8")
+    monkeypatch.setenv("CBCS_APPRUN", str(custom_apprun))
+    monkeypatch.setattr(runtime_launch_module.constants, "APP_RUN_PATH", "/tmp/does-not-exist-apprun")
+
+    resolved = resolve_runtime_executable(None)
+
+    assert resolved == str(custom_apprun.resolve())
+
+
 def test_resolve_runtime_executable_falls_back_to_sys_executable_when_default_missing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.delenv("CBCS_APPRUN", raising=False)
+    monkeypatch.delenv("FREECAD_APPRUN", raising=False)
     monkeypatch.setattr(runtime_launch_module.constants, "APP_RUN_PATH", "/tmp/does-not-exist-apprun")
     monkeypatch.setattr(runtime_launch_module.sys, "executable", "/usr/bin/custom-python")
 
