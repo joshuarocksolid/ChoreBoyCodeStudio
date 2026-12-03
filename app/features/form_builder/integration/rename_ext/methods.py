@@ -6,11 +6,7 @@ import os
 from dataclasses import dataclass, is_dataclass, replace
 from typing import List, Optional, Sequence, Tuple
 
-from app.features.form_builder.engine.commands.base import CommandRejected
-from app.features.form_builder.engine.project.method_forms import method_rename_commands as _method_rename_commands
-from app.features.form_builder.engine.project.handler_checks import shadow_sentence
 from app.persistence.file_unit import bytes_for, commit_files, restore_file, same_bytes, same_text
-from app.features.form_builder.qtside.outline.methods import window_methods
 
 
 @dataclass(frozen=True)
@@ -55,11 +51,21 @@ class MethodRename:
         if not new or not file_path:
             return ""
         base = _qt_base_for(window, file_path)
-        if not base or new not in window_methods(base):
+        if not base:
+            return ""
+        from app.features.form_builder.engine.project.handler_checks import shadow_sentence
+        from app.features.form_builder.qtside.outline.methods import window_methods
+
+        if new not in window_methods(base):
             return ""
         return shadow_sentence(new, base)
 
     def apply_paired(self, window: object, seed: MethodSeed, plan: object) -> RenameFollowThrough:
+        from app.features.form_builder.engine.commands.base import CommandRejected
+        from app.features.form_builder.engine.project.method_forms import (
+            method_rename_commands as _method_rename_commands,
+        )
+
         old = seed.old_name
         new = str(getattr(plan, "new_symbol", "") or "")
         sentence = self.refusal(window, old, new, seed.window_path)
@@ -139,6 +145,7 @@ class MethodRename:
 
     def closed_note(self, window: object, seed: MethodSeed, plan: object) -> str:
         """The preview sentence for closed forms this rename will change."""
+        from app.features.form_builder.engine.commands.base import CommandRejected
 
         new = str(getattr(plan, "new_symbol", "") or "")
         try:

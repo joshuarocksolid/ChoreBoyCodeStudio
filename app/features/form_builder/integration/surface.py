@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import os
+import weakref
 from pathlib import Path
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
 
@@ -374,6 +375,7 @@ class FormSurface(QWidget):
         self._banner_is_error = False
         self._save_faded = True
         self._tab_widget: Optional[QTabWidget] = None
+        self._claimed_host: Optional[weakref.ReferenceType[QWidget]] = None
         self._store: Optional[WorkbenchMemoryStore] = None
         self._pieces: Optional[SavedPieceStore] = None
         self._plan = plan_workbench(0, 0, WorkbenchMemory())
@@ -918,13 +920,24 @@ class FormSurface(QWidget):
                         app.focusChanged.disconnect(self._on_focus_changed)
                     except (RuntimeError, TypeError):
                         pass
+                tab_widget = self._tab_widget
+                self._tab_widget = None
+                if tab_widget is not None:
+                    try:
+                        tab_widget.currentChanged.disconnect(self._on_tab_activated)
+                    except (RuntimeError, TypeError):
+                        pass
                 self._modes.dispose()
                 self._menu_edit.dispose()
                 self._clear_shell_undo()
-                host = self.window()
-                back = getattr(host, "_form_return_from_code", None)
-                if getattr(back, "__self__", None) is self:
-                    host._form_return_from_code = None  # type: ignore[attr-defined]
+                for candidate in self._host_candidates():
+                    back = getattr(candidate, "_form_return_from_code", None)
+                    if getattr(back, "__self__", None) is self:
+                        candidate._form_return_from_code = None  # type: ignore[attr-defined]
+                    if getattr(candidate, "_form_undo_surface", None) is self:
+                        candidate._form_undo_surface = None  # type: ignore[attr-defined]
+                self._claimed_host = None
+                self._applied_theme_tokens = None
                 self._workbench.dispose()
             except RuntimeError:
                 if delete:
@@ -2279,6 +2292,17 @@ class FormSurface(QWidget):
             return
         self._workbench.close_drawers()
 
+    def _host_candidates(self) -> Tuple[QWidget, ...]:
+        found = []
+        claimed = self._claimed_host() if self._claimed_host is not None else None
+        if claimed is not None and wrapper_is_valid(claimed):
+            found.append(claimed)
+        if wrapper_is_valid(self):
+            current = self.window()
+            if current is not None and current is not self and all(item is not current for item in found):
+                found.append(current)
+        return tuple(found)
+
     def _bind_shell_undo(self) -> None:
         window = self.window()
         registry = _shell_registry(window)
@@ -2292,6 +2316,8 @@ class FormSurface(QWidget):
             undo.triggered.connect(lambda _checked=False, host=window: _shell_history(host, False))
             redo.triggered.connect(lambda _checked=False, host=window: _shell_history(host, True))
             window._form_undo_wired = True  # type: ignore[attr-defined]
+        if window is not self:
+            self._claimed_host = weakref.ref(window)
         window._form_undo_surface = self  # type: ignore[attr-defined]
         window._form_return_from_code = self.return_from_code  # type: ignore[attr-defined]
         _silence(window, self, (_RENAME_ACTION,))
@@ -2303,19 +2329,25 @@ class FormSurface(QWidget):
         inside = isinstance(focused, QWidget) and any(
             host is focused or host.isAncestorOf(focused) for host in hosts
         )
+        window = self.window()
+        if window is not self and self._claimed_host is None:
+            self._claimed_host = weakref.ref(window)
         if inside:
-            _silence(self.window(), self, _EDITOR_GROUP_ACTIONS)
+            _silence(window, self, _EDITOR_GROUP_ACTIONS)
         else:
-            _restore(self.window(), self, _EDITOR_GROUP_ACTIONS)
+            _restore(window, self, _EDITOR_GROUP_ACTIONS)
 
     def _clear_shell_undo(self) -> None:
-        window = self.window()
-        _restore(window, self, _EDITOR_GROUP_ACTIONS)
-        if getattr(window, "_form_undo_surface", None) is not self:
-            return
-        _restore(window, self, (_RENAME_ACTION,))
-        window._form_undo_surface = None  # type: ignore[attr-defined]
-        self._set_shell_actions("Undo", False, "Redo", False)
+        candidates = self._host_candidates()
+        if not candidates and wrapper_is_valid(self):
+            candidates = (self.window(),)
+        for window in candidates:
+            _restore(window, self, _EDITOR_GROUP_ACTIONS)
+            if getattr(window, "_form_undo_surface", None) is not self:
+                continue
+            _restore(window, self, (_RENAME_ACTION,))
+            window._form_undo_surface = None  # type: ignore[attr-defined]
+            self._set_shell_actions("Undo", False, "Redo", False, host=window)
 
     def _sync_shell_undo(self) -> None:
         window = self.window()
@@ -2333,10 +2365,18 @@ class FormSurface(QWidget):
             log.can_redo(),
         )
 
-    def _set_shell_actions(self, undo_text: str, undo_on: bool, redo_text: str, redo_on: bool) -> None:
+    def _set_shell_actions(
+        self,
+        undo_text: str,
+        undo_on: bool,
+        redo_text: str,
+        redo_on: bool,
+        *,
+        host: Optional[QWidget] = None,
+    ) -> None:
         from app.shell.action_state import assign_history_action
 
-        window = self.window()
+        window = host if host is not None else self.window()
         registry = _shell_registry(window)
         if registry is None:
             return

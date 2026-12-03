@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import importlib
+import importlib.util
 import os
 from typing import TYPE_CHECKING
 
@@ -35,9 +35,10 @@ def make_team_sync_service() -> tuple[object, bool, bool]:
         service = InMemoryTeamSync()
         service.scenario(scenario)
         return service, False, True
-    try:
-        importlib.import_module("app.features.team_sync.core.service")
-    except ImportError:
+    if (
+        importlib.util.find_spec("app.features.team_sync.core.service") is None
+        or importlib.util.find_spec("dulwich") is None
+    ):
         from app.features.team_sync.core.fake import InMemoryTeamSync
 
         service = InMemoryTeamSync()

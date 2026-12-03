@@ -8,19 +8,21 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from app.features.form_builder.engine.commands.catalog_ext.main_window import AddMainWindowPart
-from app.features.form_builder.engine.query import actions as q
 from app.features.form_builder.integration.form_menu_ext import FormMenuItem
 
 _TITLE = "Main window"
 
 
 def _main(surface: Any) -> bool:
+    from app.features.form_builder.engine.query import actions as q
+
     return q.is_main_window(surface.session.document)
 
 
 def _lacking(part: str) -> Callable[[Any], bool]:
     def offered(surface: Any) -> bool:
+        from app.features.form_builder.engine.query import actions as q
+
         doc = surface.session.document
         return q.is_main_window(doc) and not q.parts(doc)[part]
 
@@ -29,6 +31,8 @@ def _lacking(part: str) -> Callable[[Any], bool]:
 
 def _add(part: str) -> Callable[[Any], None]:
     def run(surface: Any) -> None:
+        from app.features.form_builder.engine.commands.catalog_ext.main_window import AddMainWindowPart
+
         surface.session.log.execute(AddMainWindowPart(part))
 
     return run

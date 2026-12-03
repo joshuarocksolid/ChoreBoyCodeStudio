@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from app.features.form_builder.integration.form_menu_ext import FormMenuItem
-from app.features.form_builder.qtside.style import gateway
 
 COMMAND_ID = "form.action.styleSheetOfForm"
 
@@ -11,6 +10,8 @@ COMMAND_ID = "form.action.styleSheetOfForm"
 def run(surface: object) -> None:
     session = getattr(surface, "session", None)
     if session is not None:
+        from app.features.form_builder.qtside.style import gateway
+
         gateway.open_drawer(session, session.document.root.id)
 
 

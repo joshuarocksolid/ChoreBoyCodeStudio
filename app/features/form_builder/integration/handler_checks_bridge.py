@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import weakref
 from typing import Any, Dict, Optional, Tuple
 
 from app.features.form_builder.engine.events import PRIORITY_DIAGNOSTICS
@@ -83,21 +84,28 @@ def arm(surface: Any) -> None:
     if getattr(surface, "_cbcs_handler_checks", False):
         return
     surface._cbcs_handler_checks = True
+    surface_ref = weakref.ref(surface)
+
+    def _flush_ref() -> None:
+        target = surface_ref()
+        if target is not None:
+            _flush_checks(target)
 
     def refresh(_change: object = None) -> None:
-        if getattr(surface, "_cbcs_checks_waiting", False):
+        target = surface_ref()
+        if target is None or getattr(target, "_cbcs_checks_waiting", False):
             return
-        surface._cbcs_checks_waiting = True
+        target._cbcs_checks_waiting = True
         from app.shell.idle_turn import run_when_idle
 
-        run_when_idle(lambda: _flush_checks(surface))
+        run_when_idle(_flush_ref)
 
     surface.session.log.subscribe(refresh, priority=PRIORITY_DIAGNOSTICS)
     bridge = getattr(surface, "code_bridge", None)
     listen = getattr(bridge, "on_saved", None)
     if callable(listen):
         previous = getattr(surface, "_cbcs_checks_unlisten", None)
-        closer = listen(lambda path: _on_saved(surface, path))
+        closer = listen(lambda path: _on_saved(surface_ref(), path))
 
         def unlisten() -> None:
             if callable(previous):
@@ -110,6 +118,8 @@ def arm(surface: Any) -> None:
 
 def _on_saved(surface: Any, path: object) -> None:
     """Rerun this form's checks only for its window file or a base of that file."""
+    if surface is None:
+        return
     saved = str(path or "")
     if not saved:
         return

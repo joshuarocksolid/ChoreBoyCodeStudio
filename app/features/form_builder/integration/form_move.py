@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Optional
 
-from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError, inside_project
-from app.features.form_builder.engine.project.rename import apply, plan_rename
 from app.project.path_rename import MoveDone, MoveOutcome, MoveRefusal, set_path_move_handler
 
 
@@ -26,6 +24,9 @@ def install_form_move(window: object) -> None:
             return None
         if not str(source).lower().endswith(".ui"):
             return None
+        from app.features.form_builder.engine.project.fs import OsFileSystem, ProjectOpError, inside_project
+        from app.features.form_builder.engine.project.rename import apply, plan_rename
+
         fs = OsFileSystem()
         if not fs.is_file(source) or not inside_project(source, str(root)):
             return None

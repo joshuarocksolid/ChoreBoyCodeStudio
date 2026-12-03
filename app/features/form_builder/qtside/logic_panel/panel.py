@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import weakref
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.qt.QtCore import QEvent, QSize, Qt
@@ -356,7 +357,14 @@ class LogicPanel(QWidget):
             return
         self._idle = True
         if _IDLE is not None:
-            _IDLE(self._reload_idle)
+            panel_ref = weakref.ref(self)
+
+            def _run_reload() -> None:
+                panel = panel_ref()
+                if panel is not None:
+                    panel._reload_idle()
+
+            _IDLE(_run_reload)
 
     def _reload_idle(self) -> None:
         self._idle = False

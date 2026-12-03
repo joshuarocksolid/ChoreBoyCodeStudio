@@ -5,22 +5,10 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, List, Optional, Sequence, Tuple
 
-from app.editors.search_service import compile_search_pattern
-from app.features.form_builder.engine.ids import IdAllocator
-from app.features.form_builder.engine.logic.checks import read_checks
-from app.features.form_builder.engine.logic.compat import split_signature
-from app.features.form_builder.engine.logic.events import read_events
-from app.features.form_builder.engine.logic.read_as_text import spoken_display
-from app.features.form_builder.engine.logic.refs import FORMULA_JSON_KEYS
-from app.features.form_builder.engine.logic.storage import FORMULA_KEYS, signal_property
-from app.features.form_builder.engine.logic.uses import WORDS, Use
-from app.features.form_builder.engine.project.save import project_ui_files
-from app.features.form_builder.engine.ui4.document import UiDocument
-from app.features.form_builder.engine.ui4.nodes import WidgetNode
-from app.features.form_builder.engine.ui4.reader import read_ui
-from app.features.form_builder.engine.ui4.values import CStringValue, StringValue
+if TYPE_CHECKING:
+    from app.features.form_builder.engine.ui4.document import UiDocument
 
 
 @dataclass(frozen=True)
@@ -58,6 +46,9 @@ class FormsLogic:
         text = (query or "").strip()
         if not text or not project_root:
             return ()
+        from app.editors.search_service import compile_search_pattern
+        from app.features.form_builder.engine.project.save import project_ui_files
+
         pattern = compile_search_pattern(text, options)  # type: ignore[arg-type]
         if pattern is None:
             return ()
@@ -93,6 +84,8 @@ class FormsLogic:
         surface = surface_for(path) if callable(surface_for) else None
         if surface is None:
             return
+        from app.features.form_builder.engine.logic.uses import Use
+
         use = Use(
             str(data.get("widget") or ""),
             str(data.get("role") or ""),
@@ -145,7 +138,10 @@ def _selection_text(surface: object) -> str:
     return name
 
 
-def _read(path: str) -> Optional[UiDocument]:
+def _read(path: str) -> Optional["UiDocument"]:
+    from app.features.form_builder.engine.ids import IdAllocator
+    from app.features.form_builder.engine.ui4.reader import read_ui
+
     try:
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
@@ -154,7 +150,15 @@ def _read(path: str) -> Optional[UiDocument]:
         return None
 
 
-def _rows_of(doc: UiDocument, path: str, pattern: object) -> List[LogicFindRow]:
+def _rows_of(doc: "UiDocument", path: str, pattern: object) -> List[LogicFindRow]:
+    from app.features.form_builder.engine.logic.checks import read_checks
+    from app.features.form_builder.engine.logic.compat import split_signature
+    from app.features.form_builder.engine.logic.events import read_events
+    from app.features.form_builder.engine.logic.read_as_text import spoken_display
+    from app.features.form_builder.engine.logic.storage import FORMULA_KEYS, signal_property
+    from app.features.form_builder.engine.logic.uses import WORDS
+    from app.features.form_builder.engine.ui4.nodes import WidgetNode
+
     form = os.path.basename(path)
     found: List[LogicFindRow] = []
     for node in doc.iter_preorder():
@@ -302,6 +306,8 @@ def _walk(value: object, found: List[str], depth: int) -> None:
         return
     pairs = getattr(value, "pairs", None)
     if isinstance(pairs, tuple):
+        from app.features.form_builder.engine.logic.refs import FORMULA_JSON_KEYS
+
         for key, item in pairs:
             if key in FORMULA_JSON_KEYS or key in ("table", "column", "message", "name"):
                 _walk(item, found, depth + 1)
@@ -313,6 +319,8 @@ def _walk(value: object, found: List[str], depth: int) -> None:
 
 
 def _stored(node: object, key: str) -> Optional[str]:
+    from app.features.form_builder.engine.ui4.values import CStringValue, StringValue
+
     try:
         value = node.value(key)  # type: ignore[attr-defined]
     except Exception:
