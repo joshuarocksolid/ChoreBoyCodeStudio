@@ -52,7 +52,7 @@ def read_postgres(
         "ORDER BY c.relname",
         (schema_name,),
     )
-    tables = tuple(_table(connection, row) for row in rows)
+    tables = tuple(_table(connection, row, schema_name) for row in rows)
     return Schema(name, "postgres", server, read_at, driver, tables)
 
 
@@ -83,7 +83,7 @@ def probe_postgres(connection: object, sql: str) -> Tuple[Tuple[str, str], ...]:
         _close(cursor)
 
 
-def _table(connection: object, row: Sequence[object]) -> Table:
+def _table(connection: object, row: Sequence[object], schema_name: str = "") -> Table:
     oid = row[0]
     name = str(row[1])
     reltuples = _float(row[2])
@@ -142,7 +142,7 @@ def _table(connection: object, row: Sequence[object]) -> Table:
         tuple(columns),
         key or None,
         trigger is not None,
-        _rows(connection, name, reltuples),
+        _rows(connection, schema_name, name, reltuples),
         False,
         _composite_unique(connection, oid),
     )
@@ -191,13 +191,15 @@ def _references(connection: object, oid: object) -> Dict[str, Reference]:
     return found
 
 
-def _rows(connection: object, table: str, reltuples: float) -> int:
+def _rows(connection: object, schema_name: str, table: str, reltuples: float) -> int:
     if reltuples > 0:
         estimated = int(round(reltuples))
         if estimated >= ROW_PROBE_LIMIT:
             return ROW_PROBE_LIMIT
         return estimated
     quoted = '"' + table.replace('"', '""') + '"'
+    if schema_name:
+        quoted = '"' + schema_name.replace('"', '""') + '".' + quoted
     row = _one(
         connection,
         "SELECT count(*) FROM (SELECT 1 FROM %s LIMIT %d) AS c" % (quoted, ROW_PROBE_LIMIT),

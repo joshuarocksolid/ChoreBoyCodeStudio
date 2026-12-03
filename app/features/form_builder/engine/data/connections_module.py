@@ -94,7 +94,9 @@ def open_connection(name):
         raise CbcsConnectionError(reason)
     existing = _OPEN.get(name)
     if existing is not None:
-        return existing
+        if not _is_closed(existing):
+            return existing
+        _evict(name, existing)
     spec = _spec(name)
     if spec.get("engine") == "sqlite":
         connection = _open_sqlite(spec)
@@ -125,9 +127,15 @@ def work(name):
         yield connection
         if outer:
             connection.commit()
-    except BaseException:
+    except BaseException as exc:
         if outer:
-            _rollback(connection)
+            rollback_failed = False
+            try:
+                _rollback(connection)
+            except Exception:
+                rollback_failed = True
+            if rollback_failed or _is_closed(connection) or _is_connection_error(exc):
+                _evict(name, connection)
         raise
     finally:
         _DEPTH[name] = _DEPTH.get(name, 0) - 1
@@ -151,6 +159,59 @@ def _rollback(connection):
         rollback()
 
 
+def _is_closed(connection):
+    if getattr(connection, "closed", False) or getattr(connection, "broken", False):
+        return True
+    if hasattr(connection, "_usock") and getattr(connection, "_usock") is None:
+        return True
+    return False
+
+
+def _evict(name, connection):
+    if _OPEN.get(name) is connection:
+        _OPEN.pop(name, None)
+    close = getattr(connection, "close", None)
+    if close is not None:
+        try:
+            close()
+        except Exception:
+            pass
+
+
+def _is_connection_error(exc):
+    if isinstance(exc, (ConnectionError, BrokenPipeError, EOFError, socket.timeout, socket.gaierror)):
+        return True
+    state = ""
+    for attr in ("sqlstate", "pgcode"):
+        value = getattr(exc, attr, None)
+        if isinstance(value, str) and value:
+            state = value.upper()
+            break
+    if not state:
+        for arg in getattr(exc, "args", ()):
+            if isinstance(arg, dict):
+                code = arg.get("C") or arg.get("code") or ""
+                if isinstance(code, str) and code:
+                    state = code.upper()
+                    break
+    if state.startswith("08") or state.startswith("57P"):
+        return True
+    low = str(exc).lower()
+    for token in (
+        "server closed the connection",
+        "terminating connection",
+        "connection is closed",
+        "connection already closed",
+        "broken pipe",
+        "network error",
+        "consuming input failed",
+        "connection reset",
+    ):
+        if token in low:
+            return True
+    return False
+
+
 def _open_sqlite(spec):
     relative = spec.get("file") or ""
     if not relative:
@@ -158,6 +219,7 @@ def _open_sqlite(spec):
     path = _sqlite_path(relative)
     connection = sqlite3.connect(path, detect_types=0)
     connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA busy_timeout = 5000")
     return connection
 
 
@@ -178,7 +240,8 @@ def _sqlite_path(relative):
 
 
 def _open_postgres(spec):
-    password = _password(spec)
+    name = spec.get("name") or ""
+    password, should_store = _password_with_policy(spec)
     host, port = _endpoint(spec)
     database = spec.get("database") or ""
     user = spec.get("user") or ""
@@ -191,11 +254,16 @@ def _open_postgres(spec):
             break
         # A wrong password, a down host, or a missing database is this server.
         # Trying the other driver would count a second failed login.
-        if kind in ("auth", "unreachable", "no_database"):
-            raise CbcsConnectionError("Can't open %s. %s" % (spec.get("name"), error))
+        if kind == "auth":
+            _PASSWORDS.pop(name, None)
+            if spec.get("password") == "machine":
+                _clear_stored_password(name)
+            raise CbcsConnectionError("Can't open %s. %s" % (name, error))
+        if kind in ("unreachable", "no_database"):
+            raise CbcsConnectionError("Can't open %s. %s" % (name, error))
         errors.append(error)
     if connection is None:
-        raise CbcsConnectionError("Can't open %s. %s" % (spec.get("name"), "; ".join(errors)))
+        raise CbcsConnectionError("Can't open %s. %s" % (name, "; ".join(errors)))
     try:
         _prepare(connection, spec)
     except Exception:
@@ -204,6 +272,8 @@ def _open_postgres(spec):
         except Exception:
             pass
         raise
+    if should_store:
+        _store_password(name, password)
     return connection
 
 
@@ -334,25 +404,28 @@ def _endpoint(spec):
 
 
 def _password(spec):
+    password, _should_store = _password_with_policy(spec)
+    return password
+
+
+def _password_with_policy(spec):
     name = spec.get("name") or ""
     if name in _PASSWORDS:
-        return _PASSWORDS[name]
+        return _PASSWORDS[name], False
     policy = spec.get("password")
     if policy in (None, "none"):
-        return ""
+        return "", False
     if policy == "machine":
         stored = _machine_entry(name).get("password")
         if isinstance(stored, str):
             _PASSWORDS[name] = stored
-            return stored
+            return stored, False
     answer = _ask_password(name, spec.get("user") or "", spec.get("database") or "", policy or "ask")
     password, remember = _answer(answer, policy == "machine")
     if not isinstance(password, str):
         raise CbcsConnectionError("A password is required for %s." % name)
     _PASSWORDS[name] = password
-    if policy == "machine" and remember:
-        _store_password(name, password)
-    return password
+    return password, bool(policy == "machine" and remember)
 
 
 def _answer(answer, default_remember):
@@ -430,14 +503,7 @@ def _machine_entry(name):
     return entry
 
 
-def _store_password(name, password):
-    payload = _read_machine_payload()
-    rows = payload.get("connections")
-    if not isinstance(rows, dict):
-        rows = {}
-    entry = dict(rows.get(name) or {})
-    entry["password"] = password
-    rows[name] = entry
+def _write_machine_rows(rows):
     path = _machine_file()
     directory = os.path.dirname(path)
     os.makedirs(directory, exist_ok=True)
@@ -453,6 +519,36 @@ def _store_password(name, password):
     os.chmod(tmp, 0o600)
     os.replace(tmp, path)
     os.chmod(path, 0o600)
+
+
+def _store_password(name, password):
+    payload = _read_machine_payload()
+    rows = payload.get("connections")
+    if not isinstance(rows, dict):
+        rows = {}
+    entry = dict(rows.get(name) or {})
+    entry["password"] = password
+    rows[name] = entry
+    _write_machine_rows(rows)
+
+
+def _clear_stored_password(name):
+    payload = _read_machine_payload()
+    rows = payload.get("connections")
+    if not isinstance(rows, dict) or name not in rows:
+        return
+    entry = dict(rows.get(name) or {})
+    if "password" not in entry:
+        return
+    entry.pop("password", None)
+    if entry:
+        rows[name] = entry
+    else:
+        rows.pop(name, None)
+    try:
+        _write_machine_rows(rows)
+    except OSError:
+        pass
 
 
 def _safe(exc, password):
