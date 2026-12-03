@@ -17,6 +17,7 @@ from app.features.form_builder.engine.data.connections import Connection, Connec
 from app.features.form_builder.engine.data.helper import catalog
 from app.features.form_builder.engine.data.machine import MachineEntry, machine_path, save_machine
 from app.features.form_builder.engine.data.schema import ROW_PROBE_LIMIT
+from tests.form_builder.engine.pg93_support import server_auth_rejection
 
 
 class _FakeAuthError(Exception):
@@ -415,6 +416,8 @@ def test_live_pg_wrong_password_then_retry_succeeds(tmp_path: Path, driver: str,
     try:
         with pytest.raises(module.CbcsConnectionError) as exc_info:
             module.open_connection("office")
+        # The message carries the driver error; it must be the server's md5 rejection.
+        server_auth_rejection(exc_info.value, driver)
         assert "definitely-wrong-pw" not in str(exc_info.value)
         assert "office" not in module._PASSWORDS
         assert module._machine_entry("office").get("password") is None

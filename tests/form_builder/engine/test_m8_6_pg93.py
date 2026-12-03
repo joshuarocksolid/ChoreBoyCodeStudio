@@ -142,6 +142,9 @@ def test_auth_unreachable_and_missing_database(tmp_path, fields, driver, runner)
     os.environ["CBCS_FB_SCHEMA_DRIVER"] = driver
     install_schema_reader(str(tmp_path))
     try:
+        # The helper reply drops the driver error, so prove in a child that the
+        # server itself rejects this password before trusting the "auth" kind.
+        assert _server_rejection(driver, "not-the-password").startswith(driver)
         auth = postgres_tester(_connection(fields), lambda: "not-the-password")
         assert auth["kind"] == "auth", auth
         missed = postgres_tester(_connection(fields, database="cbcs_missing"), lambda: fields["password"])
@@ -199,6 +202,58 @@ def _setup(driver: str) -> None:
         [sys.executable, "-c", "import os;exec(os.environ['CBCS_FB_SCHEMA_SCRIPT'])"],
         env=env,
     )
+
+
+_REJECT = textwrap.dedent(
+    """
+    import os
+    from tests.form_builder.engine.pg93_support import server_auth_rejection
+    driver = os.environ["CBCS_FB_SCHEMA_DRIVER"]
+    fields = {}
+    for part in os.environ["CBCS_PG93_DSN"].split():
+        if "=" in part:
+            key, value = part.split("=", 1)
+            fields[key] = value
+    wrong = os.environ["CBCS_FB_WRONG_PASSWORD"]
+    try:
+        if driver == "psycopg":
+            import psycopg
+            psycopg.connect(
+                host=fields.get("host") or "127.0.0.1",
+                port=int(fields.get("port") or "5432"),
+                dbname=fields.get("dbname") or fields.get("database") or "cbcs",
+                user=fields["user"],
+                password=wrong,
+                connect_timeout=5,
+            ).close()
+        else:
+            import pg8000.dbapi
+            pg8000.dbapi.connect(
+                user=fields["user"],
+                password=wrong,
+                host=fields.get("host") or "127.0.0.1",
+                port=int(fields.get("port") or "5432"),
+                database=fields.get("dbname") or fields.get("database") or "cbcs",
+                timeout=5,
+            ).close()
+    except Exception as exc:
+        print(server_auth_rejection(exc, driver))
+    else:
+        raise SystemExit("the server accepted a wrong password; pg_hba is not password-only")
+    """
+)
+
+
+def _server_rejection(driver: str, wrong: str) -> str:
+    env = dict(os.environ)
+    env["CBCS_FB_SCHEMA_DRIVER"] = driver
+    env["CBCS_FB_SCHEMA_SCRIPT"] = _REJECT
+    env["CBCS_FB_WRONG_PASSWORD"] = wrong
+    return subprocess.check_output(
+        [sys.executable, "-c", "import os;exec(os.environ['CBCS_FB_SCHEMA_SCRIPT'])"],
+        env=env,
+        text=True,
+    ).strip()
 
 
 def _count(driver: str) -> int:

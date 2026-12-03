@@ -19,7 +19,9 @@ to a non-zero value and the caller did not provide explicit xdist worker flags,
 the launcher also prepends ``-n <value>``. The launcher also injects
 ``-m "not performance"`` unless the caller already passed ``-m`` or selected a
 path under ``tests/integration/performance/``. ``vendor_pgtest`` is added to
-``sys.path`` only when the pytest arguments select the ``pg93`` marker.
+``sys.path`` only when the pytest arguments select the ``pg93`` marker, and
+after site-packages when it would shadow a driver the runtime ships
+(``testing/pgtest_vendor.py``).
 """
 from __future__ import annotations
 
@@ -121,7 +123,9 @@ def _pg93_path_insert(repo_root: Path, args: list[str]) -> str:
     if not _selects_pg93_marker(args):
         return ""
     root = dev_launch_editor.resolve_artifacts_dir(repo_root) / "vendor_pgtest"
-    return "sys.path.insert(0, %r);" % str(root)
+    # Decided inside AppRun: a vendored wheel this Python cannot use must not
+    # shadow the runtime's own driver (psycopg 3.3 over the 3.9 AppRun's 3.2).
+    return "__import__('testing.pgtest_vendor').pgtest_vendor.place_vendor(%r);" % str(root)
 
 
 def _pythonpath_entries() -> list[str]:
