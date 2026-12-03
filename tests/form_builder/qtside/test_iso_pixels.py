@@ -184,11 +184,14 @@ def test_the_page_matches_a_clean_application(tmp_path: Path, qapp: QApplication
         stack = window._center_stack  # noqa: SLF001
         assert stack is not None
         stack.setCurrentIndex(1)
+        canvas = window.findChild(QWidget, "formBuilder.canvas")
+        assert canvas is not None
+        # Pin zoom to 1.0 before the first paint so Qt does not seed its
+        # process-wide bold glyph cache from a scaled fit-to-window frame.
+        canvas.send(ZoomAsked(ZoomTo(1.0)))
         window.resize(1400, 900)
         window.show()
         qapp.processEvents()
-        canvas = window.findChild(QWidget, "formBuilder.canvas")
-        assert canvas is not None
         canvas.send(ZoomAsked(ZoomTo(1.0)))
         qapp.processEvents()
         page = canvas.page_widget()

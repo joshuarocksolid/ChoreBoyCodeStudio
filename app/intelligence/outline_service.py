@@ -463,11 +463,82 @@ def _build_outline_with_ast(source: str) -> tuple[OutlineSymbol, ...]:
         tree = ast.parse(source)
     except SyntaxError:
         return ()
+    return _ast_block_symbols(tree.body, parent_qualifier="", in_class=False)
+
+
+def _ast_decorator_name(expr: ast.expr) -> str:
+    if isinstance(expr, ast.Call):
+        return _ast_decorator_name(expr.func)
+    if isinstance(expr, ast.Name):
+        return expr.id
+    if isinstance(expr, ast.Attribute):
+        parent = _ast_decorator_name(expr.value)
+        return f"{parent}.{expr.attr}" if parent else expr.attr
+    return ""
+
+
+def _ast_base_name(expr: ast.expr) -> str:
+    if isinstance(expr, ast.Name):
+        return expr.id
+    if isinstance(expr, ast.Attribute):
+        parent = _ast_base_name(expr.value)
+        return f"{parent}.{expr.attr}" if parent else expr.attr
+    if isinstance(expr, ast.Subscript):
+        return _ast_base_name(expr.value)
+    return ""
+
+
+def _ast_format_params(args: ast.arguments, *, drop_first: bool) -> str:
+    names: list[str] = []
+    pos = list(getattr(args, "posonlyargs", [])) + list(args.args)
+    if drop_first and pos and pos[0].arg in {"self", "cls"}:
+        pos = pos[1:]
+    names.extend(arg.arg for arg in pos)
+    if args.vararg is not None:
+        names.append(f"*{args.vararg.arg}")
+    names.extend(arg.arg for arg in args.kwonlyargs)
+    if args.kwarg is not None:
+        names.append(f"**{args.kwarg.arg}")
+    if not names:
+        return "()"
+    raw = "(" + ", ".join(names) + ")"
+    if len(raw) > _DETAIL_MAX_CHARS:
+        return raw[: _DETAIL_MAX_CHARS - 1] + "…)"
+    return raw
+
+
+def _ast_block_symbols(
+    body: list[ast.stmt], *, parent_qualifier: str, in_class: bool
+) -> tuple[OutlineSymbol, ...]:
     symbols: list[OutlineSymbol] = []
-    for node in tree.body:
-        symbol = _ast_symbol_for_node(node, parent_qualifier="", in_class=False)
-        if symbol is not None:
-            symbols.append(symbol)
+    for node in body:
+        new_symbol = _ast_symbol_for_node(node, parent_qualifier=parent_qualifier, in_class=in_class)
+        if new_symbol is None:
+            continue
+        if (
+            in_class
+            and symbols
+            and symbols[-1].kind == "property"
+            and new_symbol.kind in ("method", "async_method")
+            and new_symbol.name == symbols[-1].name
+            and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and any(
+                dec.endswith(".setter") or dec.endswith(".deleter")
+                for dec in (_ast_decorator_name(d) for d in node.decorator_list)
+            )
+        ):
+            previous = symbols[-1]
+            symbols[-1] = OutlineSymbol(
+                name=previous.name,
+                qualified_name=previous.qualified_name,
+                kind="property",
+                line_number=previous.line_number,
+                end_line_number=max(previous.end_line_number, new_symbol.end_line_number),
+                detail=previous.detail,
+                children=previous.children,
+            )
+            continue
+        symbols.append(new_symbol)
     return tuple(symbols)
 
 
@@ -476,11 +547,9 @@ def _ast_symbol_for_node(
 ) -> Optional[OutlineSymbol]:
     if isinstance(node, ast.ClassDef):
         qualified = f"{parent_qualifier}.{node.name}" if parent_qualifier else node.name
-        children: list[OutlineSymbol] = []
-        for child in node.body:
-            child_symbol = _ast_symbol_for_node(child, parent_qualifier=qualified, in_class=True)
-            if child_symbol is not None:
-                children.append(child_symbol)
+        bases = [b for b in (_ast_base_name(base) for base in node.bases) if b]
+        detail = "(" + ", ".join(bases) + ")" if bases else ""
+        children = _ast_block_symbols(node.body, parent_qualifier=qualified, in_class=True)
         end_line = getattr(node, "end_lineno", node.lineno) or node.lineno
         return OutlineSymbol(
             name=node.name,
@@ -488,15 +557,29 @@ def _ast_symbol_for_node(
             kind="class",
             line_number=int(node.lineno),
             end_line_number=int(end_line),
-            children=tuple(children),
+            detail=detail,
+            children=children,
         )
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         qualified = f"{parent_qualifier}.{node.name}" if parent_qualifier else node.name
         is_async = isinstance(node, ast.AsyncFunctionDef)
-        if in_class:
-            kind: OutlineKind = "async_method" if is_async else "method"
+        decorators = [_ast_decorator_name(d) for d in node.decorator_list]
+        is_property = in_class and any(d == "property" or d.endswith(".cached_property") or d == "cached_property" for d in decorators)
+        is_static = in_class and "staticmethod" in decorators
+        is_classmethod = in_class and "classmethod" in decorators
+        if is_property:
+            kind: OutlineKind = "property"
+        elif in_class:
+            kind = "async_method" if is_async else "method"
         else:
             kind = "async_function" if is_async else "function"
+        params = _ast_format_params(node.args, drop_first=in_class and not is_static)
+        if is_static:
+            detail = f"static {params}"
+        elif is_classmethod:
+            detail = f"class {params}"
+        else:
+            detail = params
         end_line = getattr(node, "end_lineno", node.lineno) or node.lineno
         return OutlineSymbol(
             name=node.name,
@@ -504,8 +587,21 @@ def _ast_symbol_for_node(
             kind=kind,
             line_number=int(node.lineno),
             end_line_number=int(end_line),
+            detail=detail,
             children=(),
         )
+    if isinstance(node, ast.AnnAssign) and in_class and isinstance(node.target, ast.Name):
+        name = node.target.id
+        if name != "__slots__" and not name.startswith("__"):
+            end_line = getattr(node, "end_lineno", node.lineno) or node.lineno
+            return OutlineSymbol(
+                name=name,
+                qualified_name=f"{parent_qualifier}.{name}" if parent_qualifier else name,
+                kind="field",
+                line_number=int(node.lineno),
+                end_line_number=int(end_line),
+                children=(),
+            )
     if isinstance(node, ast.Assign) and not in_class:
         if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             name = node.targets[0].id

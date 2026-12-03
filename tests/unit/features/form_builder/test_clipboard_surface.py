@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("app.qt.QtWidgets", exc_type=ImportError)
+pytest.importorskip("app.qt.QtTest", exc_type=ImportError)
 
 from app.qt.QtCore import Qt  # noqa: E402
 from app.qt.QtTest import QTest  # noqa: E402

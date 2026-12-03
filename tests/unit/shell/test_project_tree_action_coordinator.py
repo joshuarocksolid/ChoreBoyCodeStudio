@@ -131,13 +131,19 @@ def test_handle_paste_cut_applies_moves_and_clears_clipboard(monkeypatch: pytest
     assert failures == []
     assert next_paths == []
     assert next_cut is False
+    from pathlib import Path
+
+    src_a = str(Path("/tmp/project/a.py").resolve())
+    src_b = str(Path("/tmp/project/b.py").resolve())
+    dst_a = str(Path("/tmp/project/dest/a.py").resolve())
+    dst_b = str(Path("/tmp/project/dest/b.py").resolve())
     assert tree_controller.move_calls == [
-        ("/tmp/project/a.py", "/tmp/project/dest/a.py"),
-        ("/tmp/project/b.py", "/tmp/project/dest/b.py"),
+        (src_a, dst_a),
+        (src_b, dst_b),
     ]
     assert tree_controller.lineage_remaps == [
-        {"/tmp/project/a.py": "/tmp/project/dest/a.py"},
-        {"/tmp/project/b.py": "/tmp/project/dest/b.py"},
+        {src_a: dst_a},
+        {src_b: dst_b},
     ]
 
 

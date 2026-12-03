@@ -169,6 +169,10 @@ def test_class_slots_excluded_from_fields() -> None:
 
 
 def test_syntax_error_partial_parse_returns_what_we_can() -> None:
+    from app.treesitter.loader import initialize_tree_sitter_runtime
+
+    if not initialize_tree_sitter_runtime().is_available:
+        pytest.skip("partial outline parsing on syntax-broken Python requires active tree-sitter runtime")
     source = (
         "class Alpha:\n"
         "    def foo(self):\n"

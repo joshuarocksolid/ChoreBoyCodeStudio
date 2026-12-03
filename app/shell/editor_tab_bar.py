@@ -216,6 +216,18 @@ class MiddleClickTabBar(QTabBar):
         self._tab_style = EditorTabStyle()
         self.setStyle(self._tab_style)
         self.setMovable(True)
+        self.tabMoved.connect(self._handle_tab_moved)
+
+    def _handle_tab_moved(self, from_index: int, to_index: int) -> None:
+        """Keep ``_press_index`` pointing at the pressed tab if Qt reorders tabs mid-drag."""
+        if self._press_index < 0:
+            return
+        if self._press_index == from_index:
+            self._press_index = to_index
+        elif from_index < self._press_index <= to_index:
+            self._press_index -= 1
+        elif to_index <= self._press_index < from_index:
+            self._press_index += 1
 
     def tab_style(self) -> EditorTabStyle:
         return self._tab_style

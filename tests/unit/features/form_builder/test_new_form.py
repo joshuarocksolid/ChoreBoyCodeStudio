@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("app.qt.QtWidgets", exc_type=ImportError)
+pytest.importorskip("app.qt.QtTest", exc_type=ImportError)
 
 from app.qt.QtCore import QPoint, Qt  # noqa: E402
 from app.qt.QtGui import QFont  # noqa: E402

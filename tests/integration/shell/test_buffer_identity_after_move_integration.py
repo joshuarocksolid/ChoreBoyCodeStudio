@@ -32,6 +32,7 @@ def _open_project_file(tmp_path: Path, app: Any) -> tuple[MainWindow, Path, str]
     window = MainWindow(state_root=str(state_root.resolve()))
     prepare_main_window_for_test(window, app=app)
     assert window._file_project_commands_workflow.open_project_by_path(str(project_root.resolve())) is True
+    assert wait_for(lambda: window._loaded_project is not None, app, timeout_seconds=3.0)
     source_path = str(source.resolve())
     assert window._editor_tab_factory.open_file_in_editor(source_path) is True
     return window, project_root.resolve(), source_path

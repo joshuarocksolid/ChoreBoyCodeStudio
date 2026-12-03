@@ -573,6 +573,21 @@ def _publish(dest: Path, text: str) -> None:
     tmp.write_text(text, encoding="utf-8")
     try:
         os.link(tmp, dest)
+    except PermissionError:
+        # Confined AppArmor profiles (ChoreBoy /tmp) deny hardlinks; fall back to
+        # atomic O_CREAT|O_EXCL creation so second writes still fail closed.
+        tmp.unlink()
+        fd = os.open(str(dest), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(text)
+        except Exception:
+            try:
+                dest.unlink()
+            except OSError:
+                pass
+            raise
+        return
     except OSError:
         tmp.unlink()
         raise

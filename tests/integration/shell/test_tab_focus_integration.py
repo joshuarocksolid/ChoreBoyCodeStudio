@@ -9,7 +9,6 @@ import pytest
 pytest.importorskip("app.qt.QtWidgets", exc_type=ImportError)
 
 from app.qt.QtCore import Qt  # noqa: E402
-from app.qt.QtTest import QTest  # noqa: E402
 from app.qt.QtWidgets import QApplication, QToolButton  # noqa: E402
 
 from app.project.project_service import create_blank_project  # noqa: E402
@@ -32,12 +31,14 @@ def _open_window(tmp_path: Path, app):  # type: ignore[no-untyped-def]
     window.show()
     window.activateWindow()
     assert window._file_project_commands_workflow.open_project_by_path(str(project_root.resolve())) is True
+    assert wait_for(lambda: window._loaded_project is not None, app, timeout_seconds=3.0)
     app.processEvents()
     return window, str(file_path.resolve())
 
 
 def _press(app, key) -> None:  # type: ignore[no-untyped-def]
-    QTest.keyClick(QApplication.focusWidget(), key)
+    qtest = pytest.importorskip("app.qt.QtTest", exc_type=ImportError).QTest
+    qtest.keyClick(QApplication.focusWidget(), key)
     app.processEvents()
 
 

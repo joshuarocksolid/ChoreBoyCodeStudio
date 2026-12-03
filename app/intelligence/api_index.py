@@ -192,7 +192,10 @@ def provide_api_index_member_items(
             source="static_api_index",
             confidence="static",
         )
-        for member in sorted(filtered, key=lambda item: item.name.lower())[: max(1, int(limit))]
+        for member in sorted(
+            filtered,
+            key=lambda item: (item.name.isupper() and len(item.name) > 1, item.name.lower()),
+        )[: max(1, int(limit))]
     ]
 
 

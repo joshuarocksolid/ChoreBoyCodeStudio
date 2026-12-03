@@ -50,17 +50,22 @@ def run_module(
     """
     repo = Path(__file__).resolve().parents[3]
     env = os.environ.copy()
-    env["PYTHONPATH"] = os.pathsep.join(sys.path)
+    env["PYTHONPATH"] = os.pathsep.join([str(repo), *sys.path])
+    env["CBCS_FB_PYTHONPATH"] = env["PYTHONPATH"]
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     env["CBCS_FB_MODULE"] = module
     env["CBCS_FB_MODULE_ARGS"] = json.dumps(list(args))
     if extra_env:
         env.update(extra_env)
-    payload = (
+    env["CBCS_FB_BOOT"] = (
         "import json, os, runpy, sys\n"
+        "for p in reversed(os.environ.get('CBCS_FB_PYTHONPATH', '').split(os.pathsep)):\n"
+        "    if p and p not in sys.path:\n"
+        "        sys.path.insert(0, p)\n"
         "sys.argv = [os.environ['CBCS_FB_MODULE']] + json.loads(os.environ['CBCS_FB_MODULE_ARGS'])\n"
         "runpy.run_module(os.environ['CBCS_FB_MODULE'], run_name='__main__')\n"
     )
+    payload = "import os;exec(os.environ['CBCS_FB_BOOT'])"
     return subprocess.run(
         [sys.executable, "-c", payload],
         cwd=str(repo),

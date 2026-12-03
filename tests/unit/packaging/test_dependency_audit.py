@@ -69,7 +69,11 @@ def test_dependency_audit_flags_direct_subprocess_binary(tmp_path: Path) -> None
         encoding="utf-8",
     )
 
-    report = run_dependency_audit(project_root=str(project_root), known_runtime_modules=frozenset())
+    report = run_dependency_audit(
+        project_root=str(project_root),
+        known_runtime_modules=frozenset(),
+        freecad_version="1.0.0",
+    )
 
     assert any(issue.issue_id.startswith("package.subprocess.denied") for issue in report.issues)
     assert any(issue.evidence.get("freecad_version") == "1.0.0" for issue in report.issues)
@@ -132,12 +136,19 @@ def test_dependency_audit_classifies_same_package_relative_import(tmp_path: Path
     )
 
 
-def _audit(project_root: Path, source: str, *, entry_file: str = "main.py"):
+def _audit(
+    project_root: Path,
+    source: str,
+    *,
+    entry_file: str = "main.py",
+    freecad_version: str = "1.0.0",
+):
     (project_root / "main.py").write_text(source, encoding="utf-8")
     return run_dependency_audit(
         project_root=str(project_root),
         known_runtime_modules=frozenset(),
         entry_file=entry_file,
+        freecad_version=freecad_version,
     )
 
 
@@ -221,6 +232,26 @@ def test_bin_sh_is_blocked_when_packaging_on_freecad_1_1(tmp_path: Path) -> None
 
     denied = [issue for issue in report.issues if issue.issue_id.startswith("package.subprocess.denied")]
     assert [issue.evidence["command_name"] for issue in denied] == ["/bin/sh"]
+
+
+def test_freecad_1_1_blocks_measured_denied_programs(tmp_path: Path) -> None:
+    project_root = tmp_path / "project"
+    project_root.mkdir()
+    report = _audit(
+        project_root,
+        "import subprocess\n"
+        'subprocess.run(["/usr/bin/pdftoppm"])\n'
+        'subprocess.run(["/usr/bin/python3"])\n'
+        'subprocess.run(["/usr/bin/env"])\n'
+        'subprocess.Popen(["/usr/bin/pcmanfm", "."])\n',
+        freecad_version="1.1.1",
+    )
+
+    denied = [issue for issue in report.issues if issue.issue_id.startswith("package.subprocess.denied")]
+    names = {issue.evidence["command_name"] for issue in denied}
+    assert {"/usr/bin/pdftoppm", "/usr/bin/python3", "/usr/bin/env", "/usr/bin/pcmanfm"} <= names
+    assert all(issue.severity == "blocking" for issue in denied)
+    assert all(issue.evidence["freecad_version"] == "1.1.1" for issue in denied)
 
 
 def test_unknown_program_is_a_warning(tmp_path: Path) -> None:

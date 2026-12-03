@@ -24,7 +24,14 @@ def _require_apprun() -> None:
         pytest.skip(f"AppRun exists but is not executable at {app_run}; skipping tree-sitter runtime parity tests.")
 
 
-def _require_runtime_matching_bundle() -> Path:
+def _has_runtime_treesitter() -> bool:
+    vendor_roots = loader._vendor_roots(REPO_ROOT / "vendor")
+    return bool(loader._candidate_runtime_origins(vendor_roots))
+
+
+def _require_runtime_matching_bundle() -> Path | None:
+    if _has_runtime_treesitter():
+        return None
     soabi = sysconfig.get_config_var("SOABI")
     if not isinstance(soabi, str) or not soabi.strip():
         pytest.skip("Current runtime does not report SOABI; skipping tree-sitter runtime parity tests.")
@@ -56,4 +63,9 @@ def test_tree_sitter_runtime_initializes_with_exact_vendor_bundle() -> None:
         f"{status.message}\n{loader.runtime_traceback() or ''}"
     )
     assert "python" in status.available_language_keys
-    assert status.missing_default_language_keys == ()
+    if status.source == "vendored" and status.version.startswith("0.23."):
+        # Product cp39 builds exclude tree_sitter_sql (ABI 15 > core ABI 13-14).
+        unexpected_missing = tuple(k for k in status.missing_default_language_keys if k != "sql")
+        assert unexpected_missing == ()
+    else:
+        assert status.missing_default_language_keys == ()

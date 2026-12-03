@@ -245,7 +245,9 @@ def test_breakpoint_item_change_emits_toggle_request(panel: DebugPanelWidget) ->
     signals.clear()
     panel._on_bp_item_changed(item, 0)
 
-    assert signals == [("/home/user/project/main.py", 5, False)]
+    from pathlib import Path
+
+    assert signals == [(str(Path("/home/user/project/main.py").resolve()), 5, False)]
 
 
 def test_breakpoint_edit_and_remove_actions_emit_signals(panel: DebugPanelWidget) -> None:

@@ -32,9 +32,12 @@ def _write_cached_svg(kind: str, primary: str, secondary: str, svg: str) -> str:
     if cached is not None and os.path.isfile(cached):
         return cached
     digest = hashlib.sha256(svg.encode("utf-8")).hexdigest()[:12]
-    path = Path(tempfile.gettempdir()) / f"cbcs_{kind}_{digest}.svg"
+    uid = os.getuid() if hasattr(os, "getuid") else 0
+    svg_dir = Path(tempfile.gettempdir()) / f"cbcs_svg_{uid}"
+    path = svg_dir / f"cbcs_{kind}_{digest}.svg"
     if not path.is_file():
         try:
+            svg_dir.mkdir(parents=True, exist_ok=True)
             path.write_text(svg, encoding="utf-8")
         except OSError:
             return ""

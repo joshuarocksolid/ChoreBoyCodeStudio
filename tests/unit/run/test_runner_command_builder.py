@@ -45,5 +45,5 @@ def test_build_runner_command_for_python_runtime_uses_manifest_arguments(tmp_pat
         "/usr/bin/python3",
         str(runner_boot.resolve()),
         "--manifest",
-        "/tmp/run_manifest.json",
+        str(Path("/tmp/run_manifest.json").resolve()),
     ]

@@ -212,7 +212,10 @@ def test_checker_tree_without_git_or_explicit_baseline_fails_policy(
     assert exit_code == 1
     assert captured.out == ""
     assert captured.err.startswith(
-        "policy: cannot load baseline checker: git diff "
+        (
+            "policy: cannot load baseline checker: git diff ",
+            "policy: cannot load baseline checker: [Errno 13] Permission denied: 'git'",
+        )
     )
 
 

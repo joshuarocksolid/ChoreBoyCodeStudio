@@ -127,3 +127,38 @@ def test_wait_for_exit_emits_exit_events_for_active_process() -> None:
     assert events[0].state == "exited"
     assert events[1].return_code == 7
 
+
+def test_start_output_drain_falls_back_when_bin_sh_is_denied(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    attempted: list[list[str]] = []
+
+    class _FakePipe:
+        def __init__(self, fd: int) -> None:
+            self._fd = fd
+
+        def fileno(self) -> int:
+            return self._fd
+
+    class _FakeDrainProc:
+        stdout = _FakePipe(10)
+        stderr = _FakePipe(11)
+
+    def fake_popen(command: list[str], **kwargs: object) -> object:
+        attempted.append(list(command))
+        if command[0] == "/bin/sh":
+            raise PermissionError(13, "Permission denied", "/bin/sh")
+        return object()
+
+    monkeypatch.setattr(process_supervisor_module.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(process_supervisor_module, "resolve_runtime_executable", lambda _x: "/opt/freecad/AppRun")
+    monkeypatch.setattr(process_supervisor_module.os.path, "isfile", lambda _p: False)
+
+    supervisor = ProcessSupervisor()
+    out_file = tmp_path / "detached.log"
+    ok = supervisor._start_output_drain(_FakeDrainProc(), str(out_file))  # type: ignore[arg-type]
+
+    assert ok is True
+    assert len(attempted) == 2
+    assert attempted[0][0] == "/bin/sh"
+    assert attempted[1][0] == "/opt/freecad/AppRun"
+    assert attempted[1][1] == "-c"
+

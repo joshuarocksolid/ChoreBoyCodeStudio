@@ -137,8 +137,10 @@ def test_refresh_breakpoints_list_updates_debug_panel() -> None:
 
     workflow.refresh_breakpoints_list()
 
+    from pathlib import Path
+
     assert len(panel.breakpoint_updates) == 1
-    assert panel.breakpoint_updates[0][0].file_path == "/tmp/project/main.py"
+    assert panel.breakpoint_updates[0][0].file_path == str(Path("/tmp/project/main.py").resolve())
     assert panel.breakpoint_updates[0][0].line_number == 10
 
 

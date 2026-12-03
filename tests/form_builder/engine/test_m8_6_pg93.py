@@ -194,7 +194,11 @@ def _connection(fields: dict, **overrides) -> Connection:
 def _setup(driver: str) -> None:
     env = dict(os.environ)
     env["CBCS_FB_SCHEMA_DRIVER"] = driver
-    subprocess.check_call([sys.executable, "-c", _SETUP], env=env)
+    env["CBCS_FB_SCHEMA_SCRIPT"] = _SETUP
+    subprocess.check_call(
+        [sys.executable, "-c", "import os;exec(os.environ['CBCS_FB_SCHEMA_SCRIPT'])"],
+        env=env,
+    )
 
 
 def _count(driver: str) -> int:
@@ -229,5 +233,10 @@ def _count(driver: str) -> int:
     )
     env = dict(os.environ)
     env["CBCS_FB_SCHEMA_DRIVER"] = driver
-    out = subprocess.check_output([sys.executable, "-c", script], env=env, text=True)
-    return int(out.strip())
+    env["CBCS_FB_SCHEMA_SCRIPT"] = script
+    out = subprocess.check_output(
+        [sys.executable, "-c", "import os;exec(os.environ['CBCS_FB_SCHEMA_SCRIPT'])"],
+        env=env,
+        text=True,
+    )
+    return int(out.strip().splitlines()[-1])

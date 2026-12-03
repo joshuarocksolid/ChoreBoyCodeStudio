@@ -541,13 +541,14 @@ class TeamSyncController(QObject):
             )
             if hasattr(editor, "destroyed"):
                 editor.destroyed.connect(lambda *_args, eid=editor_id: self._summaries.pop(eid, None))
-        self._blame_paths.add(relative)
-        self._load_blame(relative)
-        self._run(
-            "team-sync-gutter",
-            lambda: self._service.working_diff(relative),  # type: ignore[attr-defined]
-            lambda diff, ref=editor_ref: self._apply_marks(ed, diff) if (ed := ref()) is not None else None,
-        )
+        if self._project_root and not isinstance(self._service, IdleTeamSync):
+            self._blame_paths.add(relative)
+            self._load_blame(relative)
+            self._run(
+                "team-sync-gutter",
+                lambda: self._service.working_diff(relative),  # type: ignore[attr-defined]
+                lambda diff, ref=editor_ref: self._apply_marks(ed, diff) if (ed := ref()) is not None else None,
+            )
         self._refresh_notices()
 
     def _mount_status(self) -> None:
@@ -836,6 +837,10 @@ class TeamSyncController(QObject):
                 bar.clear()
 
     def _hover(self, editor: QWidget, relative: str, line: int, pos: object, local: QPoint) -> bool:
+        if not self._status.shared and not self._blame.get(relative):
+            if self._card is not None:
+                self._card.hide()
+            return False
         if not self._pointer_on_team_chrome(editor, line, local):
             if self._card is not None:
                 self._card.hide()
@@ -1006,7 +1011,9 @@ class TeamSyncController(QObject):
             return None
         from app.features.shop_sharing.model import Machine
 
-        machine = Machine.current()
+        state_root_attr = getattr(self._window, "_state_root", None)
+        resolved_state = Path(str(state_root_attr)) if state_root_attr else None
+        machine = Machine.current(state_root=resolved_state)
         root = Path(machine.local_state) / "team_sync" / "invite_watch"
         root.mkdir(parents=True, exist_ok=True)
         self._invite_service = self._project_factory(str(root))

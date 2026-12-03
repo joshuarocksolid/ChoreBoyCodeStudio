@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import importlib
 import os
+import sys
 
 import pytest
 
 from app.bootstrap import memfd_shim
 
 pytestmark = pytest.mark.unit
+
+
+requires_linux = pytest.mark.skipif(
+    sys.platform != "linux", reason="memfd_create is a Linux-only syscall"
+)
 
 
 def _fresh_module():
@@ -55,6 +61,7 @@ def test_install_is_noop_when_native_available(restore_memfd: None) -> None:
     assert os.memfd_create is native_impl
 
 
+@requires_linux
 @requires_libc
 def test_install_provides_working_memfd_when_missing(restore_memfd: None) -> None:
     if hasattr(os, "memfd_create"):
@@ -76,6 +83,7 @@ def test_install_provides_working_memfd_when_missing(restore_memfd: None) -> Non
         os.close(fd)
 
 
+@requires_linux
 @requires_libc
 def test_install_is_idempotent_after_shim(restore_memfd: None) -> None:
     if hasattr(os, "memfd_create"):

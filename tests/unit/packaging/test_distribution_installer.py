@@ -1262,3 +1262,4 @@ def test_denied_menu_copy_is_not_a_done_page_warning(tmp_path: Path) -> None:
 def test_product_include_files_stage_form_builder_helper_entrypoints() -> None:
     assert "run_form_preview.py" in product_package.INCLUDE_FILES
     assert "run_schema_helper.py" in product_package.INCLUDE_FILES
+    assert "bundled_plugins" in product_package.INCLUDE_DIRS

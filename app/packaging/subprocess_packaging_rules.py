@@ -140,18 +140,40 @@ MEASURED_EXEC: dict[str, dict[str, MeasuredExec]] = {
             "PermissionError errno 13",
         ),
     },
-    # FreeCAD 1.1.1, ChoreBoyExp, measured 2026-10-20. See docs/DISCOVERY.md section 1B.
+    # FreeCAD 1.1.1, ChoreBoyExp, measured 2026-10-20 and expanded 2026-12-02 on cbfarm exp.
+    # See docs/DISCOVERY.md section 1B.
     "1.1.1": {
-        program: _row("1.1.1", "2026-10-20", "20 Oct 2026", program, verdict, detail)
-        for program, verdict, detail in (
-            ("/opt/freecad/AppRun", "allowed", "return code 0"),
-            ("/bin/sh", "denied", "PermissionError"),
-            ("sh", "denied", "PermissionError"),
-            ("/bin/bash", "denied", "PermissionError"),
-            ("bash", "denied", "PermissionError"),
-            ("/usr/bin/git", "denied", "PermissionError"),
-            ("git", "denied", "PermissionError"),
-        )
+        **{
+            program: _row("1.1.1", "2026-10-20", "20 Oct 2026", program, verdict, detail)
+            for program, verdict, detail in (
+                ("/opt/freecad/AppRun", "allowed", "return code 0"),
+                ("/bin/sh", "denied", "PermissionError"),
+                ("sh", "denied", "PermissionError"),
+                ("/bin/bash", "denied", "PermissionError"),
+                ("bash", "denied", "PermissionError"),
+                ("/usr/bin/git", "denied", "PermissionError"),
+                ("git", "denied", "PermissionError"),
+            )
+        },
+        **{
+            program: _row("1.1.1", "2026-12-02", "2 Dec 2026", program, verdict, detail)
+            for program, verdict, detail in (
+                ("/bin/ls", "allowed", "return code 0"),
+                ("ls", "allowed", "return code 0"),
+                ("/usr/bin/xdg-open", "allowed", "return code 0"),
+                ("xdg-open", "allowed", "return code 0"),
+                ("/usr/bin/okular", "allowed", "return code 0"),
+                ("okular", "allowed", "return code 0"),
+                ("/usr/bin/pdftoppm", "denied", "PermissionError errno 13"),
+                ("pdftoppm", "denied", "PermissionError errno 13"),
+                ("/usr/bin/python3", "denied", "PermissionError errno 13"),
+                ("python3", "denied", "PermissionError errno 13"),
+                ("/usr/bin/env", "denied", "PermissionError errno 13"),
+                ("env", "denied", "PermissionError errno 13"),
+                ("/usr/local/bin/pcmanfm", "denied", "PermissionError errno 13"),
+                ("pcmanfm", "denied", "PermissionError errno 13"),
+            )
+        },
     },
 }
 

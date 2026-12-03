@@ -92,6 +92,12 @@ def _binding_installed(qt_api: str) -> bool:
     return importlib.util.find_spec(name) is not None
 
 
+def _child_executable() -> str:
+    if sys.platform == "linux" and sys.executable.startswith("/opt/freecad/") and Path("/opt/freecad/AppRun").exists():
+        return "/opt/freecad/AppRun"
+    return sys.executable
+
+
 def _run(script: Path, qt_api: str) -> subprocess.CompletedProcess[str]:
     payload = build_runpy_bootstrap_payload(
         script_path=str(script),
@@ -106,7 +112,7 @@ def _run(script: Path, qt_api: str) -> subprocess.CompletedProcess[str]:
     env["PYTHONPATH"] = os.pathsep.join(entries)
     env.pop("PYTEST_CURRENT_TEST", None)
     return subprocess.run(
-        [sys.executable, "-c", payload],
+        [_child_executable(), "-c", payload],
         cwd=_REPO_ROOT,
         env=env,
         capture_output=True,

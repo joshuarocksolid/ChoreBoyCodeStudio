@@ -127,6 +127,12 @@ def _child_env(qt_api: str) -> dict[str, str]:
     return env
 
 
+def _child_executable() -> str:
+    if sys.platform == "linux" and sys.executable.startswith("/opt/freecad/") and Path("/opt/freecad/AppRun").exists():
+        return "/opt/freecad/AppRun"
+    return sys.executable
+
+
 def _run_child(script: Path, *args: str, qt_api: str) -> subprocess.CompletedProcess[str]:
     # AppRun's executable is FreeCAD. A script path opens as a document and
     # hangs. A short ``-c`` payload runpy's the child instead.
@@ -136,7 +142,7 @@ def _run_child(script: Path, *args: str, qt_api: str) -> subprocess.CompletedPro
         argv=[str(script), *args],
     )
     return subprocess.run(
-        [sys.executable, "-c", payload],
+        [_child_executable(), "-c", payload],
         cwd=_REPO_ROOT,
         env=_child_env(qt_api),
         capture_output=True,

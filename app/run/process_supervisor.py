@@ -11,7 +11,11 @@ import threading
 from typing import IO, Callable, Literal, Mapping, Sequence
 
 from app.core.errors import RunLifecycleError
-from app.run.runtime_launch import is_freecad_runtime_executable, sanitize_apprun_child_env
+from app.run.runtime_launch import (
+    is_freecad_runtime_executable,
+    resolve_runtime_executable,
+    sanitize_apprun_child_env,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,8 +44,8 @@ class DetachResult:
     output_path: str | None
 
 
-# Shell-builtin-only drain loop: confined AppRun may exec ``/bin/sh`` but not
-# ``cat``. fd 0 is the runner's stdout pipe and fd 2 is its stderr pipe.
+# Shell-builtin-only drain loop: confined FreeCAD 0.21 AppRun may exec ``/bin/sh``
+# but not ``cat``. fd 0 is the runner's stdout pipe and fd 2 is its stderr pipe.
 _DRAIN_SCRIPT = (
     'drain() { while IFS= read -r line || [ -n "$line" ]; do printf "%s%s\\n" "$1" "$line"; done; }\n'
     'drain "[stderr] " <&2 &\n'
@@ -49,6 +53,21 @@ _DRAIN_SCRIPT = (
     "wait\n"
 )
 _DRAIN_SHELL = "/bin/sh"
+# FreeCAD 1.1 AppArmor denies ``/bin/sh`` while permitting FreeCAD's Python / AppRun.
+# Single-line inline Python fallback drains fd 0 and fd 2 into fd 1 safely.
+_DRAIN_PYTHON_FALLBACK = (
+    "import os, threading; "
+    "lock = threading.Lock(); "
+    "copy = lambda fd, prefix: ("
+    "[lock.__enter__() or os.write(1, prefix + line) or lock.__exit__(None, None, None) "
+    "for line in os.fdopen(fd, 'rb', buffering=0)]"
+    "); "
+    "t = threading.Thread(target=copy, args=(2, b'[stderr] '), daemon=True); "
+    "t.start(); "
+    "copy(0, b''); "
+    "t.join(); "
+    "os._exit(0)"
+)
 
 
 @dataclass
@@ -218,6 +237,16 @@ class ProcessSupervisor:
         self._close_streams([process.stdin])
         return DetachResult(process_id=process.pid, output_path=output_path if drained else None)
 
+    def _drain_fallback_commands(self) -> list[list[str]]:
+        commands: list[list[str]] = []
+        fc_python = "/opt/freecad/usr/bin/python"
+        if os.path.isfile(fc_python) and os.access(fc_python, os.X_OK):
+            commands.append([fc_python, "-c", _DRAIN_PYTHON_FALLBACK])
+        runtime = resolve_runtime_executable(None)
+        if runtime and runtime != fc_python:
+            commands.append([runtime, "-c", _DRAIN_PYTHON_FALLBACK])
+        return commands
+
     def _start_output_drain(self, process: subprocess.Popen[str], output_path: str | None) -> bool:
         if process.stdout is None or process.stderr is None:
             return False
@@ -232,22 +261,33 @@ class ProcessSupervisor:
                 sink = open(output_path, "ab")
             except OSError as exc:
                 _LOGGER.warning("Cannot open %s for detached run output: %s", output_path, exc)
+        candidates: list[list[str]] = [[_DRAIN_SHELL, "-c", _DRAIN_SCRIPT, "cbcs-run-drain"]]
+        candidates.extend(self._drain_fallback_commands())
+        last_exc: OSError | None = None
+        started = False
         try:
-            subprocess.Popen(
-                [_DRAIN_SHELL, "-c", _DRAIN_SCRIPT, "cbcs-run-drain"],
-                stdin=stdout_fd,
-                stdout=sink if sink is not None else subprocess.DEVNULL,
-                stderr=stderr_fd,
-                cwd="/",
-                close_fds=True,
-                start_new_session=True,
-            )
-        except OSError as exc:
-            _LOGGER.warning("Detached run output drain failed to start: %s", exc)
-            return False
+            for cmd in candidates:
+                try:
+                    subprocess.Popen(
+                        cmd,
+                        stdin=stdout_fd,
+                        stdout=sink if sink is not None else subprocess.DEVNULL,
+                        stderr=stderr_fd,
+                        cwd="/",
+                        env=_popen_env_for_command(cmd, None),
+                        close_fds=True,
+                        start_new_session=True,
+                    )
+                    started = True
+                    break
+                except OSError as exc:
+                    last_exc = exc
         finally:
             if sink is not None:
                 sink.close()
+        if not started:
+            _LOGGER.warning("Detached run output drain failed to start: %s", last_exc)
+            return False
         return sink is not None
 
     def pause(self) -> bool:

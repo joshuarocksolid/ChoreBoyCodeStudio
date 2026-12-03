@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("app.qt.QtWidgets", exc_type=ImportError)
+pytest.importorskip("app.qt.QtTest", exc_type=ImportError)
 
 from app.features.form_builder.engine.query.selection import SelectionSource  # noqa: E402
 from app.features.form_builder.install import form_builder_enabled  # noqa: E402

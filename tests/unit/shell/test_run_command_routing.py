@@ -119,9 +119,9 @@ def test_handle_debug_action_routes_to_active_file_and_collects_breakpoints() ->
         (breakpoint.file_path, breakpoint.line_number)
         for breakpoint in cast(list[Any], calls[0]["breakpoints"])
     ] == [
-        ("/tmp/project/debug.py", 2),
-        ("/tmp/project/debug.py", 9),
-        ("/tmp/project/other.py", 1),
+        (str(Path("/tmp/project/debug.py").resolve()), 2),
+        (str(Path("/tmp/project/debug.py").resolve()), 9),
+        (str(Path("/tmp/project/other.py").resolve()), 1),
     ]
 
 
@@ -256,7 +256,10 @@ def test_start_active_file_session_uses_transient_file_for_dirty_buffer() -> Non
     assert calls[0]["breakpoints"] is None
     assert calls[0]["debug_exception_policy"] is None
     assert calls[0]["source_maps"] == [
-        DebugSourceMap(runtime_path="/tmp/transient.py", source_path="/tmp/project/dirty.py")
+        DebugSourceMap(
+            runtime_path="/tmp/transient.py",
+            source_path=str(Path("/tmp/project/dirty.py").resolve()),
+        )
     ]
     assert calls[0]["skip_save"] is True
     assert deleted == []

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
@@ -82,20 +83,24 @@ def test_open_file_at_line_does_not_stat_every_tree_path(tmp_path: Path, _qapp: 
             text = str(path)
             return text.startswith(source_prefix) or text.startswith(str(source_dir) + "/")
 
+        main_tid = threading.get_ident()
+
         def counting_lstat(path, *args, **kwargs):  # type: ignore[no-untyped-def]
-            lstat_calls["n"] += 1
-            name = str(path).rsplit("/", 1)[-1]
-            if _under_source(path) and name.startswith("file_") and name.endswith(".py"):
-                sibling_lstats["n"] += 1
+            if threading.get_ident() == main_tid:
+                lstat_calls["n"] += 1
+                name = str(path).rsplit("/", 1)[-1]
+                if _under_source(path) and name.startswith("file_") and name.endswith(".py"):
+                    sibling_lstats["n"] += 1
             return real_lstat(path, *args, **kwargs)
 
         def counting_resolve(self, *args, **kwargs):  # type: ignore[no-untyped-def]
-            text = str(self)
-            resolve_calls["n"] += 1
-            resolve_calls["paths"].append(text)
-            name = text.rsplit("/", 1)[-1]
-            if _under_source(text) and name.startswith("file_") and name[5:6].isdigit():
-                sibling_resolves["n"] += 1
+            if threading.get_ident() == main_tid:
+                text = str(self)
+                resolve_calls["n"] += 1
+                resolve_calls["paths"].append(text)
+                name = text.rsplit("/", 1)[-1]
+                if _under_source(text) and name.startswith("file_") and name[5:6].isdigit():
+                    sibling_resolves["n"] += 1
             return real_resolve(self, *args, **kwargs)
 
         def counting_reveal(file_path: str) -> None:

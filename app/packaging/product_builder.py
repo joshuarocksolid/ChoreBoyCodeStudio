@@ -42,7 +42,7 @@ from app.packaging.tree_sitter_cp39 import (
 )
 from app.treesitter.language_specs import LANGUAGE_SPECS
 
-INCLUDE_DIRS = ("app", "templates", "example_projects", "packaging")
+INCLUDE_DIRS = ("app", "templates", "example_projects", "packaging", "bundled_plugins")
 INCLUDE_FILES = (
     "run_editor.py",
     "run_runner.py",
