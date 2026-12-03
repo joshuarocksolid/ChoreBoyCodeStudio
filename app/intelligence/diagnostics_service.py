@@ -139,7 +139,7 @@ def analyze_python_file(
 
     provider = _normalize_linter_provider(selected_linter)
     if provider == constants.LINTER_PROVIDER_PYFLAKES:
-        diagnostics.extend(_pyflakes_diagnostics(source, path))
+        diagnostics.extend(_pyflakes_diagnostics(source, path, syntax_tree=syntax_tree))
     else:
         diagnostics.extend(duplicate_definition_diagnostics(syntax_tree, path))
         diagnostics.extend(duplicate_import_diagnostics(syntax_tree, path))

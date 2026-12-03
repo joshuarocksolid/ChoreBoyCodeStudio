@@ -63,11 +63,19 @@ class EditorTabBufferWorkflow:
             return
         if revision is not None:
             self._text_revision_by_path[file_path] = revision
-        if self._editor_manager.get_tab(file_path) is None:
-            return
-        self._editor_tabs_coordinator.advance_buffer_revision(file_path)
         existing = self._editor_manager.get_tab(file_path)
-        if existing is not None and getattr(existing, "content_source", None) is not None:
+        if existing is None:
+            return
+        bg_getter = getattr(self._host, "background_tasks", None)
+        if callable(bg_getter):
+            bg = bg_getter()
+            note_activity = getattr(bg, "note_user_activity", None)
+            if callable(note_activity):
+                note_activity()
+        was_dirty = existing.is_dirty
+        was_preview = existing.is_preview
+        self._editor_tabs_coordinator.advance_buffer_revision(file_path)
+        if getattr(existing, "content_source", None) is not None:
             tab_state = existing
         else:
             tab_state = self._editor_manager.update_tab_content(file_path, editor_widget.toPlainText())
@@ -78,8 +86,10 @@ class EditorTabBufferWorkflow:
                 tab_state = refreshed_state
         if self._host.editor_tabs_widget() is None:
             return
-        # Every group showing the buffer gets the dirty marker.
-        self._editor_tabs_coordinator.refresh_tab_presentation(tab_state.file_path)
+        state_changed = (tab_state.is_dirty != was_dirty) or (tab_state.is_preview != was_preview)
+        if state_changed:
+            # Every group showing the buffer gets the dirty marker.
+            self._editor_tabs_coordinator.refresh_tab_presentation(tab_state.file_path)
         if tab_state.is_dirty:
             if getattr(tab_state, "content_source", None) is None:
                 self._host.local_history_schedule_autosave(tab_state.file_path, tab_state.current_content)
@@ -88,7 +98,8 @@ class EditorTabBufferWorkflow:
         else:
             self._host.local_history_discard_pending_autosave(tab_state.file_path)
             self._host.local_history_delete_draft(tab_state.file_path)
-        self._host.refresh_save_action_states()
+        if state_changed:
+            self._host.refresh_save_action_states()
         self.update_editor_status_for_path(tab_state.file_path)
         if not self._host.is_shutting_down():
             self._host.diagnostics_schedule_realtime_lint(tab_state.file_path)

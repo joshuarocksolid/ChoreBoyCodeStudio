@@ -309,7 +309,10 @@ def build_diagnostics_orchestrator(
         get_open_editor_paths=window._workspace_controller.open_editor_paths,
         render_merged_problems_panel=lambda: window._problems_controller.render_merged_problems_panel(),
         set_known_runtime_modules=lambda modules: diagnostics_latches.set_known_runtime_modules(window, modules),
-        run_background_task=window._background_tasks.run,
+        run_background_task=lambda **kwargs: window._background_tasks.run(
+            priority=40,
+            **kwargs,
+        ),
         state_root=lambda: window._state_root,
         logger=window._logger,
         show_runtime_probe_warning=lambda message: QMessageBox.warning(

@@ -43,6 +43,7 @@ def update_symbol_index_cache(
     inventory_snapshot: ProjectInventorySnapshot | None = None,
     cancel_event: threading.Event | None = None,
     should_commit: Callable[[], bool] | None = None,
+    yield_if_busy: Callable[[], bool] | None = None,
 ) -> int:
     """Update persisted symbol cache and return indexed symbol count."""
 
@@ -79,6 +80,8 @@ def update_symbol_index_cache(
 
     symbols_by_file: dict[str, list[IndexedSymbol]] = {}
     for file_path in changed_files:
+        if yield_if_busy is not None and not yield_if_busy():
+            return 0
         if not _can_commit():
             return 0
         extracted = extract_symbol_locations(Path(file_path))

@@ -72,6 +72,21 @@ def organize_imports_with_workflow(
     )
 
 
+_RUNTIME_MODULES_SORTED_CACHE: tuple[frozenset[str] | None, list[str]] = (None, [])
+
+
+def _sorted_runtime_modules(known_runtime_modules: frozenset[str] | None) -> list[str]:
+    global _RUNTIME_MODULES_SORTED_CACHE
+    if not known_runtime_modules:
+        return []
+    cached_ref, cached_sorted = _RUNTIME_MODULES_SORTED_CACHE
+    if cached_ref is known_runtime_modules:
+        return cached_sorted
+    sorted_list = sorted(known_runtime_modules)
+    _RUNTIME_MODULES_SORTED_CACHE = (known_runtime_modules, sorted_list)
+    return sorted_list
+
+
 def analyze_python_with_workflow(
     broker: WorkflowBroker,
     *,
@@ -90,7 +105,7 @@ def analyze_python_with_workflow(
         "file_path": file_path,
         "project_root": project_root,
         "source": source,
-        "known_runtime_modules": sorted(known_runtime_modules or ()),
+        "known_runtime_modules": _sorted_runtime_modules(known_runtime_modules),
         "allow_runtime_import_probe": allow_runtime_import_probe,
         "selected_linter": selected_linter,
         "lint_rule_overrides": dict(lint_rule_overrides or {}),

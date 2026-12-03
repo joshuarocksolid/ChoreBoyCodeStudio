@@ -7,17 +7,26 @@ from app.intelligence.diagnostics_service import analyze_python_file
 from app.plugins.runtime_serializers import serialize_code_diagnostics
 
 
+_CACHED_MODULES_LIST: list[Any] | None = None
+_CACHED_MODULES_SET: frozenset[str] | None = None
+
+
 def handle_diagnostics_query(_provider_key: str, request: Mapping[str, Any]) -> list[dict[str, Any]]:
+    global _CACHED_MODULES_LIST, _CACHED_MODULES_SET
     known_runtime_modules_payload = request.get("known_runtime_modules", [])
-    known_runtime_modules = (
-        frozenset(
-            item
-            for item in known_runtime_modules_payload
-            if isinstance(item, str) and item.strip()
-        )
-        if isinstance(known_runtime_modules_payload, list)
-        else None
-    )
+    if isinstance(known_runtime_modules_payload, list):
+        if _CACHED_MODULES_LIST is not None and known_runtime_modules_payload == _CACHED_MODULES_LIST:
+            known_runtime_modules = _CACHED_MODULES_SET
+        else:
+            known_runtime_modules = frozenset(
+                item
+                for item in known_runtime_modules_payload
+                if isinstance(item, str) and item.strip()
+            )
+            _CACHED_MODULES_LIST = known_runtime_modules_payload
+            _CACHED_MODULES_SET = known_runtime_modules
+    else:
+        known_runtime_modules = None
     diagnostics = analyze_python_file(
         _require_string(request, "file_path"),
         project_root=_optional_string(request, "project_root"),

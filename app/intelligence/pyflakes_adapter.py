@@ -12,11 +12,17 @@ from app.intelligence.diagnostics_models import CodeDiagnostic, DiagnosticSeveri
 
 _logger = logging.getLogger(__name__)
 _pyflakes_import_warning_emitted = False
+_vendor_path_checked = False
 
 
-def pyflakes_diagnostics(source: str, file_path: Path) -> list[CodeDiagnostic]:
+def pyflakes_diagnostics(
+    source: str,
+    file_path: Path,
+    *,
+    syntax_tree: ast.AST | None = None,
+) -> list[CodeDiagnostic]:
     """Run pyflakes on source and map messages to CodeDiagnostic records."""
-    checker = _create_pyflakes_checker(source, file_path)
+    checker = _create_pyflakes_checker(source, file_path, syntax_tree=syntax_tree)
     if checker is None:
         return []
     diagnostics: list[CodeDiagnostic] = []
@@ -72,7 +78,12 @@ def diagnostic_from_pyflakes_message(message: Any, file_path: Path) -> CodeDiagn
     )
 
 
-def _create_pyflakes_checker(source: str, file_path: Path) -> Any | None:
+def _create_pyflakes_checker(
+    source: str,
+    file_path: Path,
+    *,
+    syntax_tree: ast.AST | None = None,
+) -> Any | None:
     global _pyflakes_import_warning_emitted
     _ensure_vendor_path_on_sys_path()
     try:
@@ -85,15 +96,20 @@ def _create_pyflakes_checker(source: str, file_path: Path) -> Any | None:
                 "(add vendor/pyflakes per docs or install pyflakes)."
             )
         return None
-    try:
-        syntax_tree = ast.parse(source, filename=str(file_path))
-    except SyntaxError:
-        return None
+    if syntax_tree is None:
+        try:
+            syntax_tree = ast.parse(source, filename=str(file_path))
+        except SyntaxError:
+            return None
     return pyflakes_checker.Checker(syntax_tree, str(file_path))
 
 
 def _ensure_vendor_path_on_sys_path() -> None:
+    global _vendor_path_checked
+    if _vendor_path_checked:
+        return
     vendor_dir = Path(__file__).resolve().parents[2] / "vendor"
     vendor_text = str(vendor_dir)
     if vendor_text not in sys.path:
         sys.path.insert(0, vendor_text)
+    _vendor_path_checked = True

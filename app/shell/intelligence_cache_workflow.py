@@ -82,7 +82,14 @@ class IntelligenceCacheWorkflow:
             resolved_snapshot = self._host.project_inventory_snapshot()
         task_key = f"{SYMBOL_INDEX_TASK_PREFIX}{project_root}"
 
+        scheduler = self._host.background_tasks()
+        wait_for_idle = getattr(scheduler, "wait_for_idle_slot", None)
+
         def task(cancel_event) -> int | None:  # type: ignore[no-untyped-def]
+            yield_cb: Callable[[], bool] | None = None
+            if callable(wait_for_idle):
+                wait_fn = wait_for_idle
+                yield_cb = lambda: bool(wait_fn(cancel_event))  # noqa: E731
             return update_symbol_index_cache(
                 project_root=project_root,
                 cache_db_path=self._host.symbol_cache_db_path(),
@@ -90,6 +97,7 @@ class IntelligenceCacheWorkflow:
                 inventory_snapshot=resolved_snapshot,
                 cancel_event=cancel_event,
                 should_commit=lambda: generation == self._host.symbol_index_generation(),
+                yield_if_busy=yield_cb,
             )
 
         def on_success(symbol_count: int | None) -> None:
@@ -117,11 +125,12 @@ class IntelligenceCacheWorkflow:
                 return
             self._host.logger().warning("Symbol index failed for %s: %s", project_root, message)
 
-        self._host.background_tasks().run(
+        scheduler.run(
             key=task_key,
             task=task,
             on_success=on_success,
             on_error=on_error,
+            priority=40,
         )
 
     def cancel_symbol_indexing(self, project_root: str | None = None) -> None:

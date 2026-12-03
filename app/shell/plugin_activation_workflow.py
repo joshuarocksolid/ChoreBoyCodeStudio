@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
+from pathlib import Path
 from typing import Callable, Mapping, Protocol, Sequence
 
-from app.bootstrap.paths import PathInput
+from app.bootstrap.paths import (
+    PathInput,
+    global_plugins_installed_dir,
+    global_plugins_registry_path,
+    project_plugins_path,
+)
 from app.core.errors import RunLifecycleError
 from app.plugins.runtime_manager import format_plugin_host_start_error
 from app.plugins.discovery import discover_installed_plugins
@@ -124,14 +131,52 @@ class PluginActivationWorkflow:
         self._registry_loader = registry_loader
         self._discovery_loader = discovery_loader
         self._project_config_loader = project_config_loader
+        self._applied_once = False
+        self._last_safe_mode: bool | None = None
+        self._last_fs_signature: tuple[object, ...] | None = None
 
-    def reload(self) -> None:
+    def _default_fs_signature(self) -> tuple[object, ...] | None:
+        if (
+            self._registry_loader is not load_plugin_registry
+            or self._discovery_loader is not discover_installed_plugins
+            or self._project_config_loader is not load_project_plugin_config_or_none
+        ):
+            return None
+
+        def _stat_sig(path: Path) -> tuple[int, int] | None:
+            try:
+                st = os.stat(path)
+            except OSError:
+                return None
+            return (st.st_mtime_ns, st.st_size)
+
+        project_root = self._project_root_provider()
+        proj_cfg = _stat_sig(project_plugins_path(project_root)) if project_root else None
+        reg_sig = _stat_sig(global_plugins_registry_path(self._state_root))
+        installed_dir = global_plugins_installed_dir(self._state_root)
+        installed_sig = _stat_sig(installed_dir)
+        return (reg_sig, installed_sig, proj_cfg)
+
+    def reload(self, *, force: bool = False) -> None:
         if self._safe_mode_enabled():
+            self._applied_once = True
+            self._last_safe_mode = True
+            self._last_fs_signature = None
             empty_catalog = WorkflowProviderCatalog([])
             self._contribution_manager.clear()
             self._runtime_manager.stop()
             self._workflow_broker.set_plugin_catalog(empty_catalog)
             self._publish_catalog(empty_catalog)
+            return
+
+        fs_signature = self._default_fs_signature()
+        if (
+            not force
+            and self._applied_once
+            and self._last_safe_mode is False
+            and fs_signature is not None
+            and fs_signature == self._last_fs_signature
+        ):
             return
 
         snapshot = self.snapshot()
@@ -144,6 +189,9 @@ class PluginActivationWorkflow:
             project_config=snapshot.project_config,
         )
         self._publish_catalog(snapshot.workflow_provider_catalog)
+        self._applied_once = True
+        self._last_safe_mode = False
+        self._last_fs_signature = fs_signature
         try:
             self._plugin_api_broker.reload_runtime_plugins()
         except (RunLifecycleError, OSError):

@@ -126,6 +126,7 @@ class EditorIntelligenceController:
                     task=task,
                     on_success=on_success,
                     on_error=on_error_callback,
+                    priority=10,
                 )
 
         self._semantic_session.request_editor_completions(

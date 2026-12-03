@@ -24,6 +24,8 @@ class ProblemsController:
 
     def __init__(self, window: Any) -> None:
         self._window = window
+        self._tab_indicator_levels: dict[str, str] = {}
+        self._last_problems_tab_title: str | None = None
 
     def diagnostics_key(self, file_path: str) -> str:
         tab = self._window._editor_manager.get_tab(file_path)
@@ -103,6 +105,8 @@ class ProblemsController:
         editor_widget = self._window._workspace_controller.widget_for_path(file_path)
         if editor_widget is None:
             return
+        if not diagnostics and hasattr(editor_widget, "_diagnostic_selections") and not getattr(editor_widget, "_diagnostic_selections", None):
+            return
         editor_widget.set_diagnostics(diagnostics)
 
     def _surface_for_path(self, file_path: str) -> Any:
@@ -121,19 +125,28 @@ class ProblemsController:
         has_error = any(d.severity == DiagnosticSeverity.ERROR for d in diagnostics)
         has_warning = any(d.severity == DiagnosticSeverity.WARNING for d in diagnostics)
         if has_error:
+            level = "error"
             icon = tab_diagnostic_icon(DiagnosticSeverity.ERROR, "#E03131")
         elif has_warning:
+            level = "warning"
             icon = tab_diagnostic_icon(DiagnosticSeverity.WARNING, "#D97706")
         else:
+            level = "none"
             icon = QIcon()
         coordinator = window._editor_tabs_coordinator
-        for tabs in coordinator.all_tab_widgets():
+        tab_widgets = coordinator.all_tab_widgets()
+        state_key = f"{tab_state.buffer_id}:{len(tab_widgets)}"
+        if self._tab_indicator_levels.get(state_key) == level:
+            return
+        self._tab_indicator_levels[state_key] = level
+        for tabs in tab_widgets:
             tab_index = coordinator.tab_index_in(tabs, tab_state.buffer_id)
             if tab_index >= 0:
                 tabs.setTabIcon(tab_index, icon)
 
     def clear_all_tab_diagnostic_indicators(self) -> None:
         window = self._window
+        self._tab_indicator_levels.clear()
         if window._editor_tabs_widget is None:
             return
         empty = QIcon()
@@ -162,8 +175,11 @@ class ProblemsController:
         window = self._window
         if window._problems_tab_widget is None or window._problems_panel is None:
             return
+        title = f"Problems ({count})" if count > 0 else "Problems"
+        if self._last_problems_tab_title == title:
+            return
         index = window._problems_tab_widget.indexOf(window._problems_panel)
         if index < 0:
             return
-        title = f"Problems ({count})" if count > 0 else "Problems"
+        self._last_problems_tab_title = title
         window._problems_tab_widget.setTabText(index, title)

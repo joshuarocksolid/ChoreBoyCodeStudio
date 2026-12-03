@@ -59,6 +59,7 @@ class PluginRuntimeManager:
         self._job_result_queues: dict[str, queue.Queue[dict[str, Any]]] = {}
         self._job_event_handlers: dict[str, Callable[[str, Mapping[str, Any]], None]] = {}
         self._pending_lock = threading.RLock()
+        self._write_lock = threading.Lock()
         self._last_error: str | None = None
         self._last_stderr = ""
         self._log_path = global_plugins_logs_dir(state_root) / _PLUGIN_RUNTIME_LOG_FILENAME
@@ -109,7 +110,8 @@ class PluginRuntimeManager:
         if not self._host_supervisor.is_running():
             return
         self._append_runtime_log("reloading plugin host commands")
-        self._host_supervisor.send_input(encode_message({"type": "reload"}))
+        with self._write_lock:
+            self._host_supervisor.send_input(encode_message({"type": "reload"}))
 
     def invoke_command(
         self,
@@ -181,7 +183,8 @@ class PluginRuntimeManager:
                 request=request,
                 activation_event=activation_event,
             )
-            self._host_supervisor.send_input(encode_message(message))
+            with self._write_lock:
+                self._host_supervisor.send_input(encode_message(message))
             response = self._wait_for_response(
                 request_id=request_id,
                 response_queue=response_queue,
@@ -256,7 +259,8 @@ class PluginRuntimeManager:
         response_queue: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=1)
         with self._pending_lock:
             self._pending_requests[request_id] = response_queue
-        self._host_supervisor.send_input(encode_message(message))
+        with self._write_lock:
+            self._host_supervisor.send_input(encode_message(message))
         response = self._wait_for_response(
             request_id=request_id,
             response_queue=response_queue,

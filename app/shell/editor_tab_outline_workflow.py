@@ -264,6 +264,7 @@ class EditorTabOutlineWorkflow:
             task=task,
             on_success=on_success,
             on_error=on_error_handler,
+            priority=20,
         )
 
 

@@ -340,6 +340,7 @@ class ProblemsPanel(QWidget):
         self._current_mode = "diagnostics"
         self._diagnostics: list[CodeDiagnostic] = []
         self._runtime_problems: list[ProblemEntry] = []
+        self._rendered_diagnostics = False
         self._total_count = 0
         self._quick_fixes_enabled = False
         self._severity_colors = {
@@ -382,9 +383,19 @@ class ProblemsPanel(QWidget):
         diagnostics: list[CodeDiagnostic],
         runtime_problems: list[ProblemEntry] | None = None,
     ) -> None:
+        new_diagnostics = list(diagnostics)
+        new_runtime = list(runtime_problems) if runtime_problems else []
+        if (
+            self._rendered_diagnostics
+            and self._current_mode == "diagnostics"
+            and self._diagnostics == new_diagnostics
+            and self._runtime_problems == new_runtime
+        ):
+            return
         self._current_mode = "diagnostics"
-        self._diagnostics = list(diagnostics)
-        self._runtime_problems = list(runtime_problems) if runtime_problems else []
+        self._diagnostics = new_diagnostics
+        self._runtime_problems = new_runtime
+        self._rendered_diagnostics = True
         self._source_label.setText("Problems")
         self._toolbar.setVisible(True)
         self._rebuild_diagnostics_tree()
@@ -393,6 +404,7 @@ class ProblemsPanel(QWidget):
         self._current_mode = "results"
         self._diagnostics = []
         self._runtime_problems = []
+        self._rendered_diagnostics = False
         self._source_label.setText(title)
         self._toolbar.setVisible(True)
         self._error_toggle.setVisible(False)
@@ -403,6 +415,7 @@ class ProblemsPanel(QWidget):
     def clear(self) -> None:
         self._diagnostics = []
         self._runtime_problems = []
+        self._rendered_diagnostics = False
         self._total_count = 0
         self._tree.clear()
         self._error_toggle.set_count(0)
