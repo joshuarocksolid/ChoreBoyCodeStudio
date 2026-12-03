@@ -539,7 +539,14 @@ class PreviewNotices:
         if not isinstance(message, ErrorReport):
             return
         if message.code == "FB601":
+            signature = self._synced_signature
             self.invalidate()
+            if signature is not None and self._unsubscribe is not None:
+                # The restarted child has no (current) content for this open preview.
+                try:
+                    self.preview(signature[0], force_reload=True)
+                except Exception:
+                    logger.debug("preview reload after FB601 failed", exc_info=True)
             return
         root = project_root_of(self._session)
         found = parse_failure(message, root, self._module_file)
