@@ -3,20 +3,22 @@
 from __future__ import annotations
 
 from app.features.form_builder.qtside.checkbox_qss import checkbox_indicators
+from app.features.form_builder.qtside.theme.chrome import default_chrome
 
 
 def chrome_qss(tokens: object, root_name: str) -> str:
     name = root_name.replace(".", "\\.")
     root = "QWidget#%s" % name
-    panel_bg = getattr(tokens, "panel_bg", "#FFFFFF")
-    text_primary = getattr(tokens, "text_primary", "#1E1E1E")
-    text_muted = getattr(tokens, "text_muted", "#666666")
-    border = getattr(tokens, "border", "#C8C8C8")
+    fb = default_chrome()
+    panel_bg = getattr(tokens, "panel_bg", fb.panel)
+    text_primary = getattr(tokens, "text_primary", fb.text)
+    text_muted = getattr(tokens, "text_muted", fb.muted)
+    border = getattr(tokens, "border", fb.border)
     input_bg = getattr(tokens, "input_bg", "") or getattr(tokens, "editor_bg", panel_bg)
     hover_bg = getattr(tokens, "tree_hover_bg", "") or getattr(tokens, "line_highlight", input_bg)
-    accent = getattr(tokens, "accent", "#0066CC")
-    warn = getattr(tokens, "diag_warning_color", "#B45309")
-    err = getattr(tokens, "diag_error_color", "#B91C1C")
+    accent = getattr(tokens, "accent", fb.accent)
+    warn = getattr(tokens, "diag_warning_color", fb.warning or fb.error)
+    err = getattr(tokens, "diag_error_color", fb.error)
     sheet = (
         "%s { background: %s; color: %s; }"
         "%s QScrollArea, %s QWidget#formBuilder\\.dataPanel\\.content { background: %s; border: none; }"
