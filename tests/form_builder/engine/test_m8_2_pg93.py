@@ -276,7 +276,9 @@ def _driver(driver: str) -> Tuple[str, Any]:
         import psycopg  # type: ignore[import]
 
         def open_psycopg(dsn: str, _fields: dict) -> Any:
-            connection = psycopg.connect(dsn)
+            # ChoreBoy's 9.3.6 databases are SQL_ASCII; libpq then hands psycopg
+            # bytes. The generated module sets UTF8 the same way (``_prepare``).
+            connection = psycopg.connect(dsn, client_encoding="UTF8")
             connection.autocommit = False
             return connection
 

@@ -3,9 +3,8 @@
 
 ``server_auth_rejection`` proves a failed login was the server's md5 rejection,
 not a client-side error whose text happens to mention authentication.
-``driver_runtime_skip_reason`` names the one known environment constraint:
-the vendored psycopg wheel declares a newer ``Requires-Python`` than the
-running interpreter (psycopg 3.3 on the Python 3.9 AppRun).
+``driver_shadow_failure`` names a psycopg on the path that this interpreter
+cannot use (the vendored 3.3 wheel ahead of the 3.9 AppRun's own 3.2).
 """
 
 from __future__ import annotations
@@ -57,34 +56,53 @@ def server_auth_rejection(error: object, driver: str) -> str:
     return "psycopg/libpq server FATAL password authentication failed"
 
 
-def driver_runtime_skip_reason(driver: str) -> Optional[str]:
+def driver_shadow_failure(driver: str) -> Optional[str]:
     """Why ``driver`` cannot load on this interpreter, or None when it should load.
 
-    Only a declared ``Requires-Python`` mismatch counts. A missing or broken
-    install is not a reason here; the import fails and the test reports it.
+    The psycopg that imports is the first one on ``sys.path``. If its wheel
+    declares a ``Requires-Python`` this interpreter does not meet, the run is
+    misconfigured: either it shadows a usable copy further down the path
+    (``testing/pgtest_vendor.py`` exists to prevent that) or the runtime has
+    no usable copy at all. Either way the case fails with this text.
     """
 
     if driver != "psycopg":
         return None
     try:
-        from importlib.metadata import PackageNotFoundError, distribution
+        from importlib.metadata import distributions
     except ImportError:
         return None
-    try:
-        dist = distribution("psycopg")
-    except PackageNotFoundError:
+    found = []
+    for dist in distributions():
+        if (dist.metadata.get("Name") or "").lower() == "psycopg":
+            found.append(dist)
+    if not found:
         return None
-    requires = (dist.metadata.get("Requires-Python") or "").replace(" ", "")
-    found = re.fullmatch(r">=(\d+)\.(\d+)", requires)
-    if found is None:
+    first = found[0]
+    if _supports(first.metadata.get("Requires-Python") or ""):
         return None
-    needed = (int(found.group(1)), int(found.group(2)))
-    if sys.version_info[:2] >= needed:
-        return None
-    return "psycopg %s requires Python %s; this runtime is Python %d.%d.%d" % (
-        dist.version,
-        requires,
-        sys.version_info[0],
-        sys.version_info[1],
-        sys.version_info[2],
+    where = str(getattr(first, "_path", "") or "?")
+    usable = [dist for dist in found[1:] if _supports(dist.metadata.get("Requires-Python") or "")]
+    running = "%d.%d.%d" % tuple(sys.version_info[:3])
+    if usable:
+        return "psycopg %s at %s (Requires-Python %s) shadows the runtime's psycopg %s at %s on Python %s" % (
+            first.version,
+            where,
+            first.metadata.get("Requires-Python"),
+            usable[0].version,
+            str(getattr(usable[0], "_path", "") or "?"),
+            running,
+        )
+    return "psycopg %s at %s requires Python %s and this runtime (Python %s) has no usable psycopg" % (
+        first.version,
+        where,
+        first.metadata.get("Requires-Python"),
+        running,
     )
+
+
+def _supports(requires: str) -> bool:
+    found = re.fullmatch(r">=\s*(\d+)\.(\d+)(?:\.\d+)?", requires.replace(" ", ""))
+    if found is None:
+        return True
+    return sys.version_info[:2] >= (int(found.group(1)), int(found.group(2)))

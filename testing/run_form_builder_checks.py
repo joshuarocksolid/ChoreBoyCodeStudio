@@ -436,6 +436,7 @@ def _run_command(
     *,
     env: dict[str, str] | None = None,
     timeout: float | None = None,
+    input_text: str | None = None,
 ) -> CommandResult:
     started = time.monotonic()
     try:
@@ -443,6 +444,7 @@ def _run_command(
             list(command),
             cwd=str(REPO_ROOT),
             env=env,
+            input=input_text,
             capture_output=True,
             text=True,
             errors="replace",
@@ -568,7 +570,12 @@ def _pytest_payload(
             "_vp.ensure_vendor_path_on_sys_path=_pin_vendor\n"
         )
     # Paths are rendered before ``str.format`` so a brace in a path cannot rewrite the payload.
-    extra = "".join("sys.path.insert(0, %r);" % str(path) for path in extra_paths)
+    # testing/pgtest_vendor.py decides inside the runtime whether a tree may go
+    # first or must stay behind site-packages so it cannot shadow the runtime's
+    # own driver. It also fixes PYTHONPATH for child interpreters.
+    extra = "".join(
+        "__import__('testing.pgtest_vendor').pgtest_vendor.place_vendor(%r);" % str(path) for path in extra_paths
+    )
     # FreeCAD 1.0 installs a meta-path finder without find_spec. Pytest's
     # importlib mode calls find_spec directly, so give those finders the
     # legacy find_module wrapper before collection starts.
@@ -1211,16 +1218,54 @@ def _pg93_server_facts(container: str, docker: str, env: dict[str, str]) -> tupl
     return version.stdout.strip() or "unknown", rejected
 
 
-def _redacted(result: GateResult, secret: str) -> GateResult:
-    if not secret:
-        return result
-    return GateResult(
-        result.name,
-        result.status,
-        result.seconds,
-        result.detail.replace(secret, "***"),
-        result.log.replace(secret, "***"),
+# A login with SELECT only, for the permission-denied case
+# (test_live_pg_restricted_role_permission_denied_recovers_transaction).
+_PG93_READER = "cbcs_reader"
+
+
+def _pg93_create_reader(container: str, docker: str, env: dict[str, str], password: str) -> str | None:
+    """Create the restricted login. The SQL goes over stdin, so its password is on no argv."""
+
+    result = _run_command(
+        [
+            docker,
+            "exec",
+            "-i",
+            "-e",
+            "PGPASSWORD",
+            container,
+            "psql",
+            "-w",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "cbcs",
+            "-d",
+            "cbcs",
+            "-f",
+            "-",
+        ],
+        env=env,
+        timeout=30,
+        input_text="CREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '%s';\n"
+        % (_PG93_READER, password),
     )
+    if result.code != 0:
+        said = (result.stdout + "\n" + result.stderr).replace(password, "***").strip()
+        return "could not create the restricted role: %s" % said[:200]
+    return None
+
+
+def _redacted(result: GateResult, *secrets_: str) -> GateResult:
+    detail = result.detail
+    log = result.log
+    for secret in secrets_:
+        if secret:
+            detail = detail.replace(secret, "***")
+            log = log.replace(secret, "***")
+    return GateResult(result.name, result.status, result.seconds, detail, log)
 
 
 def _published_port(container: str, docker: str) -> str | None:
@@ -1240,6 +1285,8 @@ def gate_pg93() -> GateResult:
     password made for this run, so the wrong-password cases hit a real
     server rejection. The gate checks both: a password-less login is
     refused before the tests, and the server logged rejected logins after.
+    A SELECT-only login with its own generated password backs the
+    permission-denied case, so no pg93 case skips for a missing role.
     """
 
     name = "pg93"
@@ -1251,6 +1298,7 @@ def gate_pg93() -> GateResult:
         return _fail(name, 0.0, unavailable)
     docker = _resolve_docker() or "docker"
     password = secrets.token_urlsafe(24)
+    reader_password = secrets.token_urlsafe(24)
     secret_env = _pg93_secret_env(password)
     started = time.monotonic()
     container = ""
@@ -1297,6 +1345,9 @@ def gate_pg93() -> GateResult:
         trusted = _pg93_trust_refused(container, docker)
         if trusted is not None:
             return _fail(name, time.monotonic() - started, trusted)
+        reader = _pg93_create_reader(container, docker, secret_env, reader_password)
+        if reader is not None:
+            return _fail(name, time.monotonic() - started, reader)
         port = _published_port(container, docker)
         if port is None:
             return _fail(name, time.monotonic() - started, "docker port did not publish 5432")
@@ -1307,11 +1358,15 @@ def gate_pg93() -> GateResult:
             "py311",
             "pg93",
             extra_paths=(_pgtest_vendor(),),
-            extra_env={"CBCS_PG93_DSN": dsn},
+            extra_env={
+                "CBCS_PG93_DSN": dsn,
+                "CBCS_PG_RESTRICTED_USER": _PG93_READER,
+                "CBCS_PG_RESTRICTED_PASSWORD": reader_password,
+            },
         )
         judged = _judge_pytest(name, result, require_pass=True)
         if judged.status != "pass":
-            return _redacted(judged, password)
+            return _redacted(judged, password, reader_password)
         version, rejected_after = _pg93_server_facts(container, docker, secret_env)
         rejected = rejected_after - rejected_before
         if rejected <= 0:
@@ -1321,7 +1376,7 @@ def gate_pg93() -> GateResult:
                 "%s; but the server logged no rejected login, so no auth case reached it" % judged.detail,
             )
         detail = "%s; PostgreSQL %s md5-only, %d logins rejected by the server" % (judged.detail, version, rejected)
-        return _redacted(GateResult(name, judged.status, judged.seconds, detail, judged.log), password)
+        return _redacted(GateResult(name, judged.status, judged.seconds, detail, judged.log), password, reader_password)
     finally:
         if container:
             _run_command([docker, "rm", "-fv", container], timeout=60)
