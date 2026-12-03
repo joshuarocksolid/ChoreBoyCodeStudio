@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Optional, Tuple
 
 from app.features.form_builder.engine.codegen.api import generate_form_module
@@ -112,12 +112,7 @@ def project_codegen_options(
         and not base.rc_prefix
         and not base.python_paths
     ):
-        return CodegenOptions(
-            import_style=base.import_style,
-            rc_prefix=base.rc_prefix,
-            python_paths=(scope.project_root,),
-            postfix=base.postfix,
-        )
+        return replace(base, python_paths=(scope.project_root,))
     return base
 
 
