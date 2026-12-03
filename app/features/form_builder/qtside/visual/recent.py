@@ -8,24 +8,37 @@ or unreadable block is an empty list.
 
 from __future__ import annotations
 
+import atexit
 import os
 from typing import Any, Dict, Mapping, Optional, Tuple
 
 from app.bootstrap.paths import resolve_global_state_root
 from app.persistence.settings_service import SettingsService
+from app.qt.QtCore import QCoreApplication, QTimer
 
 SETTINGS_KEY = "form_builder"
 EDITORS_KEY = "editors"
 RECENT_KEY = "recent_colours"
 RECENT_LIMIT = 12
+_FLUSH_DELAY_MS = 1000
 
 _STORES: Dict[str, "RecentColourStore"] = {}
 _ROOT_OVERRIDE: Optional[str] = None
 
 
+def flush_all() -> None:
+    """Write any pending recent-colour updates to disk immediately."""
+    for store in list(_STORES.values()):
+        store.flush()
+
+
+atexit.register(flush_all)
+
+
 def use_state_root(root: Optional[str]) -> None:
     """Pin the store the editors read. ``None`` follows the product state root."""
     global _ROOT_OVERRIDE
+    flush_all()
     _ROOT_OVERRIDE = root
 
 
@@ -88,6 +101,8 @@ class RecentColourStore:
     def __init__(self, state_root: Optional[str] = None) -> None:
         self._service = SettingsService(state_root=state_root)
         self._recent: Optional[Tuple[str, ...]] = None
+        self._dirty = False
+        self._timer: Optional[QTimer] = None
 
     def recent(self) -> Tuple[str, ...]:
         if self._recent is None:
@@ -102,12 +117,41 @@ class RecentColourStore:
         if not colour.startswith("#"):
             return
         current = self.recent()
+        if current and current[0] == colour:
+            return
         moved = (colour,) + tuple(item for item in current if item.upper() != colour)
         self._save(moved[:RECENT_LIMIT])
 
-    def _save(self, recent: Tuple[str, ...]) -> None:
-        self._recent = recent
+    def flush(self) -> None:
+        timer = self._timer
+        if timer is not None:
+            try:
+                timer.stop()
+            except RuntimeError:
+                self._timer = None
+        if not self._dirty or self._recent is None:
+            return
+        recent = self._recent
+        self._dirty = False
         try:
             self._service.update_global(lambda payload: payload_with_recent(payload, recent))
         except OSError:
             return
+
+    def _save(self, recent: Tuple[str, ...]) -> None:
+        self._recent = recent
+        self._dirty = True
+        if QCoreApplication.instance() is None:
+            self.flush()
+            return
+        timer = self._timer
+        if timer is None:
+            timer = QTimer()
+            timer.setSingleShot(True)
+            timer.timeout.connect(self.flush)
+            self._timer = timer
+        try:
+            timer.start(_FLUSH_DELAY_MS)
+        except RuntimeError:
+            self._timer = None
+            self.flush()

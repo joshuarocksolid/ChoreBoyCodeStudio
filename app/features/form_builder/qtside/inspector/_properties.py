@@ -878,6 +878,7 @@ class _Group(QWidget):
         self._rows: Dict[str, _Row] = {}
         self._spare: "OrderedDict[str, _Row]" = OrderedDict()
         self._titles: List[QLabel] = []
+        self._layout_sig: Optional[Tuple[object, ...]] = None
         self._qt_names = False
         self._show_origin = False
         self._custom: Optional[GroupBody] = None
@@ -1019,42 +1020,68 @@ class _Group(QWidget):
             custom.widget.hide()
 
     def _paint_rows(self, view: GroupView, match_color: str) -> None:
-        wanted = [row.key for block in view.blocks for row in block.rows]
-        for key in [key for key in self._rows if key not in wanted]:
-            self._park(key, self._rows.pop(key))
-        title_at = 0
+        adder = self._adder
+        has_custom = adder is not None and any(block.title == "Custom properties" for block in view.blocks)
+        sig_parts: List[object] = []
+        wanted_set = set()
         for block in view.blocks:
             if block.title:
-                header = self._title_header(title_at)
-                title_at += 1
-                header.setText(block.title)
-                header.show()
-                self._body_layout.addWidget(header)
+                sig_parts.append(("t", block.title))
             for row in block.rows:
-                widget = self._rows.get(row.key)
-                if widget is None:
-                    widget = self._spare.pop(row.key, None)
-                    if widget is None:
-                        widget = _Row(self._services, self._body)
-                        widget.set_label_width(self._page._label_width)
-                    self._rows[row.key] = widget
-                # Paint first: a hidden row builds its editor without a polish
-                # per child, and the one show below polishes the row at once.
-                widget.paint(row, match_color, self._qt_names, self._show_origin)
-                self._body_layout.addWidget(widget)
-                widget.show()
-        for extra in self._titles[title_at:]:
-            extra.hide()
-            self._body_layout.removeWidget(extra)
-        adder = self._adder
+                wanted_set.add(row.key)
+                sig_parts.append(("r", row.key))
         if adder is not None:
-            has_custom = any(block.title == "Custom properties" for block in view.blocks)
-            adder.set_owners(self._owners)  # type: ignore[attr-defined]
-            adder.set_heading(not has_custom and not self._show_origin)  # type: ignore[attr-defined]
-            adder.show()  # type: ignore[attr-defined]
-            self._body_layout.addWidget(adder)  # type: ignore[arg-type]
+            sig_parts.append(("a", has_custom, self._show_origin))
+        sig = tuple(sig_parts)
+        if sig == self._layout_sig and len(wanted_set) == len(self._rows):
+            for block in view.blocks:
+                for row in block.rows:
+                    widget = self._rows.get(row.key)
+                    if widget is not None:
+                        widget.paint(row, match_color, self._qt_names, self._show_origin)
+            if adder is not None:
+                adder.set_owners(self._owners)  # type: ignore[attr-defined]
+            return
+        self._body.setUpdatesEnabled(False)
+        try:
+            for key in [key for key in self._rows if key not in wanted_set]:
+                self._park(key, self._rows.pop(key))
+            title_at = 0
+            for block in view.blocks:
+                if block.title:
+                    header = self._title_header(title_at)
+                    title_at += 1
+                    if header.text() != block.title:
+                        header.setText(block.title)
+                    header.show()
+                    self._body_layout.addWidget(header)
+                for row in block.rows:
+                    widget = self._rows.get(row.key)
+                    if widget is None:
+                        widget = self._spare.pop(row.key, None)
+                        if widget is None:
+                            widget = _Row(self._services, self._body)
+                            widget.set_label_width(self._page._label_width)
+                        self._rows[row.key] = widget
+                    # Paint first: a hidden row builds its editor without a polish
+                    # per child, and the one show below polishes the row at once.
+                    widget.paint(row, match_color, self._qt_names, self._show_origin)
+                    self._body_layout.addWidget(widget)
+                    widget.show()
+            for extra in self._titles[title_at:]:
+                extra.hide()
+                self._body_layout.removeWidget(extra)
+            if adder is not None:
+                adder.set_owners(self._owners)  # type: ignore[attr-defined]
+                adder.set_heading(not has_custom and not self._show_origin)  # type: ignore[attr-defined]
+                adder.show()  # type: ignore[attr-defined]
+                self._body_layout.addWidget(adder)  # type: ignore[arg-type]
+            self._layout_sig = sig
+        finally:
+            self._body.setUpdatesEnabled(True)
 
     def _drop_rows(self) -> None:
+        self._layout_sig = None
         for key in list(self._rows):
             self._park(key, self._rows.pop(key))
         for title in self._titles:
@@ -1087,6 +1114,34 @@ _ROW_GAP = S2
 
 _RESIZE = getattr(getattr(QEvent, "Type", QEvent), "Resize")
 _SHOW = getattr(getattr(QEvent, "Type", QEvent), "Show")
+
+_ALWAYS_PAINT_EDITORS = frozenset({"pixmap", "iconset", "items", "keysequence", "shortcut", "buddy", "palette"})
+
+
+def _row_visually_equal(previous: Row, view: Row) -> bool:
+    if type(previous) is not type(view):
+        return False
+    if isinstance(view, LockedRow) and isinstance(previous, LockedRow):
+        return previous == view
+    if isinstance(view, OpenRow) and isinstance(previous, OpenRow):
+        if view.editor in _ALWAYS_PAINT_EDITORS:
+            return False
+        return (
+            previous.key == view.key
+            and previous.label == view.label
+            and previous.qt_name == view.qt_name
+            and previous.help == view.help
+            and previous.value == view.value
+            and previous.spec == view.spec
+            and previous.editor == view.editor
+            and previous.origin == view.origin
+            and previous.dynamic == view.dynamic
+            and previous.note == view.note
+            and previous.match == view.match
+            and getattr(previous.write, "kind", "") == getattr(view.write, "kind", "")
+        )
+    return False
+
 
 class _Row(QWidget):
 
@@ -1298,9 +1353,32 @@ class _Row(QWidget):
         self._reset_clicked()
 
     def paint(self, view: Row, match_color: str, qt_names: bool = False, show_origin: bool = False) -> None:
-        self.setObjectName("formBuilder.row.%s" % view.key)
-        self._session_key = view.key
         previous = self._view
+        if (
+            previous is not None
+            and self._qt_names == qt_names
+            and self._show_origin == show_origin
+            and self._match_color == match_color
+            and not self._invalid
+            and _row_visually_equal(previous, view)
+            and (isinstance(view, LockedRow) or (self._editor is not None and not self.is_dirty()))
+        ):
+            self._view = view
+            if isinstance(view, OpenRow):
+                refused = any(self._services.refused(owner, view.qt_name) for owner in self.owner_ids())
+                had_refusal = self._caption is not None and self._caption.text() == CANVAS_REFUSED_TEXT
+                if refused == had_refusal:
+                    if view.changed or view.dynamic:
+                        self._sync_reset()
+                    return
+                self._show_canvas_refusal(view)
+                if view.changed or view.dynamic:
+                    self._sync_reset()
+                return
+            return
+        if self._session_key != view.key:
+            self.setObjectName("formBuilder.row.%s" % view.key)
+            self._session_key = view.key
         self._view = view
         self._qt_names = qt_names
         self._show_origin = show_origin

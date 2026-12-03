@@ -106,9 +106,26 @@ _SPACER = LiveClass(
 )
 
 _CACHE: Dict[str, LiveClass] = {}
+# Class name -> {property name: QMetaObject property index}.
+_PROP_INDICES: Dict[str, Dict[str, int]] = {}
 # Class name -> the CANVAS_OVERRIDES values of an unmodified instance.
 _PRISTINE: Dict[str, Dict[str, Optional[Value]]] = {}
 _FLAG_DEFAULTS: Dict[str, Dict[str, Optional[Value]]] = {}
+
+
+def _meta_indices(meta: QMetaObject, key: str) -> Dict[str, int]:
+    cached = _PROP_INDICES.get(key) if key else None
+    if cached is not None:
+        return cached
+    indices: Dict[str, int] = {}
+    for index in range(meta.propertyCount()):
+        name = _text(meta.property(index).name())
+        if name:
+            indices[name] = index
+    if key:
+        _PROP_INDICES[key] = indices
+    return indices
+
 
 def live_classes(
     realizer: Realizer,
@@ -137,7 +154,7 @@ def live_classes(
             cached = parse_meta_object(meta)
             if key:
                 _CACHE[key] = cached
-        found[node_id] = _stamp_values(obj, cached) if with_values else cached
+        found[node_id] = _stamp_values(obj, cached, meta, key) if with_values else cached
     return found
 
 def parse_meta_object(meta: QMetaObject) -> LiveClass:
@@ -232,24 +249,45 @@ def _methods(meta: QMetaObject) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
         current = current.superClass()
     return tuple(signals), tuple(slots)
 
-def _stamp_values(obj: object, shape: LiveClass) -> LiveClass:
-    pristine = _pristine_values(obj, shape)
-    defaults = _flag_defaults(obj, shape)
+def _stamp_values(
+    obj: object,
+    shape: LiveClass,
+    meta: Optional[QMetaObject] = None,
+    key: str = "",
+) -> LiveClass:
+    if meta is None:
+        meta_fn = getattr(obj, "metaObject", None)
+        meta = meta_fn() if callable(meta_fn) else None
+    if not key and meta is not None:
+        key = _text(meta.className())
+    pristine = _pristine_values(obj, shape, key)
+    defaults = _flag_defaults(obj, shape, key)
+    indices = _meta_indices(meta, key) if meta is not None else None
     stamped = []
     for prop in shape.properties:
         if prop.name in pristine:
             value = pristine[prop.name]
         else:
-            value = _read_value(obj, prop)
-        stamped.append(dataclasses.replace(prop, value=value, default=defaults.get(prop.name)))
+            value = _read_value(obj, prop, meta, indices)
+        stamped.append(
+            LiveProperty(
+                prop.name,
+                prop.declared_by,
+                prop.element,
+                prop.enum,
+                value,
+                defaults.get(prop.name),
+            )
+        )
     return LiveClass(shape.chain, tuple(stamped), shape.signals, shape.slots)
 
 
-def _pristine_values(obj: object, shape: LiveClass) -> Dict[str, Optional[Value]]:
+def _pristine_values(obj: object, shape: LiveClass, key: str = "") -> Dict[str, Optional[Value]]:
     """The canvas-overridden properties, read once per class from a fresh widget."""
     if not isinstance(obj, QWidget):
         return {}
-    key = _text(obj.metaObject().className())
+    if not key:
+        key = _text(obj.metaObject().className())
     cached = _PRISTINE.get(key)
     if cached is not None:
         return cached
@@ -260,8 +298,10 @@ def _pristine_values(obj: object, shape: LiveClass) -> Dict[str, Optional[Value]
             fresh = type(obj)()
         except (TypeError, RuntimeError):
             fresh = None
+        fresh_meta = fresh.metaObject() if fresh is not None else None
+        fresh_indices = _meta_indices(fresh_meta, key) if fresh_meta is not None else None
         for prop in overridden:
-            found[prop.name] = None if fresh is None else _read_value(fresh, prop)
+            found[prop.name] = None if fresh is None else _read_value(fresh, prop, fresh_meta, fresh_indices)
         if fresh is not None:
             delete_now(fresh)
     if key:
@@ -269,13 +309,14 @@ def _pristine_values(obj: object, shape: LiveClass) -> Dict[str, Optional[Value]
     return found
 
 
-def _flag_defaults(obj: object, shape: LiveClass) -> Dict[str, Optional[Value]]:
+def _flag_defaults(obj: object, shape: LiveClass, key: str = "") -> Dict[str, Optional[Value]]:
     """Flags properties on a fresh widget, once per class. The committed class
     table may not carry them, and a flag-bit row needs the class default to
     show an unwritten bit truthfully and to reset one bit."""
     if not isinstance(obj, QWidget):
         return {}
-    key = _text(obj.metaObject().className())
+    if not key:
+        key = _text(obj.metaObject().className())
     cached = _FLAG_DEFAULTS.get(key)
     if cached is not None:
         return cached
@@ -287,8 +328,10 @@ def _flag_defaults(obj: object, shape: LiveClass) -> Dict[str, Optional[Value]]:
         except (TypeError, RuntimeError):
             fresh = None
         if fresh is not None:
+            fresh_meta = fresh.metaObject()
+            fresh_indices = _meta_indices(fresh_meta, key)
             for prop in flags:
-                found[prop.name] = _scoped(_read_value(fresh, prop), prop)
+                found[prop.name] = _scoped(_read_value(fresh, prop, fresh_meta, fresh_indices), prop)
             delete_now(fresh)
     if key:
         _FLAG_DEFAULTS[key] = found
@@ -303,12 +346,23 @@ def _scoped(value: Optional[Value], prop: LiveProperty) -> Optional[Value]:
     return SetValue("|".join(name if "::" in name else "%s::%s" % (prop.enum.scope, name) for name in names))
 
 
-def _read_value(obj: object, prop: LiveProperty) -> Optional[Value]:
-    meta = getattr(obj, "metaObject", None)
-    if not callable(meta):
+def _read_value(
+    obj: object,
+    prop: LiveProperty,
+    meta_object: Optional[QMetaObject] = None,
+    indices: Optional[Mapping[str, int]] = None,
+) -> Optional[Value]:
+    if meta_object is None:
+        meta = getattr(obj, "metaObject", None)
+        if not callable(meta):
+            return None
+        meta_object = meta()
+    if meta_object is None:
         return None
-    meta_object = meta()
-    index = meta_object.indexOfProperty(prop.name)
+    if indices is not None:
+        index = indices.get(prop.name, -1)
+    else:
+        index = meta_object.indexOfProperty(prop.name)
     if index < 0:
         return None
     qt_prop = meta_object.property(index)

@@ -614,6 +614,9 @@ class FormSurface(QWidget):
         return flat_tool_button_qss(tokens, list(selectors))
 
     def apply_theme(self, tokens: ShellThemeTokens) -> None:
+        if getattr(self, "_applied_theme_tokens", None) == tokens:
+            return
+        self._applied_theme_tokens = tokens
         self._tokens = tokens
         page = getattr(self, "_behavior_text_page", None)
         theme = getattr(page, "apply_theme", None)
@@ -1250,8 +1253,8 @@ class FormSurface(QWidget):
     def _on_log(self, change_set: object) -> None:
         self._sync_toast(change_set)
         hover_before = self._hover_sentence
-        self._rewrite_hover()
         if self._source.mode != "visual":
+            self._rewrite_hover()
             self._refresh_undo_buttons()
             # The shell's content-source listener already pushed this commit.
             if self._hover_sentence != hover_before:

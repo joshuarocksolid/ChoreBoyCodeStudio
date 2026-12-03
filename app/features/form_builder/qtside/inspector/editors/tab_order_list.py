@@ -84,6 +84,7 @@ class TabOrderBody:
         column.addWidget(self.list)
         column.addWidget(self.reset, 0, Qt.AlignmentFlag.AlignLeft)
         self._names: Tuple[str, ...] = ()
+        self._row_sigs: Tuple[Tuple[str, str], ...] = ()
         self._painting = False
         self._applied_chrome: Optional[FormChrome] = None
 
@@ -96,22 +97,41 @@ class TabOrderBody:
         document = self._host.document
         stops = q.stops(document)
         names = tuple(stop.name for stop in stops)
+        sigs = tuple((stop.name, stop.qt_class) for stop in stops)
         custom = document.tabstops() is not None
-        self._caption.setVisible(custom)
-        self._caption.setText(CUSTOM if custom else "")
-        self._empty.setVisible(bool(EMPTY) and not stops)
-        self.list.setVisible(bool(stops))
-        self.reset.setVisible(custom)
+        if self._caption.isHidden() == custom:
+            self._caption.setVisible(custom)
+        want_caption = CUSTOM if custom else ""
+        if self._caption.text() != want_caption:
+            self._caption.setText(want_caption)
+        want_empty = bool(EMPTY) and not stops
+        if self._empty.isHidden() == want_empty:
+            self._empty.setVisible(want_empty)
+        want_list = bool(stops)
+        if self.list.isHidden() == want_list:
+            self.list.setVisible(want_list)
+        if self.reset.isHidden() == custom:
+            self.reset.setVisible(custom)
         self.apply_chrome(self._chrome())
-        if names == self._names and self.list.count() == len(names):
+        if sigs == self._row_sigs and self.list.count() == len(sigs):
             return
         current = self.list.currentRow()
         self._painting = True
+        old_sigs = self._row_sigs
         self._names = names
+        self._row_sigs = sigs
         if self.list.count() == len(stops) and stops:
-            self.list.setUpdatesEnabled(False)
+            old_len = len(old_sigs)
+            changed_rows = [
+                (row_index, stop)
+                for row_index, stop in enumerate(stops)
+                if row_index >= old_len or old_sigs[row_index] != sigs[row_index]
+            ]
+            batch = len(changed_rows) > 8
+            if batch:
+                self.list.setUpdatesEnabled(False)
             try:
-                for row_index, stop in enumerate(stops):
+                for row_index, stop in changed_rows:
                     item = self.list.item(row_index)
                     label = row_text(row_index + 1, stop.name, stop.qt_class)
                     if item.text() != label:
@@ -119,7 +139,8 @@ class TabOrderBody:
                     if item.data(Qt.ItemDataRole.UserRole) != stop.name:
                         item.setData(Qt.ItemDataRole.UserRole, stop.name)
             finally:
-                self.list.setUpdatesEnabled(True)
+                if batch:
+                    self.list.setUpdatesEnabled(True)
             self._painting = False
             if current < 0 or current >= self.list.count():
                 self.list.setCurrentRow(max(0, min(current, self.list.count() - 1)))

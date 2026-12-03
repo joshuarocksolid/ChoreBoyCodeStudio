@@ -121,6 +121,7 @@ from app.features.form_builder.qtside.canvas.core.overlay import (
     SPLICE_LAYERS,
     ActiveLayer,
     FrameInputs,
+    LayerItem,
     StaticLayer,
     build_frame,
     build_static,
@@ -1230,6 +1231,14 @@ class CanvasController:
         if bounds.width() > 0 and area > bounds.width() * bounds.height() * 0.6:
             viewport.update()
             return
+        if len(ports) > 4:
+            from app.qt.QtGui import QRegion
+
+            region = QRegion()
+            for port in ports:
+                region = region.united(port)
+            viewport.update(region)
+            return
         for port in ports:
             viewport.update(port)
 
@@ -1472,8 +1481,9 @@ class CanvasController:
         self._gesture = Idle()
 
     def _after_realize(self, changeset: ChangeSet) -> None:
-        self._place_and_report()
-        self._reapply_pages(changeset)
+        if not _geometry_quiet(changeset):
+            self._place_and_report()
+            self._reapply_pages(changeset)
         self._feed(DocumentChanged(changeset.removed, changeset.replaced))
         self._open_inserted_page(changeset)
 
@@ -1687,22 +1697,55 @@ def _overlay_stamp(name: str, document: object) -> int:
     return 0
 
 
+def _is_tab_flow(item: object) -> bool:
+    if not isinstance(item, LayerItem) or item.layer != "tab_order":
+        return False
+    data = item.data
+    return isinstance(data, tuple) and len(data) == 2 and data[0] == "flow"
+
+
+def _flow_segment_rects(before_item: LayerItem, after_item: LayerItem) -> List[CanvasRect]:
+    before_segs = set(before_item.data[1])  # type: ignore[index]
+    after_segs = set(after_item.data[1])  # type: ignore[index]
+    diff = before_segs ^ after_segs
+    rects: List[CanvasRect] = []
+    for x1, y1, cx, cy, x2, y2 in diff:
+        left = int(min(x1, cx, x2)) - 4
+        top = int(min(y1, cy, y2)) - 4
+        right = int(max(x1, cx, x2)) + 5
+        bottom = int(max(y1, cy, y2)) + 5
+        rects.append(CanvasRect(left, top, max(1, right - left), max(1, bottom - top)))
+    return rects
+
+
 def _changed_bounds(previous: OverlayFrame, current: OverlayFrame) -> List[CanvasRect]:
     """Rects whose painted item changed. The key is the item, so a style change at the same rect repaints."""
-    before = _item_counts(previous)
-    after = _item_counts(current)
+    before_flow: Optional[LayerItem] = None
+    after_flow: Optional[LayerItem] = None
+    before: Dict[object, int] = {}
+    for item in previous.items:
+        if before_flow is None and _is_tab_flow(item):
+            before_flow = item  # type: ignore[assignment]
+            continue
+        before[item] = before.get(item, 0) + 1
+    after: Dict[object, int] = {}
+    for item in current.items:
+        if after_flow is None and _is_tab_flow(item):
+            after_flow = item  # type: ignore[assignment]
+            continue
+        after[item] = after.get(item, 0) + 1
     changed: List[CanvasRect] = []
-    for item in set(before) | set(after):
+    if before_flow is not None and after_flow is not None:
+        if before_flow.data != after_flow.data:
+            changed.extend(_flow_segment_rects(before_flow, after_flow))
+    elif before_flow is not None:
+        changed.extend(_damage_rects(before_flow))
+    elif after_flow is not None:
+        changed.extend(_damage_rects(after_flow))
+    for item in before.keys() | after.keys():
         if before.get(item, 0) != after.get(item, 0):
             changed.extend(_damage_rects(item))
     return changed
-
-
-def _item_counts(frame: OverlayFrame) -> Dict[object, int]:
-    counts: Dict[object, int] = {}
-    for item in frame.items:
-        counts[item] = counts.get(item, 0) + 1
-    return counts
 
 
 def _damage_rects(item: object) -> List[CanvasRect]:
@@ -1881,3 +1924,19 @@ def _stored_size(node: object, name: str) -> Optional[SizeValue]:
     if entry is None or not isinstance(entry.value, SizeValue):
         return None
     return entry.value
+
+
+def _geometry_quiet(changeset: ChangeSet) -> bool:
+    """True when ``changeset`` cannot move, resize, or add/remove realized widgets."""
+    if changeset.replaced or changeset.renamed:
+        return False
+    changes = changeset.changes
+    if changes and all(change.category in ("connection", "logic", "tabstops") for change in changes):
+        return True
+    if changeset.added or changeset.removed or changeset.structure_dirty:
+        return False
+    if not changeset.property_dirty:
+        return False
+    from app.features.form_builder.engine.logic.storage import is_logic_key
+
+    return all(is_logic_key(name) for _owner, _kind, name in changeset.property_dirty)

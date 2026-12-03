@@ -56,7 +56,7 @@ class TreeBody(QWidget):
         self._editor = editor
         self._tabs = QTabWidget(self)
         self._items = _Items(editor, self)
-        self._columns = _Columns(editor, self)
+        self._columns = _Columns(editor, self, lazy=True)
         self._tabs.addTab(self._items, "Items")
         self._tabs.addTab(self._columns, "Columns")
         layout = QVBoxLayout(self)
@@ -71,9 +71,11 @@ class TreeBody(QWidget):
         # A column added or moved in Columns shows in Items at once.
         self._tabs.currentChanged.connect(self._refresh)
 
-    def _refresh(self, _index: int) -> None:
-        self._items.rebuild()
-        self._columns.refresh()
+    def _refresh(self, index: int) -> None:
+        if index == 0:
+            self._items.rebuild()
+        elif index == 1:
+            self._columns.refresh()
 
     def focus_first(self) -> None:
         self._items.focus_first()
@@ -341,24 +343,39 @@ class _Keys(QObject):
 
 
 class _Columns(QWidget):
-    def __init__(self, editor: "ItemEditor", parent: QWidget) -> None:
+    def __init__(self, editor: "ItemEditor", parent: QWidget, *, lazy: bool = False) -> None:
         super().__init__(parent)
         self._editor = editor
+        self._filled = False
         self._note: Optional[QLabel] = None
-        self._list = ListEditor(name="Columns", parent=self)
-        self._list.set_on_rows(self._rows)
-        self._list.set_on_delete(self._delete)
-        self._list.set_details(self._details)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._list)
-        self._fill()
+        self._list: Optional[ListEditor] = None
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        if not lazy:
+            self._fill()
+
+    def _ensure_list(self) -> ListEditor:
+        widget = self._list
+        if widget is None:
+            widget = ListEditor(name="Columns", parent=self)
+            widget.set_on_rows(self._rows)
+            widget.set_on_delete(self._delete)
+            widget.set_details(self._details)
+            self._layout.addWidget(widget)
+            self._list = widget
+        return widget
 
     def set_note(self, note: QLabel) -> None:
         self._note = note
 
     def _fill(self) -> None:
-        self._list.set_texts(tuple(item.text_at(0) for item in self._editor.draft.columns) or ("Name",))
+        self._filled = True
+        self._ensure_list().set_texts(tuple(item.text_at(0) for item in self._editor.draft.columns) or ("Name",))
+
+    def showEvent(self, event: object) -> None:  # noqa: N802
+        super().showEvent(event)  # type: ignore[arg-type]
+        if not self._filled:
+            self._fill()
 
     def refresh(self) -> None:
         self._fill()
@@ -379,7 +396,8 @@ class _Columns(QWidget):
             self._editor.replace(set_header_value(self._editor.draft, "column", index, name, value))
             if name == "text":
                 text = value.text if isinstance(value, StringValue) else ""
-                self._list.note_external_text(index, text)
+                if self._list is not None:
+                    self._list.note_external_text(index, text)
 
         return item_details(self._editor, "header", current, on_value, self)
 

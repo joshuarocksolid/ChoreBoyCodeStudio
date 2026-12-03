@@ -137,7 +137,12 @@ class DataPanel(QWidget):
             return
         self._sub = subscribe(self._on_log, priority=PRIORITY_VIEWS)
 
-    def _on_log(self, _changeset: object) -> None:
+    def _on_log(self, changeset: object) -> None:
+        if not self.isVisible():
+            return
+        changes = getattr(changeset, "changes", ())
+        if changes and all(getattr(change, "category", "") == "tabstops" for change in changes):
+            return
         if self._queued:
             return
         self._queued = True
@@ -146,7 +151,7 @@ class DataPanel(QWidget):
     def _flush(self) -> None:
         self._queued = False
         try:
-            if not wrapper_is_valid(self):
+            if not wrapper_is_valid(self) or not self.isVisible():
                 return
             self.reload()
         except RuntimeError:

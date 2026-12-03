@@ -117,6 +117,7 @@ class InspectorPane(QWidget):
         self._pending = False
         self._stale = False
         self._properties_held = False
+        self._applied_chrome: Optional[FormChrome] = None
         self._dispatched: Optional[Tuple[int, int]] = None
         self._memo = _TabOrderMemo(session)
         self._log_sub: object = None
@@ -158,6 +159,7 @@ class InspectorPane(QWidget):
                 page = self.data
             self.tabs.addTab(page, tab.value.capitalize())
             self._tab_index[tab] = self.tabs.count() - 1
+        self.tabs.currentChanged.connect(self._on_tab_changed)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -204,6 +206,9 @@ class InspectorPane(QWidget):
         self.properties.set_group_expanded(group, expanded)
 
     def apply_chrome(self, chrome: FormChrome) -> None:
+        if chrome == self._applied_chrome:
+            return
+        self._applied_chrome = chrome
         self._services.set_chrome(chrome)
         self.setStyleSheet(_stylesheet(chrome))
         header_fill = QColor(chrome.panel)
@@ -357,12 +362,17 @@ class InspectorPane(QWidget):
             self._properties_held = False
             with self._services.painting():
                 self.properties.paint(pages.body)
-                self.behavior.paint(behavior)
+                self.behavior.defer(behavior)
         if reset_scroll:
             self.properties.reveal_after_selection()
         title = "Behavior"
-        events = self.behavior.section_widget("events")
-        extra = int(getattr(events, "by_name_count", 0) or 0)
+        if on_behavior:
+            events = self.behavior.section_widget("events")
+            extra = int(getattr(events, "by_name_count", 0) or 0)
+        else:
+            from app.features.form_builder.qtside.inspector.behavior_ext.events import by_name_event_count
+
+            extra = by_name_event_count(self.behavior, document, behavior)
         counted = (behavior.event_count if isinstance(behavior, OneBehavior) else 0) + extra
         if counted:
             title = "Behavior (%d)" % counted
@@ -374,7 +384,19 @@ class InspectorPane(QWidget):
         if data is not None and hasattr(data, "paint"):
             from app.features.form_builder.qtside.inspector.data_page import selected_class
 
-            data.paint(selected_class(document, ids))
+            cls_name = selected_class(document, ids)
+            data_tab = self._tab_index.get(TabId.DATA)
+            on_data = data_tab is not None and self.tabs.currentIndex() == data_tab
+            if on_data:
+                data.paint(cls_name)
+            else:
+                setattr(data, "_class_name", cls_name)
+
+    def _on_tab_changed(self, index: int) -> None:
+        if index == self._tab_index.get(TabId.PROPERTIES) and self._properties_held:
+            self._refresh_now()
+        elif index == self._tab_index.get(TabId.BEHAVIOR) and self.behavior.has_deferred():
+            self._refresh_now()
 
     def dispose(self) -> None:
         self._timer.stop()

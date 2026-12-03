@@ -81,9 +81,14 @@ class PictureIndex:
     by_path: Dict[str, QrcPicture]
 
 
+_EMPTY_PICTURE_INDEX = PictureIndex((), (), {})
+_INDEX_CACHE: Dict[Tuple[Tuple[str, ...], str, str, Tuple[Tuple[str, int], ...]], PictureIndex] = {}
+
+
 def clear_picture_cache() -> None:
     _CACHE.clear()
     _INSIDE.clear()
+    _INDEX_CACHE.clear()
 
 
 def resource_locations(document: object) -> Tuple[str, ...]:
@@ -100,7 +105,10 @@ def resource_locations(document: object) -> Tuple[str, ...]:
 
 
 def index_for_document(document: object, base_dir: str) -> PictureIndex:
-    return load_pictures(resource_locations(document), base_dir)
+    locations = resource_locations(document)
+    if not locations:
+        return _EMPTY_PICTURE_INDEX
+    return load_pictures(locations, base_dir)
 
 
 def load_pictures(locations: Sequence[str], base_dir: str, project_root: str = "") -> PictureIndex:
@@ -111,10 +119,27 @@ def load_pictures(locations: Sequence[str], base_dir: str, project_root: str = "
     project (``../../home/x.png``, or a symlink that leaves it) is not listed,
     so nothing outside the project is read for a thumbnail.
     """
+    if not locations:
+        return _EMPTY_PICTURE_INDEX
+    loc_tuple = tuple(locations)
+    stamps: List[Tuple[str, int]] = []
+    for location in loc_tuple:
+        if not os.path.isabs(location) and not base_dir:
+            stamps.append((location, -1))
+            continue
+        qrc_path = location if os.path.isabs(location) else os.path.normpath(os.path.join(base_dir, location))
+        try:
+            stamps.append((qrc_path, os.stat(qrc_path).st_mtime_ns))
+        except OSError:
+            stamps.append((qrc_path, -1))
+    cache_key = (loc_tuple, base_dir, project_root, tuple(stamps))
+    cached = _INDEX_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
     pictures: List[QrcPicture] = []
     issues: List[QrcIssue] = []
     by_path: Dict[str, QrcPicture] = {}
-    for location in locations:
+    for location in loc_tuple:
         if not os.path.isabs(location) and not base_dir:
             issues.append(QrcIssue(location, "Code Studio can't find %s." % os.path.basename(location)))
             continue
@@ -147,7 +172,11 @@ def load_pictures(locations: Sequence[str], base_dir: str, project_root: str = "
             pictures.append(picture)
             by_path.setdefault(resource, picture)
     pictures.sort(key=lambda item: (item.qrc_name.lower(), item.prefix.lower(), item.file_name.lower(), item.resource_path))
-    return PictureIndex(tuple(pictures), tuple(issues), by_path)
+    built = PictureIndex(tuple(pictures), tuple(issues), by_path)
+    if len(_INDEX_CACHE) >= 32:
+        _INDEX_CACHE.clear()
+    _INDEX_CACHE[cache_key] = built
+    return built
 
 
 def resource_path(prefix: str, alias: str, relative: str) -> str:

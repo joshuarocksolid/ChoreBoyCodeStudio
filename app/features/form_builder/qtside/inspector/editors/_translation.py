@@ -7,7 +7,7 @@ The panel under the row keeps the translator fields.
 
 from __future__ import annotations
 
-from typing import Callable, Optional, Tuple
+from typing import Callable, Dict, Optional, Tuple
 
 from app.features.form_builder.qtside.theme.metrics import ICON, S2
 from app.qt.qt_compat import wrapper_is_valid
@@ -28,6 +28,8 @@ _MEANING_HELP = (
     "Tells translators which meaning is meant when the same words mean "
     "different things, like \u201cOpen\u201d a file or \u201cOpen\u201d the shop."
 )
+_BALLOON_ICON_CACHE: Dict[Tuple[str, float], QIcon] = {}
+_EMPTY_ICON: Optional[QIcon] = None
 
 
 class TranslationDisclosure(QWidget):
@@ -46,6 +48,7 @@ class TranslationDisclosure(QWidget):
         self._host: Optional[QWidget] = None
         self._inset = -1
         self._notr = False
+        self._icon_key: Optional[Tuple[str, float]] = None
         self._toggle = QToolButton(self)
         self._toggle.setObjectName("formBuilder.translationToggle")
         self._toggle.setToolTip("Translation")
@@ -136,11 +139,21 @@ class TranslationDisclosure(QWidget):
         self._show_id = show_id or ident is not None
         self._notr = notr is True
         self._pinned = bool(notr is True or comment or extracomment or ident)
-        self._translate.setChecked(notr is not True)
-        self._meaning[1].setText(comment or "")
-        self._note[1].setText(extracomment or "")
-        self._ident[1].setText(ident or "")
-        self._tag.setVisible(notr is True)
+        want_translate = notr is not True
+        if self._translate.isChecked() != want_translate:
+            self._translate.setChecked(want_translate)
+        want_meaning = comment or ""
+        if self._meaning[1].text() != want_meaning:
+            self._meaning[1].setText(want_meaning)
+        want_note = extracomment or ""
+        if self._note[1].text() != want_note:
+            self._note[1].setText(want_note)
+        want_ident = ident or ""
+        if self._ident[1].text() != want_ident:
+            self._ident[1].setText(want_ident)
+        want_tag = notr is True
+        if self._tag.isHidden() == want_tag:
+            self._tag.setVisible(want_tag)
         self._apply_id()
         self._painting = False
         self._sync_button()
@@ -187,8 +200,10 @@ class TranslationDisclosure(QWidget):
 
     def _apply_id(self) -> None:
         shown = self._show_id or bool(self._ident[1].text())
-        self._ident[0].setVisible(shown)
-        self._ident[1].setVisible(shown)
+        if self._ident[0].isHidden() == shown:
+            self._ident[0].setVisible(shown)
+        if self._ident[1].isHidden() == shown:
+            self._ident[1].setVisible(shown)
 
     def _toggle_body(self) -> None:
         self.set_expanded(self._toggle.isChecked())
@@ -258,12 +273,29 @@ class TranslationDisclosure(QWidget):
         self._toggle.setVisible(True)
 
     def _paint_icon(self, color: str = "") -> None:
+        global _EMPTY_ICON
         ink = color or _ink(self._toggle)
         if not ink:
-            self._toggle.setIcon(QIcon())
+            if self._icon_key == ("", 0.0):
+                return
+            self._icon_key = ("", 0.0)
+            if _EMPTY_ICON is None:
+                _EMPTY_ICON = QIcon()
+            self._toggle.setIcon(_EMPTY_ICON)
             return
         dpr = float(self._toggle.devicePixelRatioF()) if hasattr(self._toggle, "devicePixelRatioF") else 1.0
-        self._toggle.setIcon(QIcon(_balloon(ink, dpr)))
+        ratio = round(dpr, 2) or 1.0
+        key = (ink, ratio)
+        if self._icon_key == key:
+            return
+        self._icon_key = key
+        icon = _BALLOON_ICON_CACHE.get(key)
+        if icon is None:
+            icon = QIcon(_balloon(ink, ratio))
+            if len(_BALLOON_ICON_CACHE) >= 32:
+                _BALLOON_ICON_CACHE.clear()
+            _BALLOON_ICON_CACHE[key] = icon
+        self._toggle.setIcon(icon)
         self._toggle.setIconSize(self._toggle.size())
 
 

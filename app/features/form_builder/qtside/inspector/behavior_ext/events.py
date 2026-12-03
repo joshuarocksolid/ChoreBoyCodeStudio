@@ -1119,6 +1119,57 @@ def _apply_listed_fix(body: "EventsBody", row: "_Row") -> bool:
     return False
 
 
+def by_name_event_count(page: QWidget, document: object, behavior: object) -> int:
+    """Count ``on_<sender>_<signal>`` window methods without painting the Behavior tab."""
+    if getattr(behavior, "kind", "") != "one":
+        return 0
+    sender = getattr(behavior, "object_name", "") or ""
+    if not sender:
+        return 0
+    ui = getattr(document, "ui", None)
+    if ui is not None and str(ui.field("connectslotsbyname") or "") == "false":
+        return 0
+    surface = _surface(page)
+    read = _window_read(surface)
+    if read is None or getattr(read, "status", "") != "ok":
+        return 0
+    prefix = "on_%s_" % sender
+    methods = getattr(getattr(read, "facts", None), "methods", ())
+    candidates = [item for item in methods if item.name.startswith(prefix)]
+    if not candidates:
+        return 0
+    have = {event.signal for event in getattr(behavior, "events", ())}
+    services = getattr(page, "_services", None)
+    realizer = getattr(page, "_realizer", None)
+    node_id = getattr(behavior, "node_id", None)
+    signatures: Tuple[str, ...] = ()
+    if services is not None and node_id is not None and hasattr(document, "get"):
+        node = document.get(node_id)
+        if node is not None:
+            from app.features.form_builder.engine.logic.compat import node_class, signals_of
+
+            classes = services.session.classes
+            table_cls, declared = node_class(document, classes, node)
+            sigs = list(signals_of(classes, table_cls, declared))
+            if realizer is not None:
+                from app.features.form_builder.qtside.inspector._live import live_classes
+
+                live = live_classes(realizer, document, (node_id,), with_values=False).get(node_id)
+                if live is not None:
+                    sigs.extend(live.signals)
+            signatures = tuple(sigs)
+    count = 0
+    for item in candidates:
+        signal = item.name[len(prefix):]
+        if not signal or signal in have:
+            continue
+        if not slot_types_match(item.slot_types, signal, signatures):
+            continue
+        have.add(signal)
+        count += 1
+    return count
+
+
 def _with_by_name(body: "EventsBody", shown: SenderView) -> SenderView:
     """A by-name method is its own event group when that event has no steps."""
     body.by_name_count = 0

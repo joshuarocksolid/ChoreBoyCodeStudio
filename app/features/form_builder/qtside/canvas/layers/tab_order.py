@@ -204,12 +204,45 @@ def _text_right(
     return target.x + lead + int(measure(text)) + 8
 
 
+_COLOR_CACHE: Dict[Tuple[str, float], QColor] = {}
+_FONT_NORMAL: Optional[QFont] = None
+_FONT_SMALL: Optional[QFont] = None
+_NO_PEN = getattr(getattr(Qt, "PenStyle", Qt), "NoPen")
+_DASH_LINE = getattr(getattr(Qt, "PenStyle", Qt), "DashLine")
+_NO_BRUSH = getattr(getattr(Qt, "BrushStyle", Qt), "NoBrush")
+_ALIGN_CENTER = int(getattr(getattr(Qt, "AlignmentFlag", Qt), "AlignCenter"))
+
+
 def _color(raw: str, alpha: float = 1.0) -> QColor:
+    key = (raw, alpha)
+    cached = _COLOR_CACHE.get(key)
+    if cached is not None:
+        return cached
     text = raw.lstrip("#")
     color = QColor(int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16))
     stored = int(text[6:8], 16) if len(text) >= 8 else 255
     color.setAlpha(max(0, min(255, int(round(stored * alpha)))))
+    if len(_COLOR_CACHE) >= 64:
+        _COLOR_CACHE.clear()
+    _COLOR_CACHE[key] = color
     return color
+
+
+def _badge_font(number: int) -> QFont:
+    global _FONT_NORMAL, _FONT_SMALL
+    if number < 100:
+        if _FONT_NORMAL is None:
+            font = QFont()
+            font.setPixelSize(10)
+            font.setBold(True)
+            _FONT_NORMAL = font
+        return _FONT_NORMAL
+    if _FONT_SMALL is None:
+        font = QFont()
+        font.setPixelSize(8)
+        font.setBold(True)
+        _FONT_SMALL = font
+    return _FONT_SMALL
 
 
 def paint(painter: QPainter, item: LayerItem, palette: CanvasPalette) -> None:
@@ -217,40 +250,45 @@ def paint(painter: QPainter, item: LayerItem, palette: CanvasPalette) -> None:
     if not isinstance(data, tuple) or not data:
         return
     over = palette.overlay
-    painter.save()
-    try:
-        if data[0] == "flow":
-            pen = QPen(_color(over.tab, 0.55), max(1.5, over.min_stroke))
-            pen.setStyle(Qt.PenStyle.DashLine)
-            painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            path = QPainterPath()
-            for x1, y1, cx, cy, x2, y2 in data[1]:
-                path.moveTo(x1, y1)
-                path.quadTo(cx, cy, x2, y2)
+    if data[0] == "flow":
+        pen = QPen(_color(over.tab, 0.55), max(1.5, over.min_stroke))
+        pen.setStyle(_DASH_LINE)
+        painter.setPen(pen)
+        painter.setBrush(_NO_BRUSH)
+        clip = painter.clipBoundingRect() if painter.hasClipping() else QRectF()
+        has_clip = not clip.isEmpty()
+        c_left = clip.left() - 6.0 if has_clip else 0.0
+        c_top = clip.top() - 6.0 if has_clip else 0.0
+        c_right = clip.right() + 6.0 if has_clip else 0.0
+        c_bottom = clip.bottom() + 6.0 if has_clip else 0.0
+        path = QPainterPath()
+        for x1, y1, cx, cy, x2, y2 in data[1]:
+            if has_clip:
+                if (x1 > c_right and cx > c_right and x2 > c_right) or (x1 < c_left and cx < c_left and x2 < c_left):
+                    continue
+                if (y1 > c_bottom and cy > c_bottom and y2 > c_bottom) or (y1 < c_top and cy < c_top and y2 < c_top):
+                    continue
+            path.moveTo(x1, y1)
+            path.quadTo(cx, cy, x2, y2)
+        if not path.isEmpty():
             painter.drawPath(path)
-            return
-        if data[0] != "badge":
-            return
-        _kind, number, solid, line = data
-        box = QRectF(item.rect.x, item.rect.y, item.rect.width, item.rect.height)
-        if line:
-            painter.setPen(QPen(_color(over.tab), max(1.0, over.min_stroke)))
-            painter.drawLine(QPointF(line[0], line[1]), QPointF(line[2], line[3]))
-        if solid:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(_color(over.tab))
-            painter.drawEllipse(box)
-            painter.setPen(_color(over.chip_text))
-        else:
-            painter.setPen(QPen(_color(over.tab), max(1.5, over.min_stroke)))
-            painter.setBrush(_color(over.chip_text))
-            painter.drawEllipse(box.adjusted(0.75, 0.75, -0.75, -0.75))
-            painter.setPen(_color(over.tab))
-        font = QFont()
-        font.setPixelSize(10 if number < 100 else 8)
-        font.setBold(True)
-        painter.setFont(font)
-        painter.drawText(box, int(Qt.AlignmentFlag.AlignCenter), str(number))
-    finally:
-        painter.restore()
+        return
+    if data[0] != "badge":
+        return
+    _kind, number, solid, line = data
+    box = QRectF(item.rect.x, item.rect.y, item.rect.width, item.rect.height)
+    if line:
+        painter.setPen(QPen(_color(over.tab), max(1.0, over.min_stroke)))
+        painter.drawLine(QPointF(line[0], line[1]), QPointF(line[2], line[3]))
+    if solid:
+        painter.setPen(_NO_PEN)
+        painter.setBrush(_color(over.tab))
+        painter.drawEllipse(box)
+        painter.setPen(_color(over.chip_text))
+    else:
+        painter.setPen(QPen(_color(over.tab), max(1.5, over.min_stroke)))
+        painter.setBrush(_color(over.chip_text))
+        painter.drawEllipse(box.adjusted(0.75, 0.75, -0.75, -0.75))
+        painter.setPen(_color(over.tab))
+    painter.setFont(_badge_font(number))
+    painter.drawText(box, _ALIGN_CENTER, str(number))

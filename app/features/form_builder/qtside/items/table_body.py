@@ -37,8 +37,8 @@ class TableBody(QWidget):
         self._before = (len(editor.draft.rows), len(editor.draft.columns))
         tabs = QTabWidget(self)
         self._cells = _Cells(editor, self)
-        self._rows = _Axis(editor, "row", self)
-        self._columns = _Axis(editor, "column", self)
+        self._rows = _Axis(editor, "row", self, lazy=True)
+        self._columns = _Axis(editor, "column", self, lazy=True)
         tabs.addTab(self._cells, "Cells")
         tabs.addTab(self._rows, "Rows")
         tabs.addTab(self._columns, "Columns")
@@ -51,10 +51,13 @@ class TableBody(QWidget):
     def focus_first(self) -> None:
         self._cells.focus_first()
 
-    def _refresh(self, _index: int) -> None:
-        self._cells.fill()
-        self._rows.refresh()
-        self._columns.refresh()
+    def _refresh(self, index: int) -> None:
+        if index == 0:
+            self._cells.fill()
+        elif index == 1:
+            self._rows.refresh()
+        elif index == 2:
+            self._columns.refresh()
 
     def trimmed(self, draft: Draft) -> Draft:
         """Drop the empty row and column opening an empty table added."""
@@ -99,28 +102,37 @@ class _Cells(QWidget):
     def fill(self) -> None:
         draft = self._editor.draft
         self._filling = True
-        self._grid.setRowCount(max(1, len(draft.rows)) if draft.rows or draft.cells else max(len(draft.rows), 1))
-        self._grid.setColumnCount(max(1, len(draft.columns)) if draft.columns or draft.cells else max(len(draft.columns), 1))
-        rows = max(len(draft.rows), 1)
-        cols = max(len(draft.columns), 1)
-        for cell in draft.cells:
-            row = _int(cell, "row")
-            column = _int(cell, "column")
-            rows = max(rows, row + 1)
-            cols = max(cols, column + 1)
-        self._grid.setRowCount(rows)
-        self._grid.setColumnCount(cols)
-        labels = [item.text_at(0) or str(index + 1) for index, item in enumerate(draft.columns)]
-        if labels:
-            self._grid.setHorizontalHeaderLabels(labels)
-        self._grid.clearContents()
-        for cell in draft.cells:
-            row = _int(cell, "row")
-            column = _int(cell, "column")
-            if row < 0 or column < 0:
-                continue
-            self._grid.setItem(row, column, QTableWidgetItem(cell.text_at(0)))
-        self._filling = False
+        grid = self._grid
+        was_blocked = grid.blockSignals(True)
+        grid.setUpdatesEnabled(False)
+        try:
+            rows = max(len(draft.rows), 1)
+            cols = max(len(draft.columns), 1)
+            for cell in draft.cells:
+                row = _int(cell, "row")
+                column = _int(cell, "column")
+                if row + 1 > rows:
+                    rows = row + 1
+                if column + 1 > cols:
+                    cols = column + 1
+            had_items = grid.rowCount() > 0 or grid.columnCount() > 0
+            grid.setRowCount(rows)
+            grid.setColumnCount(cols)
+            labels = [item.text_at(0) or str(index + 1) for index, item in enumerate(draft.columns)]
+            if labels:
+                grid.setHorizontalHeaderLabels(labels)
+            if had_items:
+                grid.clearContents()
+            for cell in draft.cells:
+                row = _int(cell, "row")
+                column = _int(cell, "column")
+                if row < 0 or column < 0:
+                    continue
+                grid.setItem(row, column, QTableWidgetItem(cell.text_at(0)))
+        finally:
+            grid.blockSignals(was_blocked)
+            grid.setUpdatesEnabled(True)
+            self._filling = False
 
     def _changed(self, row: int, column: int) -> None:
         if self._filling:
@@ -242,21 +254,36 @@ class _GridKeys(QObject):
 
 
 class _Axis(QWidget):
-    def __init__(self, editor: "ItemEditor", axis: str, parent: QWidget) -> None:
+    def __init__(self, editor: "ItemEditor", axis: str, parent: QWidget, *, lazy: bool = False) -> None:
         super().__init__(parent)
         self._editor = editor
         self._axis = axis
-        self._list = ListEditor(name=axis, parent=self)
-        self._list.set_on_rows(self._rows)
-        self._list.set_details(self._details)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._list)
-        self._fill()
+        self._filled = False
+        self._list: Optional[ListEditor] = None
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        if not lazy:
+            self._fill()
+
+    def _ensure_list(self) -> ListEditor:
+        widget = self._list
+        if widget is None:
+            widget = ListEditor(name=self._axis, parent=self)
+            widget.set_on_rows(self._rows)
+            widget.set_details(self._details)
+            self._layout.addWidget(widget)
+            self._list = widget
+        return widget
 
     def _fill(self) -> None:
+        self._filled = True
         slot = self._editor.draft.rows if self._axis == "row" else self._editor.draft.columns
-        self._list.set_texts(tuple(item.text_at(0) for item in slot))
+        self._ensure_list().set_texts(tuple(item.text_at(0) for item in slot))
+
+    def showEvent(self, event: object) -> None:  # noqa: N802
+        super().showEvent(event)  # type: ignore[arg-type]
+        if not self._filled:
+            self._fill()
 
     def refresh(self) -> None:
         self._fill()
@@ -277,7 +304,8 @@ class _Axis(QWidget):
             self._editor.replace(set_header_value(self._editor.draft, axis, index, name, value))
             if name == "text":
                 text = value.text if isinstance(value, StringValue) else ""
-                self._list.note_external_text(index, text)
+                if self._list is not None:
+                    self._list.note_external_text(index, text)
 
         return item_details(self._editor, "header", current, on_value, self)
 

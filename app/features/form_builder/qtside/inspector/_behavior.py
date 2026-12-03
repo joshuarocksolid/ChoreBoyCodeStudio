@@ -80,6 +80,7 @@ class BehaviorPage(QWidget):
         self._failed: Dict[str, bool] = {}
         self._colors: Optional[tuple] = None
         self._refresh: Optional[Callable[[], None]] = None
+        self._pending_view: Optional[BehaviorView] = None
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(0)
@@ -98,7 +99,23 @@ class BehaviorPage(QWidget):
         return found
 
     def section_widget(self, section_id: str) -> Optional[QWidget]:
+        if self._pending_view is not None and section_id not in self._widgets:
+            self.flush_deferred()
         return self._widgets.get(section_id)
+
+    def defer(self, view: BehaviorView) -> None:
+        """Remember the latest view while the Behavior tab is hidden."""
+        self._pending_view = view
+
+    def flush_deferred(self) -> None:
+        pending = self._pending_view
+        if pending is None:
+            return
+        self._pending_view = None
+        self.paint(pending)
+
+    def has_deferred(self) -> bool:
+        return self._pending_view is not None
 
     def shown_sections(self) -> List[str]:
         return [section_id for section_id, widget in self._widgets.items() if not widget.isHidden()]
@@ -108,10 +125,11 @@ class BehaviorPage(QWidget):
         # Sections stay hidden until this page is the current tab. A click on
         # the tab does not flush by itself, so ask the pane to paint now.
         refresh = self._refresh
-        if refresh is not None and self._widgets:
+        if refresh is not None and (self._widgets or self._pending_view is not None):
             refresh()
 
     def paint(self, view: BehaviorView) -> None:
+        self._pending_view = None
         document = self._services.session.document
         formula = _formula_only(document)
         inputs = SectionInputs(view, self._services, tuple(self._services.session.selection.state.ids))

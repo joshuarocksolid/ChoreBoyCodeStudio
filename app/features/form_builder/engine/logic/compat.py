@@ -9,6 +9,7 @@ imports or runs project code (UX-PICK-011).
 
 from __future__ import annotations
 
+from functools import lru_cache
 import keyword
 import re
 from dataclasses import dataclass
@@ -42,6 +43,7 @@ _TYPE_WORDS = {
 }
 
 
+@lru_cache(maxsize=2048)
 def split_signature(signature: str) -> Tuple[str, Tuple[str, ...]]:
     """``"valueChanged(int)"`` -> ``("valueChanged", ("int",))``. Types are normalised.
 
@@ -69,6 +71,7 @@ def is_signature(text: str) -> bool:
     return bool(_SIGNATURE.match(text)) and is_name(text.split("(", 1)[0])
 
 
+@lru_cache(maxsize=512)
 def normalize_type(text: str) -> str:
     """``const T&`` -> ``T``, whitespace removed, Qt 6 aliases (``qreal`` -> ``double``)."""
     value = text.strip()

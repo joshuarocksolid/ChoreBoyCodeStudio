@@ -767,7 +767,8 @@ class LiveGeometrySource:
                 memo[key] = held
             base = held[1]
             # O(1) for each sibling after the first: 400 rows share one parent.
-            rect = Rect(base[0] + widget.x(), base[1] + widget.y(), widget.width(), widget.height())
+            wx, wy, ww, wh = widget.geometry().getRect()
+            rect = Rect(base[0] + wx, base[1] + wy, ww, wh)
             return rect, bool(widget.isVisible())
         if isinstance(node, LayoutNode):
             qlayout = self._realizer.layout_for(node.id)
@@ -955,7 +956,7 @@ class HitIndexInvalidator:
             if name in ("currentIndex", "visible"):
                 rewalk.add(owner)
         for change in changeset.changes:
-            if change.category in ("connection", "logic"):
+            if change.category in ("connection", "logic", "tabstops"):
                 continue
             for name in ("node", "owner", "parent", "old_parent", "new_parent"):
                 node_id = getattr(change, name, None)

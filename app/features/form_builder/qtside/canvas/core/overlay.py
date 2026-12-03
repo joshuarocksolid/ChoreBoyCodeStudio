@@ -432,38 +432,38 @@ def shift_static(
         if isinstance(hit, OnSpace) and hit.select in updates:
             return None
     page = view.page_rect()
+    mapped = {node_id: view.to_canvas(rect) for node_id, rect in updates.items()}
     placed: List[Obstacle] = []
     previous = {}
     found = set()
     for obstacle in layer.placed:
-        rect = updates.get(obstacle.node)
-        if rect is None:
+        canvas = mapped.get(obstacle.node)
+        if canvas is None:
             placed.append(obstacle)
             previous.setdefault(obstacle.node, obstacle.rect)
             continue
-        canvas = view.to_canvas(rect)
         placed.append(Obstacle(obstacle.node, canvas))
         previous.setdefault(obstacle.node, obstacle.rect)
         found.add(obstacle.node)
-    for node_id, rect in updates.items():
+    for node_id, canvas in mapped.items():
         if node_id not in found:
-            placed.append(Obstacle(node_id, view.to_canvas(rect)))
+            placed.append(Obstacle(node_id, canvas))
     content: List[Obstacle] = []
     seen = set()
     for obstacle in layer.content:
-        rect = updates.get(obstacle.node)
+        canvas = mapped.get(obstacle.node)
         old = previous.get(obstacle.node)
-        if rect is None or old is None or not _same_canvas(obstacle.rect, old, page):
+        if canvas is None or old is None or not _same_canvas(obstacle.rect, old, page):
             content.append(obstacle)
             continue
         seen.add(obstacle.node)
-        clipped = _clip_scroll(_clip(view.to_canvas(rect), page), layer.scroll_clips.get(obstacle.node))
+        clipped = _clip_scroll(_clip(canvas, page), layer.scroll_clips.get(obstacle.node))
         if clipped is not None:
             content.append(Obstacle(obstacle.node, clipped))
-    for node, rect in updates.items():
+    for node, canvas in mapped.items():
         if node in seen:
             continue
-        clipped = _clip_scroll(_clip(view.to_canvas(rect), page), layer.scroll_clips.get(node))
+        clipped = _clip_scroll(_clip(canvas, page), layer.scroll_clips.get(node))
         if clipped is not None:
             content.append(Obstacle(node, clipped))
     shifted_items: List[Item] = []
@@ -1395,25 +1395,34 @@ def _plus_hits(
         plus = CanvasRect(last.x + last.width + 4, last.y, side, side)
         _draw_plus(items, hits, plus, container)
         drawn.add(container)
-    for obstacle in static.placed:
-        node = document.get(obstacle.node)
-        if not isinstance(node, WidgetNode) or obstacle.node in drawn:
-            continue
-        if node.class_name in _PLUS_EMPTY and not node.child_widgets:
-            # The empty caption says "Use +", so the button is there with the caption.
+    plus_ids = document.structure_memo(
+        "plus_containers",
+        lambda: frozenset(
+            node.id for node in document.iter_widgets() if node.class_name in _PLUS_EMPTY
+        ),
+    )
+    if plus_ids:
+        for obstacle in static.placed:
+            if obstacle.node not in plus_ids or obstacle.node in drawn:
+                continue
+            node = document.get(obstacle.node)
+            if not isinstance(node, WidgetNode):
+                continue
+            if not node.child_widgets:
+                # The empty caption says "Use +", so the button is there with the caption.
+                side = 18
+                plus = CanvasRect(obstacle.rect.x + 8, obstacle.rect.y + 8, side, side)
+                _draw_plus(items, hits, plus, obstacle.node)
+                drawn.add(obstacle.node)
+                continue
+            if node.class_name not in _PLUS_CORNER:
+                continue
+            if not _plus_wanted(node, obstacle.node, hot, dragging):
+                continue
             side = 18
-            plus = CanvasRect(obstacle.rect.x + 8, obstacle.rect.y + 8, side, side)
+            rect = obstacle.rect
+            plus = CanvasRect(rect.x + max(rect.width - side - 4, 0), rect.y + 4, side, side)
             _draw_plus(items, hits, plus, obstacle.node)
-            drawn.add(obstacle.node)
-            continue
-        if node.class_name not in _PLUS_CORNER or not node.child_widgets:
-            continue
-        if not _plus_wanted(node, obstacle.node, hot, dragging):
-            continue
-        side = 18
-        rect = obstacle.rect
-        plus = CanvasRect(rect.x + max(rect.width - side - 4, 0), rect.y + 4, side, side)
-        _draw_plus(items, hits, plus, obstacle.node)
     return hits
 
 

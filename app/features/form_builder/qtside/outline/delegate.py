@@ -40,6 +40,18 @@ def _flag(name: str) -> int:
     return enum_value(getattr(Qt, name))
 
 
+_DISPLAY_ROLE = int(getattr(Qt, "DisplayRole"))
+_USER_ROLE = int(getattr(Qt, "UserRole"))
+_SOLID_PATTERN = enum_value(getattr(getattr(Qt, "BrushStyle", Qt), "SolidPattern"))
+_ELIDE_RIGHT = getattr(getattr(Qt, "TextElideMode", Qt), "ElideRight")
+_ELIDE_MIDDLE = getattr(getattr(Qt, "TextElideMode", Qt), "ElideMiddle")
+_ALIGN_LEFT_VCENTER = _flag("AlignLeft") | _flag("AlignVCenter")
+_STATE_SELECTED = enum_value(getattr(getattr(QStyle, "StateFlag", QStyle), "State_Selected"))
+_PE_INDICATOR_BRANCH = enum_value(QStyle.PE_IndicatorBranch)
+_STATE_CHILDREN = enum_value(QStyle.State_Children)
+_STATE_OPEN = enum_value(QStyle.State_Open)
+
+
 class OutlineRowDelegate(QStyledItemDelegate):
     """Name, caption, and class glyph. Colors come from the shell tokens."""
 
@@ -52,6 +64,8 @@ class OutlineRowDelegate(QStyledItemDelegate):
         self._icon = ""
         self._hover_id: Optional[int] = None
         self._hover_fill = ""
+        self._swatch_cache: dict = {}
+        self._font_cache: Optional[tuple] = None
 
     def update_colors(self, name: str, faint: str, error: str, layout: str, icon_muted: str = "") -> None:
         self._name = name
@@ -59,6 +73,7 @@ class OutlineRowDelegate(QStyledItemDelegate):
         self._error = error
         self._layout = layout
         self._icon = icon_muted
+        self._swatch_cache.clear()
 
     def icon_color(self) -> str:
         return self._icon or self._faint or self._name
@@ -73,22 +88,45 @@ class OutlineRowDelegate(QStyledItemDelegate):
         if fill:
             self._hover_fill = fill
 
+    def _fonts_for(self, option: QStyleOptionViewItem) -> tuple:
+        base = option.font
+        key = (base.family(), base.styleName())
+        cached = self._font_cache
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        name_font = _pixel_font(option, TYPE_BODY)
+        caption_font = _pixel_font(option, TYPE_FINE)
+        bundle = (
+            name_font,
+            QFontMetricsF(name_font),
+            QFontMetrics(name_font),
+            caption_font,
+            QFontMetricsF(caption_font),
+            QFontMetrics(caption_font),
+        )
+        self._font_cache = (key, bundle)
+        return bundle
+
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: object) -> None:
         painter.save()
         widget = option.widget
         style = widget.style() if widget is not None else None
         if style is not None:
             style.drawPrimitive(QStyle.PE_PanelItemViewItem, option, painter, widget)
-        primary = str(index.data(int(getattr(Qt, "DisplayRole"))) or "")  # type: ignore[attr-defined]
+        primary = str(index.data(_DISPLAY_ROLE) or "")  # type: ignore[attr-defined]
         caption = str(index.data(CAPTION) or "")  # type: ignore[attr-defined]
         problem = bool(index.data(PROBLEM))  # type: ignore[attr-defined]
         faint = bool(index.data(FAINT))  # type: ignore[attr-defined]
         owner = bool(index.data(OWNER))  # type: ignore[attr-defined]
         glyph = str(index.data(GLYPH) or "widget")  # type: ignore[attr-defined]
-        name_font = _pixel_font(option, TYPE_BODY)
-        caption_font = _pixel_font(option, TYPE_FINE)
-        name_metrics = QFontMetricsF(name_font)
-        caption_metrics = QFontMetricsF(caption_font)
+        (
+            name_font,
+            name_metrics,
+            name_metrics_int,
+            caption_font,
+            caption_metrics,
+            caption_metrics_int,
+        ) = self._fonts_for(option)
         caption_px = _advance(caption_metrics, caption) if caption else 0
         name_px = _advance(name_metrics, primary) if primary else 0
         width = option.rect.width()
@@ -115,9 +153,10 @@ class OutlineRowDelegate(QStyledItemDelegate):
             name_color,
             name_font,
             elide="right",
+            metrics=name_metrics_int,
         )
         caption_rect = _placed(option.rect, boxes.caption)
-        if boxes.caption is not None and caption and _shows_caption(caption_font, caption, caption_rect.width(), owner):
+        if boxes.caption is not None and caption and _shows_caption(caption_font, caption, caption_rect.width(), owner, metrics=caption_metrics_int):
             self._text(
                 painter,
                 caption_rect,
@@ -125,6 +164,7 @@ class OutlineRowDelegate(QStyledItemDelegate):
                 caption_color,
                 caption_font,
                 elide="right",
+                metrics=caption_metrics_int,
             )
         if boxes.problem is not None:
             self._problem(painter, _placed(option.rect, boxes.problem), palette.text().color())
@@ -140,7 +180,7 @@ class OutlineRowDelegate(QStyledItemDelegate):
         width: int,
     ) -> None:
         """The row stylesheet is transparent, so the hover colour is painted here."""
-        raw = index.data(int(getattr(Qt, "UserRole")))  # type: ignore[attr-defined]
+        raw = index.data(_USER_ROLE)  # type: ignore[attr-defined]
         hover = self._hover_id
         if hover is None and widget is not None:
             mark = widget.property("cbcsHover")
@@ -150,8 +190,7 @@ class OutlineRowDelegate(QStyledItemDelegate):
             if widget is None:
                 return
             brush = option.backgroundBrush
-            solid = enum_value(getattr(getattr(Qt, "BrushStyle", Qt), "SolidPattern"))
-            if enum_value(brush.style()) != solid:
+            if enum_value(brush.style()) != _SOLID_PATTERN:
                 return
             painter.fillRect(QRect(option.rect.x(), option.rect.y(), width, option.rect.height()), brush)
             return
@@ -160,12 +199,16 @@ class OutlineRowDelegate(QStyledItemDelegate):
             color = str(widget.property("cbcsHoverFill") or "")
         if not color:
             return
-        painter.fillRect(QRect(option.rect.x(), option.rect.y(), width, option.rect.height()), QColor(color))
+        painter.fillRect(QRect(option.rect.x(), option.rect.y(), width, option.rect.height()), self._swatch(color, QColor(color)))
 
     def _swatch(self, token: str, fallback: QColor) -> QColor:
         if not token:
             return fallback
-        return QColor(token)
+        cached = self._swatch_cache.get(token)
+        if cached is None:
+            cached = QColor(token)
+            self._swatch_cache[token] = cached
+        return cached
 
     def _glyph(self, painter: QPainter, rect: QRect, name: str, color: str) -> None:
         if rect.width() <= 0 or rect.height() <= 0 or not color or not name:
@@ -187,35 +230,33 @@ class OutlineRowDelegate(QStyledItemDelegate):
         color: QColor,
         font: QFont,
         elide: str = "middle",
+        metrics: Optional[QFontMetrics] = None,
     ) -> None:
         if rect.width() <= 0 or not text:
             return
         painter.setFont(font)
         painter.setPen(QPen(color))
-        name = "ElideMiddle" if elide == "middle" else "ElideRight"
-        mode = getattr(getattr(Qt, "TextElideMode", Qt), name)
-        metrics = QFontMetrics(font)
+        mode = _ELIDE_MIDDLE if elide == "middle" else _ELIDE_RIGHT
+        fm = metrics if metrics is not None else QFontMetrics(font)
         budget = rect.width()
-        shown = metrics.elidedText(text, mode, budget)
+        shown = fm.elidedText(text, mode, budget)
         # elidedText can come back a pixel wider than the budget it was given.
-        while budget > 0 and metrics.horizontalAdvance(shown) > rect.width():
+        while budget > 0 and fm.horizontalAdvance(shown) > rect.width():
             budget -= 1
-            shown = metrics.elidedText(text, mode, budget)
-        align = _flag("AlignLeft") | _flag("AlignVCenter")
-        painter.drawText(rect, align, shown)
+            shown = fm.elidedText(text, mode, budget)
+        painter.drawText(rect, _ALIGN_LEFT_VCENTER, shown)
 
     def _focus_bar(self, painter: QPainter, option: QStyleOptionViewItem) -> None:
         widget = option.widget
         if widget is None or not widget.hasFocus():
             return
-        selected = getattr(getattr(QStyle, "StateFlag", QStyle), "State_Selected")
-        if not enum_value(option.state) & enum_value(selected):
+        if not (enum_value(option.state) & _STATE_SELECTED):
             return
         accent = _accent(widget)
         if not accent:
             return
         rect = option.rect
-        painter.fillRect(QRect(rect.x(), rect.y(), 2, rect.height()), QColor(accent))
+        painter.fillRect(QRect(rect.x(), rect.y(), 2, rect.height()), self._swatch(accent, QColor(accent)))
 
     def _problem(self, painter: QPainter, rect: QRect, fallback: QColor) -> None:
         color = self._swatch(self._error, fallback)
@@ -245,13 +286,13 @@ class OutlineBranches(QProxyStyle):
         self._delegate = delegate
 
     def drawPrimitive(self, element, option, painter, widget=None):  # type: ignore[override]
-        if enum_value(element) != enum_value(QStyle.PE_IndicatorBranch):
+        if enum_value(element) != _PE_INDICATOR_BRANCH:
             super().drawPrimitive(element, option, painter, widget)
             return
         state = enum_value(option.state)
-        if not state & enum_value(QStyle.State_Children):
+        if not (state & _STATE_CHILDREN):
             return
-        name = "chevron_down" if state & enum_value(QStyle.State_Open) else "chevron_right"
+        name = "chevron_down" if (state & _STATE_OPEN) else "chevron_right"
         color = self._delegate.icon_color()
         if not color:
             return
@@ -297,17 +338,22 @@ def _object_floor(metrics: QFontMetricsF, text: str) -> int:
     return _advance(metrics, text[:8] + "\u2026")
 
 
-def _shows_caption(font: QFont, text: str, width: int, owner: bool) -> bool:
+def _shows_caption(
+    font: QFont,
+    text: str,
+    width: int,
+    owner: bool,
+    metrics: Optional[QFontMetrics] = None,
+) -> bool:
     """An owner's object name stays only when eight characters of it fit."""
     if not owner or width <= 0:
         return width > 0
-    metrics = QFontMetrics(font)
-    advance = getattr(metrics, "horizontalAdvance", None)
-    full = int(advance(text) if callable(advance) else metrics.width(text))
+    fm = metrics if metrics is not None else QFontMetrics(font)
+    advance = getattr(fm, "horizontalAdvance", None)
+    full = int(advance(text) if callable(advance) else fm.width(text))
     if full <= width:
         return True
-    mode = getattr(getattr(Qt, "TextElideMode", Qt), "ElideRight")
-    shown = metrics.elidedText(text, mode, width)
+    shown = fm.elidedText(text, _ELIDE_RIGHT, width)
     plain = shown.replace("\u2026", "").replace("...", "")
     return len(plain) >= 8
 

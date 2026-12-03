@@ -768,15 +768,15 @@ class FormCanvas(QGraphicsView):
                 self._dot_pixmap(),
                 QPoint(int(rect.left()) % _DOT, int(rect.top()) % _DOT),
             )
-        self._paint_page_shadow(painter)
+        self._paint_page_shadow(painter, rect)
 
-    def _paint_page_shadow(self, painter: QPainter) -> None:
+    def _paint_page_shadow(self, painter: QPainter, exposed: Optional[QRectF] = None) -> None:
         plate = self._shadow_plate
         proxy = self._stage.proxy
         if plate is None or proxy.widget() is None:
             return
         page = proxy.sceneBoundingRect()
-        _paint_shadow_plate(painter, plate, page)
+        _paint_shadow_plate(painter, plate, page, exposed)
 
     def _dot_pixmap(self) -> QPixmap:
         cached = self._dot_tile
@@ -1089,12 +1089,16 @@ def _blur_line(src: List[int], out: List[int], start: int, step: int, count: int
         )
 
 
-def _paint_shadow_plate(painter: QPainter, plate: QPixmap, page: QRectF) -> None:
+def _paint_shadow_plate(
+    painter: QPainter, plate: QPixmap, page: QRectF, exposed: Optional[QRectF] = None
+) -> None:
     blur = _SHADOW_BLUR
     dest_x = page.x() - blur
     dest_y = page.y() - blur + _SHADOW_OFFSET_Y
     dest_w = page.width() + blur * 2
     dest_h = page.height() + blur * 2
+    if exposed is not None and not QRectF(dest_x, dest_y, dest_w, dest_h).intersects(exposed):
+        return
     if dest_w <= blur * 2 or dest_h <= blur * 2:
         painter.drawPixmap(QRectF(dest_x, dest_y, dest_w, dest_h), plate, QRectF(plate.rect()))
         return
@@ -1114,7 +1118,10 @@ def _paint_shadow_plate(painter: QPainter, plate: QPixmap, page: QRectF) -> None
         (source.width() - margin, source.height() - margin, margin, margin, dest_x + dest_w - margin, dest_y + dest_h - margin, margin, margin),
     )
     for sx, sy, sw, sh, dx, dy, dw, dh in pieces:
-        painter.drawPixmap(QRectF(dx, dy, dw, dh), plate, QRectF(sx, sy, sw, sh))
+        dest = QRectF(dx, dy, dw, dh)
+        if exposed is not None and not dest.intersects(exposed):
+            continue
+        painter.drawPixmap(dest, plate, QRectF(sx, sy, sw, sh))
 
 
 def _paint_caption_glyphs(painter: QPainter, width: int) -> None:
