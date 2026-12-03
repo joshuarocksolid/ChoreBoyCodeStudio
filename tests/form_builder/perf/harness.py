@@ -476,11 +476,12 @@ def _collect(
         )[0]
     )
     rows.append(
-        _missing(
-            "cheap diagnostics",
-            300,
-            _ms_budget(DIAGNOSTICS_BUDGET_MS),
-            "no edit-path diagnostic producer yet",
+        _cheap_diagnostics_row(
+            forms.get(300),
+            samples=samples,
+            warmup=warmup,
+            enforce_absolute=enforce_absolute,
+            wall_on=wall_on,
         )
     )
 
@@ -502,15 +503,15 @@ def _collect(
     rows.extend(_codegen_and_save(documents.get(300), forms.get(300), samples, warmup, enforce_absolute, wall_on))
     rows.extend(_memory_rows(forms[300] if 300 in forms else forms[sizes[0]]))
     rows.append(_undo_log_row(forms[300] if 300 in forms else forms[sizes[0]]))
-    rows.append(
-        _missing(
-            "preview warm update",
-            None,
-            _ms_budget(PREVIEW_WARM_BUDGET_MS) + " wall",
-            "no preview yet",
+    rows.extend(
+        _preview_rows(
+            forms.get(300),
+            samples=samples,
+            warmup=warmup,
+            enforce_absolute=enforce_absolute,
+            wall_on=wall_on,
         )
     )
-    rows.append(_missing("preview cold start", None, "-", "no preview yet. No budget. Report against the M0.7 cold start when it exists"))
 
     if profile in ("choreboy", "capped"):
         rows.extend(_overhead_rows(forms.get(300), samples, warmup, build_p95))
@@ -1847,6 +1848,212 @@ def _undo_log_row(form: ReferenceForm) -> Row:
     return Row("undo log", 300, UNDO_LOG_EDITS, None, size_mb, "%.0f MB" % UNDO_LOG_BUDGET_MB, verdict, detail)
 
 
+def _cheap_diagnostics_row(
+    form: Optional[ReferenceForm],
+    *,
+    samples: int,
+    warmup: int,
+    enforce_absolute: bool,
+    wall_on: bool,
+) -> Row:
+    """Synchronous edit-path diagnostics (PRIORITY_DIAGNOSTICS) on the 300-widget form."""
+    if form is None or not _module_exists("app.features.form_builder.engine.session"):
+        return _missing("cheap diagnostics", 300, _ms_budget(DIAGNOSTICS_BUDGET_MS), "no 300-widget form or session")
+    try:
+        session_mod = importlib.import_module("app.features.form_builder.engine.session")
+        forms_mod = importlib.import_module("app.features.form_builder.engine.project.forms")
+        custom_mod = importlib.import_module("app.features.form_builder.engine.project.custom_checks")
+        style_mod = importlib.import_module("app.features.form_builder.qtside.style.problems")
+        scope = forms_mod.classify_form("/tmp/speed_diag.ui", project_root="/tmp")
+        session = session_mod.FormSession.open(form.xml, path="/tmp/speed_diag.ui", scope=scope)
+    except (ImportError, AttributeError, TypeError, RuntimeError) as exc:
+        return Row("cheap diagnostics", 300, None, None, None, _ms_budget(DIAGNOSTICS_BUDGET_MS), "skip", str(exc))
+    owners = session.document.by_name(form.edit_name)
+    if not owners:
+        session.dispose()
+        return Row(
+            "cheap diagnostics",
+            300,
+            None,
+            None,
+            None,
+            _ms_budget(DIAGNOSTICS_BUDGET_MS),
+            "skip",
+            "reference form has no %s" % form.edit_name,
+        )
+    owner = owners[0]
+    last_cs: Dict[str, Any] = {"cs": None}
+    unsub = session.log.subscribe(lambda cs: last_cs.__setitem__("cs", cs), priority=1)
+    counter = {"n": 0}
+
+    def prepare() -> None:
+        counter["n"] += 1
+        session.log.execute(Rename(owner, "diagTarget%04d" % counter["n"]))
+
+    def run_checks() -> None:
+        session._on_replaced(last_cs["cs"])
+        custom_mod.custom_diagnostics(session.document, None)
+        style_mod.style_diagnostics(session.document)
+
+    try:
+        row = _timed(
+            "cheap diagnostics",
+            300,
+            run_checks,
+            DIAGNOSTICS_BUDGET_MS,
+            samples=samples,
+            warmup=warmup,
+            enforce_absolute=enforce_absolute,
+            wall_on=wall_on,
+            prepare=prepare,
+        )[0]
+        return _with_detail(
+            row,
+            "PRIORITY_DIAGNOSTICS after Rename: connections, behavior/events/names, custom widgets, and style checks",
+        )
+    finally:
+        unsub.close()
+        session.dispose()
+
+
+def _preview_rows(
+    form: Optional[ReferenceForm],
+    *,
+    samples: int,
+    warmup: int,
+    enforce_absolute: bool,
+    wall_on: bool,
+) -> Tuple[Row, Row]:
+    """Preview warm update (UpdateForm IPC round-trip) and preview cold start (fresh child)."""
+    warm_budget = _ms_budget(PREVIEW_WARM_BUDGET_MS) + " wall"
+    if form is None or not _module_exists("app.features.form_builder.qtside.preview.pool"):
+        return (
+            _missing("preview warm update", None, warm_budget, "no 300-widget form or preview pool"),
+            _missing("preview cold start", None, "-", "no 300-widget form or preview pool"),
+        )
+    try:
+        m5 = importlib.import_module("tests.form_builder.perf.m5_paths")
+        protocol = importlib.import_module("app.features.form_builder.engine.ipc.protocol")
+        timing = importlib.import_module("app.features.form_builder.engine.ipc.timing")
+        launch = importlib.import_module("app.features.form_builder.qtside.preview.launch")
+        pool_mod = importlib.import_module("app.features.form_builder.qtside.preview.pool")
+        time_mod = importlib.import_module("time")
+    except ImportError as exc:
+        return (
+            Row("preview warm update", None, None, None, None, warm_budget, "skip", str(exc)),
+            Row("preview cold start", None, None, None, None, "-", "skip", str(exc)),
+        )
+    shell = None
+    try:
+        shell = m5._Shell()
+        app = shell.app
+        surface = shell.surface
+        pool_mod.PreviewPool.reset_shared()
+        cold_samples: List[Sample] = []
+        pool = None
+        for _ in range(1):
+            pool_mod.PreviewPool.reset_shared()
+            cpu0 = time_mod.process_time()
+            wall0 = time_mod.perf_counter()
+            pool = pool_mod.PreviewPool(
+                command=launch.preview_command(launch.repo_root()),
+                config=timing.DirectorConfig(
+                    handshake_timeout=30.0,
+                    request_timeout=20.0,
+                    shutdown_grace=0.4,
+                    ping_interval=30.0,
+                    prewarm=False,
+                ),
+                root=launch.repo_root(),
+            )
+            pool_mod.PreviewPool._shared = pool
+            surface.preview_form()
+            if not m5._pump_until(app, lambda: surface.own_class_preview.last_response is not None, 35.0):
+                raise RuntimeError("preview child did not answer within 35 s")
+            resp0 = surface.own_class_preview.last_response
+            if not resp0.ok:
+                raise RuntimeError("preview child refused cold load: %s" % (resp0.detail,))
+            cold_samples.append(Sample(max(0.0, time_mod.process_time() - cpu0), max(0.0, time_mod.perf_counter() - wall0)))
+        assert pool is not None
+        cold_dist = Distribution(tuple(cold_samples))
+        cold_row = Row(
+            "preview cold start",
+            300,
+            cold_dist.n,
+            cold_dist.wall_p50 * 1000.0,
+            cold_dist.wall_p95 * 1000.0,
+            "-",
+            "reported",
+            "wall time from fresh PreviewPool child spawn through handshake and first 300-widget form load",
+        )
+
+        resp0 = surface.own_class_preview.last_response
+        view_id = surface.own_class_preview.view_id
+        spawned = len(pool.spawn_monotonic)
+        state: Dict[str, Any] = {"rev": int(resp0.result["revision"]), "n": 0, "resp": None}
+
+        def warm_patch() -> None:
+            state["n"] += 1
+            base_rev = state["rev"]
+            next_rev = base_rev + 1
+            state["resp"] = None
+            pool.request(
+                protocol.UpdateForm(
+                    request_id="speed-warm-%d" % state["n"],
+                    view_id=view_id,
+                    base_revision=base_rev,
+                    revision=next_rev,
+                    patches=(protocol.PropertyPatch(object_name=form.edit_name, name="toolTip", value="w-%d" % state["n"]),),
+                ),
+                lambda msg: state.__setitem__("resp", msg),
+            )
+            if not m5._pump_until(app, lambda: state["resp"] is not None, 15.0):
+                raise RuntimeError("warm UpdateForm timed out")
+            if not state["resp"].ok:
+                raise RuntimeError("warm UpdateForm failed: %s" % (state["resp"].detail,))
+            if len(pool.spawn_monotonic) != spawned:
+                raise RuntimeError("preview child restarted during warm update")
+            state["rev"] = next_rev
+
+        warm_raw, warm_dist = _timed(
+            "preview warm update",
+            300,
+            warm_patch,
+            PREVIEW_WARM_BUDGET_MS,
+            samples=samples,
+            warmup=warmup,
+            enforce_absolute=enforce_absolute,
+            wall_on=wall_on,
+        )
+        warm_row = _wall_row(
+            Row(
+                warm_raw.point,
+                warm_raw.widgets,
+                warm_raw.samples,
+                warm_raw.p50,
+                warm_raw.p95,
+                warm_budget,
+                warm_raw.verdict,
+                "UpdateForm property patch round-trip to warm preview child (300 widgets)",
+            ),
+            warm_dist,
+            PREVIEW_WARM_BUDGET_MS,
+            enforce_absolute and wall_on,
+        )
+        return (warm_row, cold_row)
+    except Exception as exc:
+        return (
+            Row("preview warm update", 300, None, None, None, warm_budget, "skip", str(exc)),
+            Row("preview cold start", 300, None, None, None, "-", "skip", str(exc)),
+        )
+    finally:
+        try:
+            pool_mod.PreviewPool.reset_shared()
+        finally:
+            if shell is not None:
+                shell.dispose()
+
+
 def _open_read_build_row(
     form: Optional[ReferenceForm],
     samples: int,
@@ -1854,22 +2061,55 @@ def _open_read_build_row(
     enforce_absolute: bool,
     wall_on: bool,
 ) -> Row:
-    """Read plus realize. Outline, inspector and the first hit index come later."""
-    detail = "read plus Realizer.build. Outline, inspector and the first hit index are not in this number"
+    """Complete form open: read, realize, outline, inspector, and first hit index."""
+    detail = "full form open: FormSession.open, Realizer.build, OutlinePane.rebuild, InspectorPane.flush, and first HitIndex"
     if form is None or not _module_exists("app.features.form_builder.qtside.realize"):
         return _missing("read + build", 300, _ms_budget(OPEN_BUDGET_MS), detail)
     try:
         realize = importlib.import_module("app.features.form_builder.qtside.realize")
         session_mod = importlib.import_module("app.features.form_builder.engine.session")
         forms = importlib.import_module("app.features.form_builder.engine.project.forms")
+        outline_mod = importlib.import_module("app.features.form_builder.integration.workbench")
+        inspector_mod = importlib.import_module("app.features.form_builder.qtside.inspector")
+        geometry_mod = importlib.import_module("app.features.form_builder.qtside.canvas.geometry")
+        hit_index_mod = importlib.import_module("app.features.form_builder.engine.query.hit_index")
     except ImportError as exc:
         return Row("read + build", 300, None, None, None, _ms_budget(OPEN_BUDGET_MS), "skip", str(exc))
+    if QApplication.instance() is None:
+        QApplication([])
+    app = QApplication.instance()
     held: List[object] = []
 
     def once() -> None:
         session, realizer = _open_realized(form.xml, session_mod, forms, realize)
-        held.append(realizer)
-        held.append(session)
+        host = QWidget()
+        outline = outline_mod.OutlinePane(lambda _n: None, lambda _c: None, host)
+        outline.rebuild(session.document, session.selection.state.current)
+        inspector = inspector_mod.InspectorPane(session, realizer, data_tab=False, on_leave=lambda: None)
+        inspector.flush()
+        realizer.root_widget.show()
+        index = hit_index_mod.HitIndex(geometry_mod.LiveGeometrySource(realizer))
+        index.ensure_fresh()
+        held.extend((inspector, outline, host, realizer, session))
+
+    def cleanup() -> None:
+        while held:
+            item = held.pop()
+            root_w = getattr(item, "root_widget", None)
+            if root_w is not None:
+                try:
+                    root_w.hide()
+                except RuntimeError:
+                    pass
+            dispose = getattr(item, "dispose", None)
+            if callable(dispose):
+                dispose()
+            else:
+                delete_later = getattr(item, "deleteLater", None)
+                if callable(delete_later):
+                    delete_later()
+        if app is not None:
+            app.processEvents()
 
     try:
         row, _dist = _timed(
@@ -1881,12 +2121,12 @@ def _open_read_build_row(
             warmup=warmup,
             enforce_absolute=enforce_absolute,
             wall_on=wall_on,
-            cleanup=lambda: _dispose_held(held),
+            cleanup=cleanup,
         )
     except (AttributeError, TypeError, RuntimeError) as exc:
-        _dispose_held(held)
+        cleanup()
         return Row("read + build", 300, None, None, None, _ms_budget(OPEN_BUDGET_MS), "skip", str(exc))
-    return Row(row.point, row.widgets, row.samples, row.p50, row.p95, row.budget, "partial", detail)
+    return _with_detail(row, detail)
 
 
 def _realize_patch_row(

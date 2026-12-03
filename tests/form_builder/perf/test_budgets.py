@@ -102,8 +102,10 @@ def test_missing_section_12_points_are_listed(mac_report: SpeedReport) -> None:
     present = {row.point for row in mac_report.rows}
     missing = [name for name in SECTION_12_POINTS if name not in present]
     assert missing == []
-    unavailable = [row for row in mac_report.rows if row.verdict == "not yet available"]
-    assert unavailable
+    unavailable = [row.point for row in mac_report.rows if row.verdict == "not yet available"]
+    assert unavailable == []
+    partial = [row.point for row in mac_report.rows if row.verdict == "partial"]
+    assert partial == []
     failed = [row for row in mac_report.rows if row.verdict == "fail"]
     assert not failed, [
         (row.point, row.widgets, row.p95, row.budget, row.detail) for row in failed
