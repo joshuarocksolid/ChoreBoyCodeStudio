@@ -1,0 +1,648 @@
+DEBUG: here_dir = /opt/freecad
+DEBUG: freecad_bin = /opt/freecad/usr/bin/freecad
+FC_DEBUG=16
+cache: /4c599c202bc5c08e2d34565a40eac3b2-le64.cache-9 (dir: /usr/local/share/fonts)
+cache fallbacks to: /900d461a-effe-4ab5-b164-43a9f56da348-le64.cache-9 (dir: /usr/local/share/fonts)
+cache fallbacks to: /900d461a-effe-4ab5-b164-43a9f56da348-le64.cache-9 (dir: /usr/local/share/fonts)
+cache fallbacks to: /900d461a-effe-4ab5-b164-43a9f56da348-le64.cache-9 (dir: /usr/local/share/fonts)
+cache: /4c599c202bc5c08e2d34565a40eac3b2-le64.cache-9 (dir: /usr/local/share/fonts)
+cache: /4c599c202bc5c08e2d34565a40eac3b2-le64.cache-9 (dir: /usr/local/share/fonts)
+FcDirCacheWriteDir dir "/usr/local/share/fonts" file "/home/default/.cache/fontconfig//4c599c202bc5c08e2d34565a40eac3b2-le64.cache-9"
+cache: /3830d5c3ddfd5cd38a049b759396e72e-le64.cache-9 (dir: /usr/share/fonts)
+cache fallbacks to: /49301cb0-f499-4e0d-b8f2-205f0904ca3f-le64.cache-9 (dir: /usr/share/fonts)
+cache fallbacks to: /49301cb0-f499-4e0d-b8f2-205f0904ca3f-le64.cache-9 (dir: /usr/share/fonts)
+cache fallbacks to: /49301cb0-f499-4e0d-b8f2-205f0904ca3f-le64.cache-9 (dir: /usr/share/fonts)
+cache: /3830d5c3ddfd5cd38a049b759396e72e-le64.cache-9 (dir: /usr/share/fonts)
+cache: /3830d5c3ddfd5cd38a049b759396e72e-le64.cache-9 (dir: /usr/share/fonts)
+FcDirCacheWriteDir dir "/usr/share/fonts" file "/home/default/.cache/fontconfig//3830d5c3ddfd5cd38a049b759396e72e-le64.cache-9"
+cache: /c855463f699352c367813e37f3f70ea7-le64.cache-9 (dir: /usr/share/fonts/X11)
+cache fallbacks to: /737f80c4-fc60-4efd-91c4-d9be5ca3fe1c-le64.cache-9 (dir: /usr/share/fonts/X11)
+cache fallbacks to: /737f80c4-fc60-4efd-91c4-d9be5ca3fe1c-le64.cache-9 (dir: /usr/share/fonts/X11)
+cache fallbacks to: /737f80c4-fc60-4efd-91c4-d9be5ca3fe1c-le64.cache-9 (dir: /usr/share/fonts/X11)
+cache: /c855463f699352c367813e37f3f70ea7-le64.cache-9 (dir: /usr/share/fonts/X11)
+cache: /c855463f699352c367813e37f3f70ea7-le64.cache-9 (dir: /usr/share/fonts/X11)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11" file "/home/default/.cache/fontconfig//c855463f699352c367813e37f3f70ea7-le64.cache-9"
+cache: /32b6488e5b8292a2e95c79d947e009e8-le64.cache-9 (dir: /usr/share/fonts/cMap)
+cache fallbacks to: /a4503bf7-4e25-44e3-8627-419a54df3d18-le64.cache-9 (dir: /usr/share/fonts/cMap)
+cache fallbacks to: /a4503bf7-4e25-44e3-8627-419a54df3d18-le64.cache-9 (dir: /usr/share/fonts/cMap)
+cache fallbacks to: /a4503bf7-4e25-44e3-8627-419a54df3d18-le64.cache-9 (dir: /usr/share/fonts/cMap)
+cache: /32b6488e5b8292a2e95c79d947e009e8-le64.cache-9 (dir: /usr/share/fonts/cMap)
+cache: /32b6488e5b8292a2e95c79d947e009e8-le64.cache-9 (dir: /usr/share/fonts/cMap)
+FcDirCacheWriteDir dir "/usr/share/fonts/cMap" file "/home/default/.cache/fontconfig//32b6488e5b8292a2e95c79d947e009e8-le64.cache-9"
+cache: /57e423e26b20ab21d0f2f29c145174c3-le64.cache-9 (dir: /usr/share/fonts/cmap)
+cache fallbacks to: /66262fe9-7cda-4222-a7bd-aeb271b23c75-le64.cache-9 (dir: /usr/share/fonts/cmap)
+cache fallbacks to: /66262fe9-7cda-4222-a7bd-aeb271b23c75-le64.cache-9 (dir: /usr/share/fonts/cmap)
+cache fallbacks to: /66262fe9-7cda-4222-a7bd-aeb271b23c75-le64.cache-9 (dir: /usr/share/fonts/cmap)
+cache: /57e423e26b20ab21d0f2f29c145174c3-le64.cache-9 (dir: /usr/share/fonts/cmap)
+cache: /57e423e26b20ab21d0f2f29c145174c3-le64.cache-9 (dir: /usr/share/fonts/cmap)
+FcDirCacheWriteDir dir "/usr/share/fonts/cmap" file "/home/default/.cache/fontconfig//57e423e26b20ab21d0f2f29c145174c3-le64.cache-9"
+cache: /573ec803664ed168555e0e8b6d0f0c7f-le64.cache-9 (dir: /usr/share/fonts/opentype)
+cache fallbacks to: /22a7e0f4-b443-4d61-b3d8-506bb2fdfb0a-le64.cache-9 (dir: /usr/share/fonts/opentype)
+cache fallbacks to: /22a7e0f4-b443-4d61-b3d8-506bb2fdfb0a-le64.cache-9 (dir: /usr/share/fonts/opentype)
+cache fallbacks to: /22a7e0f4-b443-4d61-b3d8-506bb2fdfb0a-le64.cache-9 (dir: /usr/share/fonts/opentype)
+cache: /573ec803664ed168555e0e8b6d0f0c7f-le64.cache-9 (dir: /usr/share/fonts/opentype)
+cache: /573ec803664ed168555e0e8b6d0f0c7f-le64.cache-9 (dir: /usr/share/fonts/opentype)
+FcDirCacheWriteDir dir "/usr/share/fonts/opentype" file "/home/default/.cache/fontconfig//573ec803664ed168555e0e8b6d0f0c7f-le64.cache-9"
+cache: /7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-9 (dir: /usr/share/fonts/truetype)
+cache fallbacks to: /10653b95-448e-40a9-bf8e-e7f166848e0e-le64.cache-9 (dir: /usr/share/fonts/truetype)
+cache fallbacks to: /10653b95-448e-40a9-bf8e-e7f166848e0e-le64.cache-9 (dir: /usr/share/fonts/truetype)
+cache fallbacks to: /10653b95-448e-40a9-bf8e-e7f166848e0e-le64.cache-9 (dir: /usr/share/fonts/truetype)
+cache: /7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-9 (dir: /usr/share/fonts/truetype)
+cache: /7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-9 (dir: /usr/share/fonts/truetype)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype" file "/home/default/.cache/fontconfig//7ef2298fde41cc6eeb7af42e48b7d293-le64.cache-9"
+cache: /d82eb4fd963d448e2fcb7d7b793b5df3-le64.cache-9 (dir: /usr/share/fonts/type1)
+cache fallbacks to: /3bf4ace4-e185-4e2c-93dc-1316c38126a8-le64.cache-9 (dir: /usr/share/fonts/type1)
+cache fallbacks to: /3bf4ace4-e185-4e2c-93dc-1316c38126a8-le64.cache-9 (dir: /usr/share/fonts/type1)
+cache fallbacks to: /3bf4ace4-e185-4e2c-93dc-1316c38126a8-le64.cache-9 (dir: /usr/share/fonts/type1)
+cache: /d82eb4fd963d448e2fcb7d7b793b5df3-le64.cache-9 (dir: /usr/share/fonts/type1)
+cache: /d82eb4fd963d448e2fcb7d7b793b5df3-le64.cache-9 (dir: /usr/share/fonts/type1)
+FcDirCacheWriteDir dir "/usr/share/fonts/type1" file "/home/default/.cache/fontconfig//d82eb4fd963d448e2fcb7d7b793b5df3-le64.cache-9"
+cache: /21a99156bb11811cef641abeda519a45-le64.cache-9 (dir: /usr/share/fonts/X11/100dpi)
+cache fallbacks to: /5c02fe9f-1c81-4ab6-8767-df59a79409f2-le64.cache-9 (dir: /usr/share/fonts/X11/100dpi)
+cache fallbacks to: /5c02fe9f-1c81-4ab6-8767-df59a79409f2-le64.cache-9 (dir: /usr/share/fonts/X11/100dpi)
+cache fallbacks to: /5c02fe9f-1c81-4ab6-8767-df59a79409f2-le64.cache-9 (dir: /usr/share/fonts/X11/100dpi)
+cache: /21a99156bb11811cef641abeda519a45-le64.cache-9 (dir: /usr/share/fonts/X11/100dpi)
+
+charsets 358 -> 8 leaves 1564 -> 25
+cache: /21a99156bb11811cef641abeda519a45-le64.cache-9 (dir: /usr/share/fonts/X11/100dpi)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/100dpi" file "/home/default/.cache/fontconfig//21a99156bb11811cef641abeda519a45-le64.cache-9"
+cache: /eeebfc908bd29a90773fd860017aada4-le64.cache-9 (dir: /usr/share/fonts/X11/75dpi)
+cache fallbacks to: /1441cc26-61a0-4194-9338-e3c576caabf8-le64.cache-9 (dir: /usr/share/fonts/X11/75dpi)
+cache fallbacks to: /1441cc26-61a0-4194-9338-e3c576caabf8-le64.cache-9 (dir: /usr/share/fonts/X11/75dpi)
+cache fallbacks to: /1441cc26-61a0-4194-9338-e3c576caabf8-le64.cache-9 (dir: /usr/share/fonts/X11/75dpi)
+cache: /eeebfc908bd29a90773fd860017aada4-le64.cache-9 (dir: /usr/share/fonts/X11/75dpi)
+
+charsets 358 -> 8 leaves 1564 -> 25
+cache: /eeebfc908bd29a90773fd860017aada4-le64.cache-9 (dir: /usr/share/fonts/X11/75dpi)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/75dpi" file "/home/default/.cache/fontconfig//eeebfc908bd29a90773fd860017aada4-le64.cache-9"
+cache: /e13b20fdb08344e0e664864cc2ede53d-le64.cache-9 (dir: /usr/share/fonts/X11/Type1)
+cache fallbacks to: /e1ad1ee2-1c2d-4ff4-9dad-6d1245b19fe7-le64.cache-9 (dir: /usr/share/fonts/X11/Type1)
+cache fallbacks to: /e1ad1ee2-1c2d-4ff4-9dad-6d1245b19fe7-le64.cache-9 (dir: /usr/share/fonts/X11/Type1)
+cache fallbacks to: /e1ad1ee2-1c2d-4ff4-9dad-6d1245b19fe7-le64.cache-9 (dir: /usr/share/fonts/X11/Type1)
+cache: /e13b20fdb08344e0e664864cc2ede53d-le64.cache-9 (dir: /usr/share/fonts/X11/Type1)
+
+charsets 8 -> 1 leaves 64 -> 8
+cache: /e13b20fdb08344e0e664864cc2ede53d-le64.cache-9 (dir: /usr/share/fonts/X11/Type1)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/Type1" file "/home/default/.cache/fontconfig//e13b20fdb08344e0e664864cc2ede53d-le64.cache-9"
+cache: /707971e003b4ae6c8121c3a920e507f5-le64.cache-9 (dir: /usr/share/fonts/X11/encodings)
+cache fallbacks to: /0797c6b8-fadc-4877-bcda-a44e396f15ee-le64.cache-9 (dir: /usr/share/fonts/X11/encodings)
+cache fallbacks to: /0797c6b8-fadc-4877-bcda-a44e396f15ee-le64.cache-9 (dir: /usr/share/fonts/X11/encodings)
+cache fallbacks to: /0797c6b8-fadc-4877-bcda-a44e396f15ee-le64.cache-9 (dir: /usr/share/fonts/X11/encodings)
+cache: /707971e003b4ae6c8121c3a920e507f5-le64.cache-9 (dir: /usr/share/fonts/X11/encodings)
+cache: /707971e003b4ae6c8121c3a920e507f5-le64.cache-9 (dir: /usr/share/fonts/X11/encodings)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/encodings" file "/home/default/.cache/fontconfig//707971e003b4ae6c8121c3a920e507f5-le64.cache-9"
+cache: /cabbd14511b9e8a55e92af97fb3a0461-le64.cache-9 (dir: /usr/share/fonts/X11/misc)
+cache fallbacks to: /cefcc52f-e4cb-43c1-a3b0-387c511b7034-le64.cache-9 (dir: /usr/share/fonts/X11/misc)
+cache fallbacks to: /cefcc52f-e4cb-43c1-a3b0-387c511b7034-le64.cache-9 (dir: /usr/share/fonts/X11/misc)
+cache fallbacks to: /cefcc52f-e4cb-43c1-a3b0-387c511b7034-le64.cache-9 (dir: /usr/share/fonts/X11/misc)
+cache: /cabbd14511b9e8a55e92af97fb3a0461-le64.cache-9 (dir: /usr/share/fonts/X11/misc)
+
+charsets 125 -> 37 leaves 1411 -> 539
+cache: /cabbd14511b9e8a55e92af97fb3a0461-le64.cache-9 (dir: /usr/share/fonts/X11/misc)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/misc" file "/home/default/.cache/fontconfig//cabbd14511b9e8a55e92af97fb3a0461-le64.cache-9"
+cache: /fe547fea3a41b43a38975d292a2b19c7-le64.cache-9 (dir: /usr/share/fonts/X11/util)
+cache fallbacks to: /e300a035-af66-4352-a0a8-2bfdf4cb3614-le64.cache-9 (dir: /usr/share/fonts/X11/util)
+cache fallbacks to: /e300a035-af66-4352-a0a8-2bfdf4cb3614-le64.cache-9 (dir: /usr/share/fonts/X11/util)
+cache fallbacks to: /e300a035-af66-4352-a0a8-2bfdf4cb3614-le64.cache-9 (dir: /usr/share/fonts/X11/util)
+cache: /fe547fea3a41b43a38975d292a2b19c7-le64.cache-9 (dir: /usr/share/fonts/X11/util)
+cache: /fe547fea3a41b43a38975d292a2b19c7-le64.cache-9 (dir: /usr/share/fonts/X11/util)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/util" file "/home/default/.cache/fontconfig//fe547fea3a41b43a38975d292a2b19c7-le64.cache-9"
+cache: /f1f2465696798768e9653f19e17ccdc8-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-cns1)
+cache fallbacks to: /351a5234-289d-4a49-a84e-b1f6fd7ce1df-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-cns1)
+cache fallbacks to: /351a5234-289d-4a49-a84e-b1f6fd7ce1df-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-cns1)
+cache fallbacks to: /351a5234-289d-4a49-a84e-b1f6fd7ce1df-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-cns1)
+cache: /f1f2465696798768e9653f19e17ccdc8-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-cns1)
+cache: /f1f2465696798768e9653f19e17ccdc8-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-cns1)
+FcDirCacheWriteDir dir "/usr/share/fonts/cmap/adobe-cns1" file "/home/default/.cache/fontconfig//f1f2465696798768e9653f19e17ccdc8-le64.cache-9"
+cache: /95530828ff6c81d309f8258d8d02a23e-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-gb1)
+cache fallbacks to: /c62d7fe0-98c0-4ce6-91ba-0cc7860c4f22-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-gb1)
+cache fallbacks to: /c62d7fe0-98c0-4ce6-91ba-0cc7860c4f22-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-gb1)
+cache fallbacks to: /c62d7fe0-98c0-4ce6-91ba-0cc7860c4f22-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-gb1)
+cache: /95530828ff6c81d309f8258d8d02a23e-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-gb1)
+cache: /95530828ff6c81d309f8258d8d02a23e-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-gb1)
+FcDirCacheWriteDir dir "/usr/share/fonts/cmap/adobe-gb1" file "/home/default/.cache/fontconfig//95530828ff6c81d309f8258d8d02a23e-le64.cache-9"
+cache: /d3e5c4ee2ceb1fc347f91d4cefc53bc0-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan1)
+cache fallbacks to: /afbda480-0c11-4e9d-ab9e-4ec1954362ae-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan1)
+cache fallbacks to: /afbda480-0c11-4e9d-ab9e-4ec1954362ae-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan1)
+cache fallbacks to: /afbda480-0c11-4e9d-ab9e-4ec1954362ae-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan1)
+cache: /d3e5c4ee2ceb1fc347f91d4cefc53bc0-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan1)
+cache: /d3e5c4ee2ceb1fc347f91d4cefc53bc0-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan1)
+FcDirCacheWriteDir dir "/usr/share/fonts/cmap/adobe-japan1" file "/home/default/.cache/fontconfig//d3e5c4ee2ceb1fc347f91d4cefc53bc0-le64.cache-9"
+cache: /e52a45a1c8c8fe895fc0fc8c4e6999b8-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan2)
+cache fallbacks to: /37cbbc59-23ca-4a27-acb4-304979f95ee5-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan2)
+cache fallbacks to: /37cbbc59-23ca-4a27-acb4-304979f95ee5-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan2)
+cache fallbacks to: /37cbbc59-23ca-4a27-acb4-304979f95ee5-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan2)
+cache: /e52a45a1c8c8fe895fc0fc8c4e6999b8-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan2)
+cache: /e52a45a1c8c8fe895fc0fc8c4e6999b8-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-japan2)
+FcDirCacheWriteDir dir "/usr/share/fonts/cmap/adobe-japan2" file "/home/default/.cache/fontconfig//e52a45a1c8c8fe895fc0fc8c4e6999b8-le64.cache-9"
+cache: /188ac73a183f12857f63bb60a4a6d603-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-korea1)
+cache fallbacks to: /bbb97bb0-9183-4189-bc7c-79ceb6c9ecd1-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-korea1)
+cache fallbacks to: /bbb97bb0-9183-4189-bc7c-79ceb6c9ecd1-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-korea1)
+cache fallbacks to: /bbb97bb0-9183-4189-bc7c-79ceb6c9ecd1-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-korea1)
+cache: /188ac73a183f12857f63bb60a4a6d603-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-korea1)
+cache: /188ac73a183f12857f63bb60a4a6d603-le64.cache-9 (dir: /usr/share/fonts/cmap/adobe-korea1)
+FcDirCacheWriteDir dir "/usr/share/fonts/cmap/adobe-korea1" file "/home/default/.cache/fontconfig//188ac73a183f12857f63bb60a4a6d603-le64.cache-9"
+cache: /62f91419b9ebdb6975e7e41ab6412357-le64.cache-9 (dir: /usr/share/fonts/opentype/cantarell)
+cache fallbacks to: /520f5c59-d571-47f8-b5e5-8d6bec86f169-le64.cache-9 (dir: /usr/share/fonts/opentype/cantarell)
+cache fallbacks to: /520f5c59-d571-47f8-b5e5-8d6bec86f169-le64.cache-9 (dir: /usr/share/fonts/opentype/cantarell)
+cache fallbacks to: /520f5c59-d571-47f8-b5e5-8d6bec86f169-le64.cache-9 (dir: /usr/share/fonts/opentype/cantarell)
+cache: /62f91419b9ebdb6975e7e41ab6412357-le64.cache-9 (dir: /usr/share/fonts/opentype/cantarell)
+
+charsets 5 -> 1 leaves 75 -> 15
+cache: /62f91419b9ebdb6975e7e41ab6412357-le64.cache-9 (dir: /usr/share/fonts/opentype/cantarell)
+FcDirCacheWriteDir dir "/usr/share/fonts/opentype/cantarell" file "/home/default/.cache/fontconfig//62f91419b9ebdb6975e7e41ab6412357-le64.cache-9"
+cache: /bf5263cd9a9a00c5737c18651b5500c8-le64.cache-9 (dir: /usr/share/fonts/opentype/terminus)
+cache fallbacks to: /fa886241-8d70-4b66-9b57-0535630be513-le64.cache-9 (dir: /usr/share/fonts/opentype/terminus)
+cache fallbacks to: /fa886241-8d70-4b66-9b57-0535630be513-le64.cache-9 (dir: /usr/share/fonts/opentype/terminus)
+cache fallbacks to: /fa886241-8d70-4b66-9b57-0535630be513-le64.cache-9 (dir: /usr/share/fonts/opentype/terminus)
+cache: /bf5263cd9a9a00c5737c18651b5500c8-le64.cache-9 (dir: /usr/share/fonts/opentype/terminus)
+
+charsets 4 -> 1 leaves 68 -> 17
+cache: /bf5263cd9a9a00c5737c18651b5500c8-le64.cache-9 (dir: /usr/share/fonts/opentype/terminus)
+FcDirCacheWriteDir dir "/usr/share/fonts/opentype/terminus" file "/home/default/.cache/fontconfig//bf5263cd9a9a00c5737c18651b5500c8-le64.cache-9"
+cache: /6cc790b63b123a6a96ee260fcdad32a9-le64.cache-9 (dir: /usr/share/fonts/opentype/urw-base35)
+cache fallbacks to: /95e50efe-520a-4ef1-8269-96353e4506cb-le64.cache-9 (dir: /usr/share/fonts/opentype/urw-base35)
+cache fallbacks to: /95e50efe-520a-4ef1-8269-96353e4506cb-le64.cache-9 (dir: /usr/share/fonts/opentype/urw-base35)
+cache fallbacks to: /95e50efe-520a-4ef1-8269-96353e4506cb-le64.cache-9 (dir: /usr/share/fonts/opentype/urw-base35)
+cache: /6cc790b63b123a6a96ee260fcdad32a9-le64.cache-9 (dir: /usr/share/fonts/opentype/urw-base35)
+
+charsets 35 -> 3 leaves 497 -> 17
+cache: /6cc790b63b123a6a96ee260fcdad32a9-le64.cache-9 (dir: /usr/share/fonts/opentype/urw-base35)
+FcDirCacheWriteDir dir "/usr/share/fonts/opentype/urw-base35" file "/home/default/.cache/fontconfig//6cc790b63b123a6a96ee260fcdad32a9-le64.cache-9"
+cache: /d432f308493b1caa3346f0d53434ad3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on)
+cache fallbacks to: /fe385482-1dce-49b2-9bb7-5b85cb43c530-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on)
+cache fallbacks to: /fe385482-1dce-49b2-9bb7-5b85cb43c530-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on)
+cache fallbacks to: /fe385482-1dce-49b2-9bb7-5b85cb43c530-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on)
+cache: /d432f308493b1caa3346f0d53434ad3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on)
+
+charsets 8 -> 5 leaves 65 -> 32
+cache: /d432f308493b1caa3346f0d53434ad3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on" file "/home/default/.cache/fontconfig//d432f308493b1caa3346f0d53434ad3d-le64.cache-9"
+cache: /d589a48862398ed80a3d6066f4f56f4c-le64.cache-9 (dir: /usr/share/fonts/truetype/dejavu)
+cache fallbacks to: /f2c53c2c-6800-41ce-a9bd-e1096892f82f-le64.cache-9 (dir: /usr/share/fonts/truetype/dejavu)
+cache fallbacks to: /f2c53c2c-6800-41ce-a9bd-e1096892f82f-le64.cache-9 (dir: /usr/share/fonts/truetype/dejavu)
+cache fallbacks to: /f2c53c2c-6800-41ce-a9bd-e1096892f82f-le64.cache-9 (dir: /usr/share/fonts/truetype/dejavu)
+cache: /d589a48862398ed80a3d6066f4f56f4c-le64.cache-9 (dir: /usr/share/fonts/truetype/dejavu)
+
+charsets 22 -> 14 leaves 858 -> 171
+cache: /d589a48862398ed80a3d6066f4f56f4c-le64.cache-9 (dir: /usr/share/fonts/truetype/dejavu)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/dejavu" file "/home/default/.cache/fontconfig//d589a48862398ed80a3d6066f4f56f4c-le64.cache-9"
+cache: /3f7329c5293ffd510edef78f73874cfd-le64.cache-9 (dir: /usr/share/fonts/truetype/droid)
+cache fallbacks to: /437b4974-fd6b-47aa-af5c-d671a2b3288d-le64.cache-9 (dir: /usr/share/fonts/truetype/droid)
+cache fallbacks to: /437b4974-fd6b-47aa-af5c-d671a2b3288d-le64.cache-9 (dir: /usr/share/fonts/truetype/droid)
+cache fallbacks to: /437b4974-fd6b-47aa-af5c-d671a2b3288d-le64.cache-9 (dir: /usr/share/fonts/truetype/droid)
+cache: /3f7329c5293ffd510edef78f73874cfd-le64.cache-9 (dir: /usr/share/fonts/truetype/droid)
+
+charsets 1 -> 1 leaves 123 -> 17
+cache: /3f7329c5293ffd510edef78f73874cfd-le64.cache-9 (dir: /usr/share/fonts/truetype/droid)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/droid" file "/home/default/.cache/fontconfig//3f7329c5293ffd510edef78f73874cfd-le64.cache-9"
+cache: /9e3d653e09b8ab710216400cb7e94aab-le64.cache-9 (dir: /usr/share/fonts/truetype/firacode)
+cache fallbacks to: /4a9eadfe-c5bc-4b34-8297-308085549795-le64.cache-9 (dir: /usr/share/fonts/truetype/firacode)
+cache fallbacks to: /4a9eadfe-c5bc-4b34-8297-308085549795-le64.cache-9 (dir: /usr/share/fonts/truetype/firacode)
+cache fallbacks to: /4a9eadfe-c5bc-4b34-8297-308085549795-le64.cache-9 (dir: /usr/share/fonts/truetype/firacode)
+cache: /9e3d653e09b8ab710216400cb7e94aab-le64.cache-9 (dir: /usr/share/fonts/truetype/firacode)
+
+charsets 6 -> 1 leaves 150 -> 25
+cache: /9e3d653e09b8ab710216400cb7e94aab-le64.cache-9 (dir: /usr/share/fonts/truetype/firacode)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/firacode" file "/home/default/.cache/fontconfig//9e3d653e09b8ab710216400cb7e94aab-le64.cache-9"
+cache: /d52a8644073d54c13679302ca1180695-le64.cache-9 (dir: /usr/share/fonts/truetype/freefont)
+cache fallbacks to: /d7fe4cc5-8e4b-449f-87ae-d2877842170f-le64.cache-9 (dir: /usr/share/fonts/truetype/freefont)
+cache fallbacks to: /d7fe4cc5-8e4b-449f-87ae-d2877842170f-le64.cache-9 (dir: /usr/share/fonts/truetype/freefont)
+cache fallbacks to: /d7fe4cc5-8e4b-449f-87ae-d2877842170f-le64.cache-9 (dir: /usr/share/fonts/truetype/freefont)
+cache: /d52a8644073d54c13679302ca1180695-le64.cache-9 (dir: /usr/share/fonts/truetype/freefont)
+
+charsets 12 -> 12 leaves 332 -> 173
+cache: /d52a8644073d54c13679302ca1180695-le64.cache-9 (dir: /usr/share/fonts/truetype/freefont)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/freefont" file "/home/default/.cache/fontconfig//d52a8644073d54c13679302ca1180695-le64.cache-9"
+cache: /bf3b770c553c462765856025a94f1ce6-le64.cache-9 (dir: /usr/share/fonts/truetype/lato)
+cache fallbacks to: /cd32a1c0-ac44-4db8-8162-2d55894acd53-le64.cache-9 (dir: /usr/share/fonts/truetype/lato)
+cache fallbacks to: /cd32a1c0-ac44-4db8-8162-2d55894acd53-le64.cache-9 (dir: /usr/share/fonts/truetype/lato)
+cache fallbacks to: /cd32a1c0-ac44-4db8-8162-2d55894acd53-le64.cache-9 (dir: /usr/share/fonts/truetype/lato)
+cache: /bf3b770c553c462765856025a94f1ce6-le64.cache-9 (dir: /usr/share/fonts/truetype/lato)
+
+charsets 18 -> 1 leaves 432 -> 23
+cache: /bf3b770c553c462765856025a94f1ce6-le64.cache-9 (dir: /usr/share/fonts/truetype/lato)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/lato" file "/home/default/.cache/fontconfig//bf3b770c553c462765856025a94f1ce6-le64.cache-9"
+cache: /3047814df9a2f067bd2d96a2b9c36e5a-le64.cache-9 (dir: /usr/share/fonts/truetype/liberation)
+cache fallbacks to: /b3ebaa06-e0aa-4f7b-9d6b-431c41b0542c-le64.cache-9 (dir: /usr/share/fonts/truetype/liberation)
+cache fallbacks to: /b3ebaa06-e0aa-4f7b-9d6b-431c41b0542c-le64.cache-9 (dir: /usr/share/fonts/truetype/liberation)
+cache fallbacks to: /b3ebaa06-e0aa-4f7b-9d6b-431c41b0542c-le64.cache-9 (dir: /usr/share/fonts/truetype/liberation)
+cache: /3047814df9a2f067bd2d96a2b9c36e5a-le64.cache-9 (dir: /usr/share/fonts/truetype/liberation)
+
+charsets 16 -> 4 leaves 220 -> 16
+cache: /3047814df9a2f067bd2d96a2b9c36e5a-le64.cache-9 (dir: /usr/share/fonts/truetype/liberation)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/liberation" file "/home/default/.cache/fontconfig//3047814df9a2f067bd2d96a2b9c36e5a-le64.cache-9"
+cache: /c57959a16110560c8d0fcea73374aeeb-le64.cache-9 (dir: /usr/share/fonts/truetype/lyx)
+cache fallbacks to: /fb6b49a5-1c11-4f43-b339-b17b790856d7-le64.cache-9 (dir: /usr/share/fonts/truetype/lyx)
+cache fallbacks to: /fb6b49a5-1c11-4f43-b339-b17b790856d7-le64.cache-9 (dir: /usr/share/fonts/truetype/lyx)
+cache fallbacks to: /fb6b49a5-1c11-4f43-b339-b17b790856d7-le64.cache-9 (dir: /usr/share/fonts/truetype/lyx)
+cache: /c57959a16110560c8d0fcea73374aeeb-le64.cache-9 (dir: /usr/share/fonts/truetype/lyx)
+cache: /c57959a16110560c8d0fcea73374aeeb-le64.cache-9 (dir: /usr/share/fonts/truetype/lyx)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/lyx" file "/home/default/.cache/fontconfig//c57959a16110560c8d0fcea73374aeeb-le64.cache-9"
+cache: /0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9 (dir: /usr/share/fonts/truetype/noto)
+cache fallbacks to: /435b79b8-91f9-4e45-9195-22e855539ff3-le64.cache-9 (dir: /usr/share/fonts/truetype/noto)
+cache fallbacks to: /435b79b8-91f9-4e45-9195-22e855539ff3-le64.cache-9 (dir: /usr/share/fonts/truetype/noto)
+cache fallbacks to: /435b79b8-91f9-4e45-9195-22e855539ff3-le64.cache-9 (dir: /usr/share/fonts/truetype/noto)
+cache: /0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9 (dir: /usr/share/fonts/truetype/noto)
+
+charsets 3 -> 2 leaves 77 -> 41
+cache: /0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9 (dir: /usr/share/fonts/truetype/noto)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/noto" file "/home/default/.cache/fontconfig//0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9"
+cache: /c3bb64600bf7a4aa73b55dc8bb82b27b-le64.cache-9 (dir: /usr/share/fonts/truetype/quicksand)
+cache fallbacks to: /cbe970b1-c691-4249-8b90-ef9a5ad81582-le64.cache-9 (dir: /usr/share/fonts/truetype/quicksand)
+cache fallbacks to: /cbe970b1-c691-4249-8b90-ef9a5ad81582-le64.cache-9 (dir: /usr/share/fonts/truetype/quicksand)
+cache fallbacks to: /cbe970b1-c691-4249-8b90-ef9a5ad81582-le64.cache-9 (dir: /usr/share/fonts/truetype/quicksand)
+cache: /c3bb64600bf7a4aa73b55dc8bb82b27b-le64.cache-9 (dir: /usr/share/fonts/truetype/quicksand)
+
+charsets 4 -> 1 leaves 40 -> 10
+cache: /c3bb64600bf7a4aa73b55dc8bb82b27b-le64.cache-9 (dir: /usr/share/fonts/truetype/quicksand)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/quicksand" file "/home/default/.cache/fontconfig//c3bb64600bf7a4aa73b55dc8bb82b27b-le64.cache-9"
+cache: /01e7edc986944cbaec56d585c173ffaf-le64.cache-9 (dir: /usr/share/fonts/truetype/stencil)
+cache fallbacks to: /260ec1ef-19de-47ca-8c6b-73f34c3296d5-le64.cache-9 (dir: /usr/share/fonts/truetype/stencil)
+cache fallbacks to: /260ec1ef-19de-47ca-8c6b-73f34c3296d5-le64.cache-9 (dir: /usr/share/fonts/truetype/stencil)
+cache fallbacks to: /260ec1ef-19de-47ca-8c6b-73f34c3296d5-le64.cache-9 (dir: /usr/share/fonts/truetype/stencil)
+cache: /01e7edc986944cbaec56d585c173ffaf-le64.cache-9 (dir: /usr/share/fonts/truetype/stencil)
+
+charsets 3 -> 3 leaves 27 -> 17
+cache: /01e7edc986944cbaec56d585c173ffaf-le64.cache-9 (dir: /usr/share/fonts/truetype/stencil)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/stencil" file "/home/default/.cache/fontconfig//01e7edc986944cbaec56d585c173ffaf-le64.cache-9"
+cache: /de156ccd2eddbdc19d37a45b8b2aac9c-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-bitstream-vera)
+cache fallbacks to: /4ee8d185-e994-4f36-a204-8f2884ca1022-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-bitstream-vera)
+cache fallbacks to: /4ee8d185-e994-4f36-a204-8f2884ca1022-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-bitstream-vera)
+cache fallbacks to: /4ee8d185-e994-4f36-a204-8f2884ca1022-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-bitstream-vera)
+cache: /de156ccd2eddbdc19d37a45b8b2aac9c-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-bitstream-vera)
+
+charsets 10 -> 1 leaves 90 -> 9
+cache: /de156ccd2eddbdc19d37a45b8b2aac9c-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-bitstream-vera)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/ttf-bitstream-vera" file "/home/default/.cache/fontconfig//de156ccd2eddbdc19d37a45b8b2aac9c-le64.cache-9"
+cache: /6d41288fd70b0be22e8c3a91e032eec0-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-dejavu)
+cache fallbacks to: /b9562717-4ac2-414b-810f-345054a769e1-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-dejavu)
+cache fallbacks to: /b9562717-4ac2-414b-810f-345054a769e1-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-dejavu)
+cache fallbacks to: /b9562717-4ac2-414b-810f-345054a769e1-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-dejavu)
+cache: /6d41288fd70b0be22e8c3a91e032eec0-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-dejavu)
+cache: /6d41288fd70b0be22e8c3a91e032eec0-le64.cache-9 (dir: /usr/share/fonts/truetype/ttf-dejavu)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/ttf-dejavu" file "/home/default/.cache/fontconfig//6d41288fd70b0be22e8c3a91e032eec0-le64.cache-9"
+cache: /945677eb7aeaf62f1d50efc3fb3ec7d8-le64.cache-9 (dir: /usr/share/fonts/type1/gsfonts)
+cache fallbacks to: /1a5aa582-8865-4f70-b22f-060ef1698bda-le64.cache-9 (dir: /usr/share/fonts/type1/gsfonts)
+cache fallbacks to: /1a5aa582-8865-4f70-b22f-060ef1698bda-le64.cache-9 (dir: /usr/share/fonts/type1/gsfonts)
+cache fallbacks to: /1a5aa582-8865-4f70-b22f-060ef1698bda-le64.cache-9 (dir: /usr/share/fonts/type1/gsfonts)
+cache: /945677eb7aeaf62f1d50efc3fb3ec7d8-le64.cache-9 (dir: /usr/share/fonts/type1/gsfonts)
+cache: /945677eb7aeaf62f1d50efc3fb3ec7d8-le64.cache-9 (dir: /usr/share/fonts/type1/gsfonts)
+FcDirCacheWriteDir dir "/usr/share/fonts/type1/gsfonts" file "/home/default/.cache/fontconfig//945677eb7aeaf62f1d50efc3fb3ec7d8-le64.cache-9"
+cache: /a4e60e8d1e10d2fdff3fe3037a1845fb-le64.cache-9 (dir: /usr/share/fonts/type1/urw-base35)
+cache fallbacks to: /4368ae84-f649-485b-a27c-241ec04b0b2b-le64.cache-9 (dir: /usr/share/fonts/type1/urw-base35)
+cache fallbacks to: /4368ae84-f649-485b-a27c-241ec04b0b2b-le64.cache-9 (dir: /usr/share/fonts/type1/urw-base35)
+cache fallbacks to: /4368ae84-f649-485b-a27c-241ec04b0b2b-le64.cache-9 (dir: /usr/share/fonts/type1/urw-base35)
+cache: /a4e60e8d1e10d2fdff3fe3037a1845fb-le64.cache-9 (dir: /usr/share/fonts/type1/urw-base35)
+
+charsets 35 -> 3 leaves 512 -> 32
+cache: /a4e60e8d1e10d2fdff3fe3037a1845fb-le64.cache-9 (dir: /usr/share/fonts/type1/urw-base35)
+FcDirCacheWriteDir dir "/usr/share/fonts/type1/urw-base35" file "/home/default/.cache/fontconfig//a4e60e8d1e10d2fdff3fe3037a1845fb-le64.cache-9"
+cache: /6333f38776742d18e214673cd2c24e34-le64.cache-9 (dir: /usr/share/fonts/X11/encodings/large)
+cache fallbacks to: /fc58b35d-b357-49a7-8e91-569958416ccb-le64.cache-9 (dir: /usr/share/fonts/X11/encodings/large)
+cache fallbacks to: /fc58b35d-b357-49a7-8e91-569958416ccb-le64.cache-9 (dir: /usr/share/fonts/X11/encodings/large)
+cache fallbacks to: /fc58b35d-b357-49a7-8e91-569958416ccb-le64.cache-9 (dir: /usr/share/fonts/X11/encodings/large)
+cache: /6333f38776742d18e214673cd2c24e34-le64.cache-9 (dir: /usr/share/fonts/X11/encodings/large)
+cache: /6333f38776742d18e214673cd2c24e34-le64.cache-9 (dir: /usr/share/fonts/X11/encodings/large)
+FcDirCacheWriteDir dir "/usr/share/fonts/X11/encodings/large" file "/home/default/.cache/fontconfig//6333f38776742d18e214673cd2c24e34-le64.cache-9"
+cache: /60f10a1e7ce8a37d2e0c0779a985fed5-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe)
+cache fallbacks to: /b6c9a159-2116-4b15-8345-8d953bfb4d1d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe)
+cache fallbacks to: /b6c9a159-2116-4b15-8345-8d953bfb4d1d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe)
+cache fallbacks to: /b6c9a159-2116-4b15-8345-8d953bfb4d1d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe)
+cache: /60f10a1e7ce8a37d2e0c0779a985fed5-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe)
+cache: /60f10a1e7ce8a37d2e0c0779a985fed5-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/aardvarkcafe" file "/home/default/.cache/fontconfig//60f10a1e7ce8a37d2e0c0779a985fed5-le64.cache-9"
+cache: /a8a7cf51f74ac5e9baabeac6a12953f2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa)
+cache fallbacks to: /3a0736a0-35cd-47aa-8d2c-5074c4988bbe-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa)
+cache fallbacks to: /3a0736a0-35cd-47aa-8d2c-5074c4988bbe-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa)
+cache fallbacks to: /3a0736a0-35cd-47aa-8d2c-5074c4988bbe-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa)
+cache: /a8a7cf51f74ac5e9baabeac6a12953f2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa)
+cache: /a8a7cf51f74ac5e9baabeac6a12953f2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/abscissa" file "/home/default/.cache/fontconfig//a8a7cf51f74ac5e9baabeac6a12953f2-le64.cache-9"
+cache: /1117e9eaf9541f389446985f8b57c152-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident)
+cache fallbacks to: /3b039486-171f-4861-8f52-f3570b44606c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident)
+cache fallbacks to: /3b039486-171f-4861-8f52-f3570b44606c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident)
+cache fallbacks to: /3b039486-171f-4861-8f52-f3570b44606c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident)
+cache: /1117e9eaf9541f389446985f8b57c152-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident)
+cache: /1117e9eaf9541f389446985f8b57c152-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/accidentalpresident" file "/home/default/.cache/fontconfig//1117e9eaf9541f389446985f8b57c152-le64.cache-9"
+cache: /aca6f8ec6af05c5eb155def28be9f3a7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acorn_initials)
+cache fallbacks to: /447d314f-95c7-4306-835f-6ae9e3d10d0a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acorn_initials)
+cache fallbacks to: /447d314f-95c7-4306-835f-6ae9e3d10d0a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acorn_initials)
+cache fallbacks to: /447d314f-95c7-4306-835f-6ae9e3d10d0a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acorn_initials)
+cache: /aca6f8ec6af05c5eb155def28be9f3a7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acorn_initials)
+
+charsets 1 -> 1 leaves 2 -> 2
+cache: /aca6f8ec6af05c5eb155def28be9f3a7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acorn_initials)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/acorn_initials" file "/home/default/.cache/fontconfig//aca6f8ec6af05c5eb155def28be9f3a7-le64.cache-9"
+cache: /8e1e332b884d749870062154f6a6bcd8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/action_jackson)
+cache fallbacks to: /4a243f2b-2cc0-44b8-ad65-c1e116460aaa-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/action_jackson)
+cache fallbacks to: /4a243f2b-2cc0-44b8-ad65-c1e116460aaa-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/action_jackson)
+cache fallbacks to: /4a243f2b-2cc0-44b8-ad65-c1e116460aaa-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/action_jackson)
+cache: /8e1e332b884d749870062154f6a6bcd8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/action_jackson)
+
+charsets 1 -> 1 leaves 2 -> 2
+cache: /8e1e332b884d749870062154f6a6bcd8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/action_jackson)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/action_jackson" file "/home/default/.cache/fontconfig//8e1e332b884d749870062154f6a6bcd8-le64.cache-9"
+cache: /041d6dfa8c53ba25539e5f24168b30f2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman)
+cache fallbacks to: /f6fd3919-6b12-443a-aba2-b44566ccd5b2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman)
+cache fallbacks to: /f6fd3919-6b12-443a-aba2-b44566ccd5b2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman)
+cache fallbacks to: /f6fd3919-6b12-443a-aba2-b44566ccd5b2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman)
+cache: /041d6dfa8c53ba25539e5f24168b30f2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman)
+cache: /041d6dfa8c53ba25539e5f24168b30f2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/actionman" file "/home/default/.cache/fontconfig//041d6dfa8c53ba25539e5f24168b30f2-le64.cache-9"
+cache: /44f4aacda911199d753b51dda4a4b7c2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest)
+cache fallbacks to: /17e9fc95-5c87-4c14-8b39-1e16b632205c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest)
+cache fallbacks to: /17e9fc95-5c87-4c14-8b39-1e16b632205c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest)
+cache fallbacks to: /17e9fc95-5c87-4c14-8b39-1e16b632205c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest)
+cache: /44f4aacda911199d753b51dda4a4b7c2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest)
+cache: /44f4aacda911199d753b51dda4a4b7c2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/acutabovetherest" file "/home/default/.cache/fontconfig//44f4aacda911199d753b51dda4a4b7c2-le64.cache-9"
+cache: /19eebc3ab73be6e4a11f2f226e134040-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/add_electric_city)
+cache fallbacks to: /19dd86c2-5fa1-482f-bcba-b2faf0f7f203-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/add_electric_city)
+cache fallbacks to: /19dd86c2-5fa1-482f-bcba-b2faf0f7f203-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/add_electric_city)
+cache fallbacks to: /19dd86c2-5fa1-482f-bcba-b2faf0f7f203-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/add_electric_city)
+cache: /19eebc3ab73be6e4a11f2f226e134040-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/add_electric_city)
+cache: /19eebc3ab73be6e4a11f2f226e134040-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/add_electric_city)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/add_electric_city" file "/home/default/.cache/fontconfig//19eebc3ab73be6e4a11f2f226e134040-le64.cache-9"
+cache: /97ba08af69ca4850a0c966cf3b529d3a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aerosol)
+cache fallbacks to: /08078f45-90ba-437f-981d-e7e8a999fde8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aerosol)
+cache fallbacks to: /08078f45-90ba-437f-981d-e7e8a999fde8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aerosol)
+cache fallbacks to: /08078f45-90ba-437f-981d-e7e8a999fde8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aerosol)
+cache: /97ba08af69ca4850a0c966cf3b529d3a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aerosol)
+
+charsets 1 -> 1 leaves 9 -> 9
+cache: /97ba08af69ca4850a0c966cf3b529d3a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aerosol)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/aerosol" file "/home/default/.cache/fontconfig//97ba08af69ca4850a0c966cf3b529d3a-le64.cache-9"
+cache: /fd100f9cd4d34255258470be663c9100-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut)
+cache fallbacks to: /c367eb9b-5430-4068-b3ec-15f5eec04027-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut)
+cache fallbacks to: /c367eb9b-5430-4068-b3ec-15f5eec04027-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut)
+cache fallbacks to: /c367eb9b-5430-4068-b3ec-15f5eec04027-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut)
+cache: /fd100f9cd4d34255258470be663c9100-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut)
+cache: /fd100f9cd4d34255258470be663c9100-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/aircut" file "/home/default/.cache/fontconfig//fd100f9cd4d34255258470be663c9100-le64.cache-9"
+cache: /4ae7d11394b16e9fae8650068894b52e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse)
+cache fallbacks to: /bc9f298a-7f02-4c37-ab00-ea79dec6293a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse)
+cache fallbacks to: /bc9f298a-7f02-4c37-ab00-ea79dec6293a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse)
+cache fallbacks to: /bc9f298a-7f02-4c37-ab00-ea79dec6293a-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse)
+cache: /4ae7d11394b16e9fae8650068894b52e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse)
+cache: /4ae7d11394b16e9fae8650068894b52e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/airmillhouse" file "/home/default/.cache/fontconfig//4ae7d11394b16e9fae8650068894b52e-le64.cache-9"
+cache: /1ef7577abd7bd3d262bcb3ffb1a37251-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream)
+cache fallbacks to: /8e9c51cc-f5b1-480f-b311-41b562c65702-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream)
+cache fallbacks to: /8e9c51cc-f5b1-480f-b311-41b562c65702-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream)
+cache fallbacks to: /8e9c51cc-f5b1-480f-b311-41b562c65702-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream)
+cache: /1ef7577abd7bd3d262bcb3ffb1a37251-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream)
+cache: /1ef7577abd7bd3d262bcb3ffb1a37251-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/airstream" file "/home/default/.cache/fontconfig//1ef7577abd7bd3d262bcb3ffb1a37251-le64.cache-9"
+cache: /1a61d4e635be29e1ddc9dea63256d553-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ardour)
+cache fallbacks to: /ef275096-c09a-4f19-8da4-e6807b2127f7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ardour)
+cache fallbacks to: /ef275096-c09a-4f19-8da4-e6807b2127f7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ardour)
+cache fallbacks to: /ef275096-c09a-4f19-8da4-e6807b2127f7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ardour)
+cache: /1a61d4e635be29e1ddc9dea63256d553-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ardour)
+
+charsets 3 -> 2 leaves 23 -> 14
+cache: /1a61d4e635be29e1ddc9dea63256d553-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ardour)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/ardour" file "/home/default/.cache/fontconfig//1a61d4e635be29e1ddc9dea63256d553-le64.cache-9"
+cache: /880a9b9ab7f6c47270768681b75d3e20-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology)
+cache fallbacks to: /78ec97b8-ec14-4352-89c8-1e9aed1e62e8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology)
+cache fallbacks to: /78ec97b8-ec14-4352-89c8-1e9aed1e62e8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology)
+cache fallbacks to: /78ec97b8-ec14-4352-89c8-1e9aed1e62e8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology)
+cache: /880a9b9ab7f6c47270768681b75d3e20-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology)
+cache: /880a9b9ab7f6c47270768681b75d3e20-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/ayummyapology" file "/home/default/.cache/fontconfig//880a9b9ab7f6c47270768681b75d3e20-le64.cache-9"
+cache: /5a1e124d41013b5b0829e0dcd01e7d5e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/bonzai)
+cache fallbacks to: /41557dfd-8fa8-4dd2-9985-de65a0ff73bc-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/bonzai)
+cache fallbacks to: /41557dfd-8fa8-4dd2-9985-de65a0ff73bc-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/bonzai)
+cache fallbacks to: /41557dfd-8fa8-4dd2-9985-de65a0ff73bc-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/bonzai)
+cache: /5a1e124d41013b5b0829e0dcd01e7d5e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/bonzai)
+
+charsets 1 -> 1 leaves 1 -> 1
+cache: /5a1e124d41013b5b0829e0dcd01e7d5e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/bonzai)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/bonzai" file "/home/default/.cache/fontconfig//5a1e124d41013b5b0829e0dcd01e7d5e-le64.cache-9"
+cache: /04ccf96ae0aa0c035f2ecbfdfa2d21b1-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/brock_script)
+cache fallbacks to: /f4b29ad7-bd06-4af7-b418-f4bb11ec55bf-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/brock_script)
+cache fallbacks to: /f4b29ad7-bd06-4af7-b418-f4bb11ec55bf-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/brock_script)
+cache fallbacks to: /f4b29ad7-bd06-4af7-b418-f4bb11ec55bf-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/brock_script)
+cache: /04ccf96ae0aa0c035f2ecbfdfa2d21b1-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/brock_script)
+
+charsets 1 -> 1 leaves 5 -> 5
+cache: /04ccf96ae0aa0c035f2ecbfdfa2d21b1-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/brock_script)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/brock_script" file "/home/default/.cache/fontconfig//04ccf96ae0aa0c035f2ecbfdfa2d21b1-le64.cache-9"
+cache: /f2da6bf4fa0a6885e39b1bd627254f9e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian)
+cache fallbacks to: /9e6bf4f5-65c7-4008-b5b9-bf4d1691a5c0-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian)
+cache fallbacks to: /9e6bf4f5-65c7-4008-b5b9-bf4d1691a5c0-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian)
+cache fallbacks to: /9e6bf4f5-65c7-4008-b5b9-bf4d1691a5c0-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian)
+cache: /f2da6bf4fa0a6885e39b1bd627254f9e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian)
+cache: /f2da6bf4fa0a6885e39b1bd627254f9e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/concielian" file "/home/default/.cache/fontconfig//f2da6bf4fa0a6885e39b1bd627254f9e-le64.cache-9"
+cache: /4205819aa40697e54aef0166daaeb54f-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/diploma)
+cache fallbacks to: /a4db65e2-abd3-4332-85e9-5872e276f78b-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/diploma)
+cache fallbacks to: /a4db65e2-abd3-4332-85e9-5872e276f78b-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/diploma)
+cache fallbacks to: /a4db65e2-abd3-4332-85e9-5872e276f78b-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/diploma)
+cache: /4205819aa40697e54aef0166daaeb54f-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/diploma)
+
+charsets 1 -> 1 leaves 9 -> 9
+cache: /4205819aa40697e54aef0166daaeb54f-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/diploma)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/diploma" file "/home/default/.cache/fontconfig//4205819aa40697e54aef0166daaeb54f-le64.cache-9"
+cache: /f44eed1470be717b5e08ab6291555bde-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/enchanted_prairie_d)
+cache fallbacks to: /e8950b91-bf8c-419c-9ae1-eb9a467f0494-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/enchanted_prairie_d)
+cache fallbacks to: /e8950b91-bf8c-419c-9ae1-eb9a467f0494-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/enchanted_prairie_d)
+cache fallbacks to: /e8950b91-bf8c-419c-9ae1-eb9a467f0494-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/enchanted_prairie_d)
+cache: /f44eed1470be717b5e08ab6291555bde-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/enchanted_prairie_d)
+
+charsets 1 -> 1 leaves 2 -> 2
+cache: /f44eed1470be717b5e08ab6291555bde-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/enchanted_prairie_d)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/enchanted_prairie_d" file "/home/default/.cache/fontconfig//f44eed1470be717b5e08ab6291555bde-le64.cache-9"
+cache: /bea4079d0075daad737fc48d5de78511-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast)
+cache fallbacks to: /afaa6c32-926c-43d4-ab15-2874662134ad-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast)
+cache fallbacks to: /afaa6c32-926c-43d4-ab15-2874662134ad-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast)
+cache fallbacks to: /afaa6c32-926c-43d4-ab15-2874662134ad-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast)
+cache: /bea4079d0075daad737fc48d5de78511-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast)
+cache: /bea4079d0075daad737fc48d5de78511-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/fareast" file "/home/default/.cache/fontconfig//bea4079d0075daad737fc48d5de78511-le64.cache-9"
+cache: /c7472d8c6e992bdb0ef83fbd4b40a855-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/german_fonts)
+cache fallbacks to: /3b6294a7-a1a1-49e4-98b0-cedaa1c493b2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/german_fonts)
+cache fallbacks to: /3b6294a7-a1a1-49e4-98b0-cedaa1c493b2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/german_fonts)
+cache fallbacks to: /3b6294a7-a1a1-49e4-98b0-cedaa1c493b2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/german_fonts)
+cache: /c7472d8c6e992bdb0ef83fbd4b40a855-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/german_fonts)
+
+charsets 13 -> 11 leaves 66 -> 35
+cache: /c7472d8c6e992bdb0ef83fbd4b40a855-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/german_fonts)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/german_fonts" file "/home/default/.cache/fontconfig//c7472d8c6e992bdb0ef83fbd4b40a855-le64.cache-9"
+cache: /9804f6ec87efd01db8c50dd8a4256473-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/idautomation)
+cache fallbacks to: /62398e7f-ae59-4ded-bca7-a7630fae8e3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/idautomation)
+cache fallbacks to: /62398e7f-ae59-4ded-bca7-a7630fae8e3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/idautomation)
+cache fallbacks to: /62398e7f-ae59-4ded-bca7-a7630fae8e3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/idautomation)
+cache: /9804f6ec87efd01db8c50dd8a4256473-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/idautomation)
+
+charsets 2 -> 1 leaves 2 -> 1
+cache: /9804f6ec87efd01db8c50dd8a4256473-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/idautomation)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/idautomation" file "/home/default/.cache/fontconfig//9804f6ec87efd01db8c50dd8a4256473-le64.cache-9"
+cache: /a447f433dbb69a1fb4481c52290033ce-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal)
+cache fallbacks to: /b1b170be-cb74-4f85-8458-1934fe72772c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal)
+cache fallbacks to: /b1b170be-cb74-4f85-8458-1934fe72772c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal)
+cache fallbacks to: /b1b170be-cb74-4f85-8458-1934fe72772c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal)
+cache: /a447f433dbb69a1fb4481c52290033ce-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal)
+cache: /a447f433dbb69a1fb4481c52290033ce-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/impressedmetal" file "/home/default/.cache/fontconfig//a447f433dbb69a1fb4481c52290033ce-le64.cache-9"
+cache: /5b0d876ef9b8acdafb7851e989314749-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/monika)
+cache fallbacks to: /5ecf6fd6-fba6-4474-b98f-02044c104069-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/monika)
+cache fallbacks to: /5ecf6fd6-fba6-4474-b98f-02044c104069-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/monika)
+cache fallbacks to: /5ecf6fd6-fba6-4474-b98f-02044c104069-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/monika)
+cache: /5b0d876ef9b8acdafb7851e989314749-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/monika)
+
+charsets 1 -> 1 leaves 3 -> 3
+cache: /5b0d876ef9b8acdafb7851e989314749-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/monika)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/monika" file "/home/default/.cache/fontconfig//5b0d876ef9b8acdafb7851e989314749-le64.cache-9"
+cache: /4c63ec90f0c923a6f6aa28f3de55370c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ocra)
+cache fallbacks to: /372339bb-79d5-4a91-bf7d-ac0e7a7b0e77-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ocra)
+cache fallbacks to: /372339bb-79d5-4a91-bf7d-ac0e7a7b0e77-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ocra)
+cache fallbacks to: /372339bb-79d5-4a91-bf7d-ac0e7a7b0e77-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ocra)
+cache: /4c63ec90f0c923a6f6aa28f3de55370c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ocra)
+
+charsets 1 -> 1 leaves 6 -> 6
+cache: /4c63ec90f0c923a6f6aa28f3de55370c-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ocra)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/ocra" file "/home/default/.cache/fontconfig//4c63ec90f0c923a6f6aa28f3de55370c-le64.cache-9"
+cache: /347b0700b5183cdbfef46882693566ec-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/old_script)
+cache fallbacks to: /bd7336c7-1bbc-402a-a17f-4386373071a0-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/old_script)
+cache fallbacks to: /bd7336c7-1bbc-402a-a17f-4386373071a0-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/old_script)
+cache fallbacks to: /bd7336c7-1bbc-402a-a17f-4386373071a0-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/old_script)
+cache: /347b0700b5183cdbfef46882693566ec-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/old_script)
+
+charsets 1 -> 1 leaves 7 -> 7
+cache: /347b0700b5183cdbfef46882693566ec-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/old_script)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/old_script" file "/home/default/.cache/fontconfig//347b0700b5183cdbfef46882693566ec-le64.cache-9"
+cache: /585c2313f6024d6a9c3029de15057566-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/scriptina)
+cache fallbacks to: /b69b1535-c286-4337-b192-bd5feaa26c8e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/scriptina)
+cache fallbacks to: /b69b1535-c286-4337-b192-bd5feaa26c8e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/scriptina)
+cache fallbacks to: /b69b1535-c286-4337-b192-bd5feaa26c8e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/scriptina)
+cache: /585c2313f6024d6a9c3029de15057566-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/scriptina)
+
+charsets 2 -> 2 leaves 7 -> 7
+cache: /585c2313f6024d6a9c3029de15057566-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/scriptina)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/scriptina" file "/home/default/.cache/fontconfig//585c2313f6024d6a9c3029de15057566-le64.cache-9"
+cache: /d9d852d2306476825f05ee770141aa3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode)
+cache fallbacks to: /c1e214da-93a8-476a-a23f-5876c183bc84-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode)
+cache fallbacks to: /c1e214da-93a8-476a-a23f-5876c183bc84-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode)
+cache fallbacks to: /c1e214da-93a8-476a-a23f-5876c183bc84-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode)
+cache: /d9d852d2306476825f05ee770141aa3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode)
+cache: /d9d852d2306476825f05ee770141aa3d-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/secretcode" file "/home/default/.cache/fontconfig//d9d852d2306476825f05ee770141aa3d-le64.cache-9"
+cache: /daa65d426a832da2bc601bc37bcf7282-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/wordsoflove)
+cache fallbacks to: /4e7a1b82-70ae-422f-80d8-d1f7c05a790e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/wordsoflove)
+cache fallbacks to: /4e7a1b82-70ae-422f-80d8-d1f7c05a790e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/wordsoflove)
+cache fallbacks to: /4e7a1b82-70ae-422f-80d8-d1f7c05a790e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/wordsoflove)
+cache: /daa65d426a832da2bc601bc37bcf7282-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/wordsoflove)
+cache: /daa65d426a832da2bc601bc37bcf7282-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/wordsoflove)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/wordsoflove" file "/home/default/.cache/fontconfig//daa65d426a832da2bc601bc37bcf7282-le64.cache-9"
+cache: /b407520b785d2e17c39b68071402fe01-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe)
+cache fallbacks to: /6e1fe00d-341d-4552-99a6-322b4db47973-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe)
+cache fallbacks to: /6e1fe00d-341d-4552-99a6-322b4db47973-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe)
+cache fallbacks to: /6e1fe00d-341d-4552-99a6-322b4db47973-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe)
+cache: /b407520b785d2e17c39b68071402fe01-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe)
+
+charsets 1 -> 1 leaves 6 -> 6
+cache: /b407520b785d2e17c39b68071402fe01-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/aardvarkcafe/aardvarkcafe" file "/home/default/.cache/fontconfig//b407520b785d2e17c39b68071402fe01-le64.cache-9"
+cache: /3a54296a3adca82f29dff25c2dd30a6f-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa/abscissa)
+cache fallbacks to: /9fbe3bb0-3b97-4d2e-9d43-1cfb71dc5ac8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa/abscissa)
+cache fallbacks to: /9fbe3bb0-3b97-4d2e-9d43-1cfb71dc5ac8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa/abscissa)
+cache fallbacks to: /9fbe3bb0-3b97-4d2e-9d43-1cfb71dc5ac8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa/abscissa)
+cache: /3a54296a3adca82f29dff25c2dd30a6f-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa/abscissa)
+
+charsets 4 -> 1 leaves 32 -> 8
+cache: /3a54296a3adca82f29dff25c2dd30a6f-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/abscissa/abscissa)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/abscissa/abscissa" file "/home/default/.cache/fontconfig//3a54296a3adca82f29dff25c2dd30a6f-le64.cache-9"
+cache: /e513dd7e1e88caa9dbef4a6a21b215db-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident)
+cache fallbacks to: /2c2f1932-c5ea-4a6a-9c4a-9930d53fd6a6-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident)
+cache fallbacks to: /2c2f1932-c5ea-4a6a-9c4a-9930d53fd6a6-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident)
+cache fallbacks to: /2c2f1932-c5ea-4a6a-9c4a-9930d53fd6a6-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident)
+cache: /e513dd7e1e88caa9dbef4a6a21b215db-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident)
+
+charsets 1 -> 1 leaves 7 -> 7
+cache: /e513dd7e1e88caa9dbef4a6a21b215db-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/accidentalpresident/accidentalpresident" file "/home/default/.cache/fontconfig//e513dd7e1e88caa9dbef4a6a21b215db-le64.cache-9"
+cache: /2caa65aa78fa7eb68d480e37eebbfeea-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman/actionman)
+cache fallbacks to: /e28f06f1-52e1-4c9b-900d-1550a23b82e9-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman/actionman)
+cache fallbacks to: /e28f06f1-52e1-4c9b-900d-1550a23b82e9-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman/actionman)
+cache fallbacks to: /e28f06f1-52e1-4c9b-900d-1550a23b82e9-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman/actionman)
+cache: /2caa65aa78fa7eb68d480e37eebbfeea-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman/actionman)
+
+charsets 10 -> 1 leaves 50 -> 5
+cache: /2caa65aa78fa7eb68d480e37eebbfeea-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/actionman/actionman)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/actionman/actionman" file "/home/default/.cache/fontconfig//2caa65aa78fa7eb68d480e37eebbfeea-le64.cache-9"
+cache: /1259a83d1668e4abb567c9c6abb7d3b7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest)
+cache fallbacks to: /647baf24-c80d-4267-ae54-eeac2994f17e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest)
+cache fallbacks to: /647baf24-c80d-4267-ae54-eeac2994f17e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest)
+cache fallbacks to: /647baf24-c80d-4267-ae54-eeac2994f17e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest)
+cache: /1259a83d1668e4abb567c9c6abb7d3b7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest)
+
+charsets 1 -> 1 leaves 12 -> 12
+cache: /1259a83d1668e4abb567c9c6abb7d3b7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/acutabovetherest/acutabovetherest" file "/home/default/.cache/fontconfig//1259a83d1668e4abb567c9c6abb7d3b7-le64.cache-9"
+cache: /a3531678de7c3103ad90da1c096eb0e7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut/aircut)
+cache fallbacks to: /758b8f87-a527-4b79-a63a-def19181cae3-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut/aircut)
+cache fallbacks to: /758b8f87-a527-4b79-a63a-def19181cae3-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut/aircut)
+cache fallbacks to: /758b8f87-a527-4b79-a63a-def19181cae3-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut/aircut)
+cache: /a3531678de7c3103ad90da1c096eb0e7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut/aircut)
+
+charsets 1 -> 1 leaves 6 -> 6
+cache: /a3531678de7c3103ad90da1c096eb0e7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/aircut/aircut)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/aircut/aircut" file "/home/default/.cache/fontconfig//a3531678de7c3103ad90da1c096eb0e7-le64.cache-9"
+cache: /7991ebef639a8941c17f1a382f7641ba-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse)
+cache fallbacks to: /0181a259-e0a0-42ae-8225-7f414924eb63-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse)
+cache fallbacks to: /0181a259-e0a0-42ae-8225-7f414924eb63-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse)
+cache fallbacks to: /0181a259-e0a0-42ae-8225-7f414924eb63-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse)
+cache: /7991ebef639a8941c17f1a382f7641ba-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse)
+
+charsets 2 -> 1 leaves 28 -> 14
+cache: /7991ebef639a8941c17f1a382f7641ba-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/airmillhouse/airmillhouse" file "/home/default/.cache/fontconfig//7991ebef639a8941c17f1a382f7641ba-le64.cache-9"
+cache: /9390fe4ecb07c28f057d7e18f778e834-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream/airstream)
+cache fallbacks to: /c9d5f448-9cc6-42c8-bac3-3658291d848e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream/airstream)
+cache fallbacks to: /c9d5f448-9cc6-42c8-bac3-3658291d848e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream/airstream)
+cache fallbacks to: /c9d5f448-9cc6-42c8-bac3-3658291d848e-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream/airstream)
+cache: /9390fe4ecb07c28f057d7e18f778e834-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream/airstream)
+
+charsets 1 -> 1 leaves 11 -> 11
+cache: /9390fe4ecb07c28f057d7e18f778e834-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/airstream/airstream)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/airstream/airstream" file "/home/default/.cache/fontconfig//9390fe4ecb07c28f057d7e18f778e834-le64.cache-9"
+cache: /e1688958ff22f0b7160942e7c0c43e54-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology)
+cache fallbacks to: /b0298c7d-4b57-4665-beb7-cc86816617e7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology)
+cache fallbacks to: /b0298c7d-4b57-4665-beb7-cc86816617e7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology)
+cache fallbacks to: /b0298c7d-4b57-4665-beb7-cc86816617e7-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology)
+cache: /e1688958ff22f0b7160942e7c0c43e54-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology)
+
+charsets 1 -> 1 leaves 8 -> 8
+cache: /e1688958ff22f0b7160942e7c0c43e54-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/ayummyapology/ayummyapology" file "/home/default/.cache/fontconfig//e1688958ff22f0b7160942e7c0c43e54-le64.cache-9"
+cache: /28327a492003e796cf45205987b1adf2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian/concielian)
+cache fallbacks to: /f6fecf02-e7eb-46de-b484-9b9a5e330450-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian/concielian)
+cache fallbacks to: /f6fecf02-e7eb-46de-b484-9b9a5e330450-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian/concielian)
+cache fallbacks to: /f6fecf02-e7eb-46de-b484-9b9a5e330450-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian/concielian)
+cache: /28327a492003e796cf45205987b1adf2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian/concielian)
+
+charsets 6 -> 1 leaves 30 -> 5
+cache: /28327a492003e796cf45205987b1adf2-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/concielian/concielian)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/concielian/concielian" file "/home/default/.cache/fontconfig//28327a492003e796cf45205987b1adf2-le64.cache-9"
+cache: /e7f9278d845857c2b47982a9d4a56de8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast/fareast)
+cache fallbacks to: /19bd1ee5-174d-4b4f-bd3a-0fe327b3c380-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast/fareast)
+cache fallbacks to: /19bd1ee5-174d-4b4f-bd3a-0fe327b3c380-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast/fareast)
+cache fallbacks to: /19bd1ee5-174d-4b4f-bd3a-0fe327b3c380-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast/fareast)
+cache: /e7f9278d845857c2b47982a9d4a56de8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast/fareast)
+
+charsets 1 -> 1 leaves 1 -> 1
+cache: /e7f9278d845857c2b47982a9d4a56de8-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/fareast/fareast)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/fareast/fareast" file "/home/default/.cache/fontconfig//e7f9278d845857c2b47982a9d4a56de8-le64.cache-9"
+cache: /186d56e1c149c35ba9411065f6940ddf-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal)
+cache fallbacks to: /3ab946f0-9559-4e69-af41-3460ed956c73-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal)
+cache fallbacks to: /3ab946f0-9559-4e69-af41-3460ed956c73-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal)
+cache fallbacks to: /3ab946f0-9559-4e69-af41-3460ed956c73-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal)
+cache: /186d56e1c149c35ba9411065f6940ddf-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal)
+
+charsets 1 -> 1 leaves 13 -> 13
+cache: /186d56e1c149c35ba9411065f6940ddf-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal)
+FcDirCacheWriteDir dir "/usr/share/fonts/truetype/add-on/impressedmetal/impressedmetal" file "/home/default/.cache/fontconfig//186d56e1c149c35ba9411065f6940ddf-le64.cache-9"
+cache: /dbfc015c0cc5bae9d34ca06ce6e6e024-le64.cache-9 (dir: /usr/share/fonts/truetype/add-on/secretcode/secretcode)
+cache fallbacks to: /00f5c986-84de-4213-a225-dfe25ca0444c-le64.cache-9 (dir: /usr/shareFCJSON {"import_pyside_s": 0.049, "qapp_s": 0.008, "families_s": 1.722, "show_s": 0.007, "grab_paint_s": 0.002, "inproc_total_s": 1.787, "families": 149, "platform": "xcb"}

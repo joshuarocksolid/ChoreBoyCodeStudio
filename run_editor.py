@@ -14,6 +14,7 @@ from app.bootstrap.capability_probe import (
     run_minimal_startup_capability_probe,
     run_startup_capability_probe,
 )
+from app.bootstrap import fontconfig_cache
 from app.bootstrap.logging_setup import configure_app_logging, get_subsystem_logger, TIER_STDERR
 from app.bootstrap.state_migration import (
     MigrationOutcome,
@@ -197,6 +198,9 @@ def main() -> int:
 
     for warning in logging_result.warnings:
         logger.warning(warning)
+
+    # Before anything can initialize fontconfig (first QApplication/QFont use).
+    fontconfig_cache.activate()
 
     if logging_result.tier == TIER_STDERR:
         print(
