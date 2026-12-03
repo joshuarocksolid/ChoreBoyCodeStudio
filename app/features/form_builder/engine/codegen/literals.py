@@ -7,31 +7,37 @@ and does not depend on a Python version's Unicode tables.
 from __future__ import annotations
 
 import math
+import re
+from typing import Match
+
+_STRING_ESCAPE = re.compile(r'[\x00-\x1f\x7f"\\\ud800-\udfff]')
+_SIMPLE_ESCAPES = {
+    "\\": "\\\\",
+    '"': '\\"',
+    "\n": "\\n",
+    "\r": "\\r",
+    "\t": "\\t",
+}
+
+
+def _escape_char(match: Match[str]) -> str:
+    char = match.group(0)
+    simple = _SIMPLE_ESCAPES.get(char)
+    if simple is not None:
+        return simple
+    code = ord(char)
+    if code < 0x20 or code == 0x7F:
+        return "\\x%02x" % code
+    return "\\u%04x" % code
 
 
 def py_string(text: str) -> str:
     """``u"..."`` with the contract's escape rule."""
-    parts = ['u"']
-    for char in text:
-        code = ord(char)
-        if char == "\\":
-            parts.append("\\\\")
-        elif char == '"':
-            parts.append('\\"')
-        elif char == "\n":
-            parts.append("\\n")
-        elif char == "\r":
-            parts.append("\\r")
-        elif char == "\t":
-            parts.append("\\t")
-        elif code < 0x20 or code == 0x7F:
-            parts.append("\\x%02x" % code)
-        elif 0xD800 <= code <= 0xDFFF:
-            parts.append("\\u%04x" % code)
-        else:
-            parts.append(char)
-    parts.append('"')
-    return "".join(parts)
+    if not text:
+        return 'u""'
+    if _STRING_ESCAPE.search(text) is None:
+        return 'u"' + text + '"'
+    return 'u"' + _STRING_ESCAPE.sub(_escape_char, text) + '"'
 
 
 def py_float(value: float) -> str:

@@ -23,7 +23,11 @@ def check_cpp_name(text: str) -> bool:
     Neither does a Python keyword in any part: ``Qt::None`` becomes ``Qt.None``,
     which does not parse.
     """
-    if not text or _CPP_NAME.fullmatch(text) is None:
+    if not text:
+        return False
+    if "::" not in text:
+        return text.isascii() and text.isidentifier() and not keyword.iskeyword(text)
+    if _CPP_NAME.fullmatch(text) is None:
         return False
     return not any(keyword.iskeyword(part) for part in text.split("::"))
 
@@ -74,6 +78,8 @@ def python_class_stem(text: str) -> str:
     ``Gui::Dialog::RemoteDebugger`` becomes ``Gui_Dialog_RemoteDebugger``.
     The stem is NFKC, so a compatibility character cannot spell a second class.
     """
+    if text.isascii():
+        return text if "::" not in text else text.replace("::", "_")
     return unicodedata.normalize("NFKC", text).replace("::", "_")
 
 
@@ -84,6 +90,8 @@ def python_attr(text: str) -> str:
     NFKC runs first, so ``ﬁx`` and ``fix`` share one spelling before the
     uniqueness suffix is chosen.
     """
+    if text.isascii():
+        return text if ":" not in text else text.replace(":", "_")
     return unicodedata.normalize("NFKC", text).replace(":", "_")
 
 

@@ -14,6 +14,7 @@ Esc anywhere inside the split asks to close it (``close_requested``).
 
 from __future__ import annotations
 
+import difflib
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from app.qt.QtCore import QEvent, QObject, Qt, Signal
@@ -65,6 +66,11 @@ class CodeViewPanel(QFrame):
         self._marked: Tuple[int, ...] = ()
         self._error = ""
         self._marking = False
+        self._patching = False
+        self._marks_applied = False
+        self._header_state: Optional[Tuple[str, bool]] = None
+        self._last_text: Optional[str] = None
+        self._last_lines: List[str] = []
         self._base_points = 0.0
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -87,6 +93,7 @@ class CodeViewPanel(QFrame):
         self.editor = editor
         self.editor.setObjectName("formBuilder.codeViewBody")
         self.editor.setReadOnly(True)
+        self.editor.setUndoRedoEnabled(False)
         self.editor.setAccessibleName("Generated Python")
         self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         outer.addWidget(self.editor, 1)
@@ -143,8 +150,13 @@ class CodeViewPanel(QFrame):
     # ---- content
 
     def set_header(self, module_file: str, *, can_open: bool) -> None:
-        self._title.setText(header_text(module_file))
-        self._title.setAccessibleName(self._title.text())
+        state = (module_file, bool(can_open))
+        if self._header_state == state:
+            return
+        self._header_state = state
+        title = header_text(module_file)
+        self._title.setText(title)
+        self._title.setAccessibleName(title)
         self._open.setVisible(can_open)
 
     def text(self) -> str:
@@ -153,28 +165,137 @@ class CodeViewPanel(QFrame):
     def error_text(self) -> str:
         return self._error
 
-    def show_code(self, text: str) -> None:
+    def show_code(self, text: str, *, apply_marks: bool = True) -> None:
         """Replace the code, keeping the place the reader was at."""
+        was_error = bool(self._error)
         self._error = ""
+        document = self.editor.document()
+        if not was_error and self._last_text == text and document.blockCount() == len(self._last_lines):
+            if apply_marks and not self._marks_applied:
+                self._apply_marks()
+            return
         bar = self.editor.verticalScrollBar()
         keep = bar.value()
-        if self.editor.toPlainText() != text:
-            self.editor.setPlainText(text)
+        new_lines = text.split("\n")
+        patched = False
+        if (
+            not was_error
+            and self._last_text is not None
+            and "\r" not in text
+            and document.blockCount() == len(self._last_lines)
+        ):
+            patched = self._patch_document(self._last_lines, new_lines)
+        if not patched:
+            self._patching = True
+            try:
+                self.editor.setPlainText(text)
+            finally:
+                self._patching = False
+        if bar.value() != keep:
             bar.setValue(keep)
-        self._apply_marks()
+        self._last_text = text
+        self._last_lines = new_lines
+        self._marks_applied = False
+        if apply_marks:
+            self._apply_marks()
+
+    def _patch_document(self, old_lines: List[str], new_lines: List[str]) -> bool:
+        """Apply a small line diff with QTextCursor so Qt and Tree-Sitter stay incremental."""
+        document = self.editor.document()
+        if len(old_lines) == len(new_lines):
+            changed = [idx for idx, (old, new) in enumerate(zip(old_lines, new_lines)) if old != new]
+            if not changed:
+                return True
+            if len(changed) > 32:
+                return False
+            self._patching = True
+            try:
+                for idx in changed:
+                    block = document.findBlockByNumber(idx)
+                    if not block.isValid():
+                        return False
+                    cursor = QTextCursor(block)
+                    cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
+                    cursor.insertText(new_lines[idx])
+            finally:
+                self._patching = False
+            return document.blockCount() == len(new_lines)
+        if abs(len(new_lines) - len(old_lines)) > 64 or len(old_lines) < 20:
+            return False
+        matcher = difflib.SequenceMatcher(None, old_lines, new_lines, autojunk=False)
+        ops = [op for op in matcher.get_opcodes() if op[0] != "equal"]
+        if not ops:
+            return True
+        if len(ops) > 8:
+            return False
+        if sum(max(i2 - i1, j2 - j1) for _tag, i1, i2, j1, j2 in ops) > 48:
+            return False
+        if any(i1 == 0 and i2 == len(old_lines) for _tag, i1, i2, _j1, _j2 in ops):
+            return False
+        self._patching = True
+        try:
+            for tag, i1, i2, j1, j2 in reversed(ops):
+                if tag == "replace" and (i2 - i1) == (j2 - j1):
+                    for offset in range(i2 - i1):
+                        block = document.findBlockByNumber(i1 + offset)
+                        if not block.isValid():
+                            return False
+                        cursor = QTextCursor(block)
+                        cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
+                        cursor.insertText(new_lines[j1 + offset])
+                    continue
+                cur_count = document.blockCount()
+                cursor = QTextCursor(document)
+                if i1 < i2:
+                    if i2 < cur_count:
+                        start_pos = document.findBlockByNumber(i1).position()
+                        end_pos = document.findBlockByNumber(i2).position()
+                        cursor.setPosition(start_pos)
+                        cursor.setPosition(end_pos, QTextCursor.MoveMode.KeepAnchor)
+                        replacement = ("\n".join(new_lines[j1:j2]) + "\n") if j2 > j1 else ""
+                        cursor.insertText(replacement)
+                    else:
+                        if i1 == 0:
+                            return False
+                        prev_block = document.findBlockByNumber(i1 - 1)
+                        start_pos = prev_block.position() + len(prev_block.text())
+                        cursor.setPosition(start_pos)
+                        cursor.movePosition(QTextCursor.MoveOperation.End, QTextCursor.MoveMode.KeepAnchor)
+                        replacement = ("\n" + "\n".join(new_lines[j1:j2])) if j2 > j1 else ""
+                        cursor.insertText(replacement)
+                else:
+                    if i1 < cur_count:
+                        cursor.setPosition(document.findBlockByNumber(i1).position())
+                        cursor.insertText("\n".join(new_lines[j1:j2]) + "\n")
+                    else:
+                        cursor.movePosition(QTextCursor.MoveOperation.End)
+                        cursor.insertText("\n" + "\n".join(new_lines[j1:j2]))
+        finally:
+            self._patching = False
+        return document.blockCount() == len(new_lines)
 
     def show_error(self, sentence: str) -> None:
         """The reason the code cannot be shown, in place of the code."""
         self._error = sentence
         self._marked = ()
-        self.editor.setPlainText(sentence)
+        self._last_text = None
+        self._last_lines = []
+        self._marks_applied = False
+        self._patching = True
+        try:
+            self.editor.setPlainText(sentence)
+        finally:
+            self._patching = False
         self._apply_marks()
 
     # ---- marks
 
     def mark(self, lines: Sequence[int], scroll_to: Optional[int]) -> None:
         """Mark ``lines`` (0-based) and scroll so ``scroll_to`` is in view."""
-        self._marked = tuple(lines)
+        wanted = tuple(lines)
+        if wanted == self._marked and scroll_to is None and self._marks_applied:
+            return
+        self._marked = wanted
         self._apply_marks()
         if scroll_to is None or self._error:
             return
@@ -216,8 +337,12 @@ class CodeViewPanel(QFrame):
             found.cursor.clearSelection()
             selections.append(found)
         self.editor.setExtraSelections(selections)
+        self._marks_applied = True
 
     def _cursor_moved(self) -> None:
+        if self._patching:
+            self._marks_applied = False
+            return
         # The shell's editor clears its extra selections when a read-only cursor moves; marks are ours.
         self._apply_marks()
         if self.editor.hasFocus() and not self._error and not self._marking:

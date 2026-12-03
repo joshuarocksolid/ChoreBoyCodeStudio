@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, Sequence, Tuple
+from typing import FrozenSet, List, Optional, Sequence, Tuple
 
 from app.features.form_builder.engine.codegen.logic_hooks import (
     CodegenContext,
@@ -114,8 +114,9 @@ class ChecksExpander:
     order = 300
 
     def contribute(self, doc: UiDocument, ctx: CodegenContext) -> Contribution:
-        env = formula_env(doc, ctx.window)
-        classes = QtClassTable.shared()
+        env = None
+        classes = None
+        attr_names = frozenset(ctx.attribute_names)
         methods: List[Method] = []
         setup: List[str] = []
         connects: List[Tuple[str, str]] = []
@@ -129,12 +130,16 @@ class ChecksExpander:
         filtered = False
         for node in doc.iter_widgets():
             name = node.object_name
-            if not name or not is_name(name) or name not in ctx.attribute_names:
+            if not name or name not in attr_names or not is_name(name):
                 continue
             kind = kind_text(node)
             checks, failed = _stored(node)
-            if failed:
+            if failed or (not checks and not kind):
                 continue
+            if env is None:
+                env = formula_env(doc, ctx.window)
+            if classes is None:
+                classes = QtClassTable.shared()
             decimals = _decimals(node, kind)
             field = plan(
                 node.class_name or "",
@@ -147,7 +152,7 @@ class ChecksExpander:
             )
             if not _has_runtime(field):
                 continue
-            label_name = _error_label(node, ctx)
+            label_name = _error_label(node, attr_names)
             if label_name is None:
                 diagnostics.append(_missing_label(node))
             else:
@@ -161,7 +166,7 @@ class ChecksExpander:
                     helper_ids.extend(arm.helpers)
                     helper_ids.extend(helpers_in(arm.predicate))
                     for other in arm.reads:
-                        if other != name and other in ctx.attribute_names and is_name(other):
+                        if other != name and other in attr_names and is_name(other):
                             connects.append((other, "_cbcs_watch_%s" % name))
                     if "self._form" in arm.predicate:
                         needs_form = True
@@ -313,12 +318,12 @@ def _editing_finished(classes: QtClassTable, class_name: str) -> bool:
     return any(info.name == "QAbstractSpinBox" for info in classes.chain(class_name))
 
 
-def _error_label(node: WidgetNode, ctx: CodegenContext) -> Optional[str]:
+def _error_label(node: WidgetNode, attr_names: FrozenSet[str]) -> Optional[str]:
     value = node.value("cbcsErrorLabel")
     if not isinstance(value, StringValue):
         return None
     name = value.text
-    if name and is_name(name) and name in ctx.attribute_names:
+    if name and name in attr_names and is_name(name):
         return name
     return None
 

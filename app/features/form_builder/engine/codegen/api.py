@@ -162,9 +162,9 @@ def generate_form_module(
         scope,
         options,
         trace=trace,
-        window=_window_facts(scope),
-        formats=read_formats(scope.project_root),
         known_stems=known_stems,
+        window_loader=lambda: _window_facts(scope),
+        formats_loader=lambda: read_formats(scope.project_root),
     )
     if pieces.refused:
         return CodegenResult(

@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 _BREAKS = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 
 _HELPER_PROVIDER: Optional[Callable[[], Sequence[Tuple[str, str]]]] = None
+_EXPANDERS_CACHE_KEY: Optional[Tuple[int, Tuple[str, ...]]] = None
+_EXPANDERS_CACHE: Optional[Tuple["LogicExpander", ...]] = None
 
 
 def one_line(text: str) -> str:
@@ -155,15 +157,20 @@ def load_expanders() -> Tuple[LogicExpander, ...]:
     The import is inside the function because the package is optional and is
     loaded only when a form is generated.
     """
+    global _EXPANDERS_CACHE_KEY, _EXPANDERS_CACHE
     package = "app.features.form_builder.engine.codegen.expanders"
     try:
         imported = importlib.import_module(package)
     except ImportError:
         return ()
-    found: List[LogicExpander] = []
     search = getattr(imported, "__path__", None)
     if not search:
         return ()
+    cache_key = (id(imported), tuple(search))
+    if _EXPANDERS_CACHE is not None and _EXPANDERS_CACHE_KEY == cache_key:
+        return _EXPANDERS_CACHE
+    found: List[LogicExpander] = []
+    had_failure = False
     for info in pkgutil.iter_modules(search):
         full = package + "." + info.name
         try:
@@ -172,6 +179,7 @@ def load_expanders() -> Tuple[LogicExpander, ...]:
             # A module that can't load adds nothing; the form still generates (CONTRACTS 9.4).
             from app.features.form_builder.engine.contributors import FAILURES
 
+            had_failure = True
             FAILURES[full] = "expander: %s: %s" % (type(exc).__name__, exc)
             logger.exception("expander %s failed to load", full)
             continue
@@ -180,4 +188,8 @@ def load_expanders() -> Tuple[LogicExpander, ...]:
             continue
         found.append(expander)
     found.sort(key=lambda item: (item.order, item.expander_id))
-    return tuple(found)
+    result = tuple(found)
+    if not had_failure:
+        _EXPANDERS_CACHE_KEY = cache_key
+        _EXPANDERS_CACHE = result
+    return result

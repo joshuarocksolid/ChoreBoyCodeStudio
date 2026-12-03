@@ -316,8 +316,15 @@ class TreeSitterHighlighter(
                 return
             self._record_unsignaled_edit(self._source_text, new_source)
             pending_edit = self._pending_edits[-1]
-        else:
+        elif len(self._queued_contents_changes) == 1:
             pending_edit = self._pending_edit_from_queue(new_source)
+        else:
+            earliest_old_source = self._queued_contents_changes[0][3]
+            self._queued_contents_changes.clear()
+            if new_source == earliest_old_source:
+                return
+            self._record_unsignaled_edit(earliest_old_source, new_source)
+            pending_edit = self._pending_edits[-1]
         self._source_text = new_source
         self._dirty = True
         line_delta = int(pending_edit.new_end_point[0]) - int(pending_edit.old_end_point[0])
@@ -353,18 +360,24 @@ class TreeSitterHighlighter(
 
     def _record_unsignaled_edit(self, old_source: str, new_source: str) -> None:
         """The changed character span when Qt did not emit contentsChange."""
+        old_len = len(old_source)
+        new_len = len(new_source)
+        limit = min(old_len, new_len)
         prefix = 0
-        limit = min(len(old_source), len(new_source))
-        while prefix < limit and old_source[prefix] == new_source[prefix]:
-            prefix += 1
+        for step in (4096, 64, 1):
+            while prefix + step <= limit and old_source[prefix : prefix + step] == new_source[prefix : prefix + step]:
+                prefix += step
+        remaining = limit - prefix
         suffix = 0
-        while (
-            suffix < limit - prefix
-            and old_source[len(old_source) - 1 - suffix] == new_source[len(new_source) - 1 - suffix]
-        ):
-            suffix += 1
-        old_end = len(old_source) - suffix
-        new_end = len(new_source) - suffix
+        for step in (4096, 64, 1):
+            while (
+                suffix + step <= remaining
+                and old_source[old_len - suffix - step : old_len - suffix]
+                == new_source[new_len - suffix - step : new_len - suffix]
+            ):
+                suffix += step
+        old_end = old_len - suffix
+        new_end = new_len - suffix
         self._pending_edits.append(
             _PendingEdit(
                 start_byte=self._char_to_byte_offset(old_source, prefix),
@@ -509,7 +522,7 @@ class TreeSitterHighlighter(
                 return
             self._tree = new_tree
             full_rebuild = not used_old_tree
-            rebuilt_locals = full_rebuild or not self._locals_by_row
+            rebuilt_locals = full_rebuild or (self._locals_query is not None and not self._lc_ready)
             if rebuilt_locals:
                 self._cancel_local_rebuild()
                 self._rebuild_local_tokens()

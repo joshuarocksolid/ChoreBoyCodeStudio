@@ -80,13 +80,13 @@ class Node:
 
     def field(self, name: str) -> object:
         """Field value (None when unset). KeyError for a name the kind lacks."""
-        if name not in _FIELD_NAMES[self.kind]:
+        if name not in _FIELD_NAMES[self.node_kind]:
             raise KeyError(name)
         return self._fields_by_name.get(name)  # type: ignore[attr-defined]
 
     def children(self, slot: str) -> Tuple["Node", ...]:
         """Children in ``slot``. KeyError for a slot the kind lacks."""
-        if slot not in _SLOT_NAMES[self.kind]:
+        if slot not in _SLOT_NAMES[self.node_kind]:
             raise KeyError(slot)
         found = self._slots_by_name.get(slot)  # type: ignore[attr-defined]
         if found is None:
@@ -164,15 +164,17 @@ def _text_field(node: Node, name: str) -> str:
 class WidgetNode(Node):
     @property
     def class_name(self) -> str:
-        return _text_field(self, "class_name")
+        value = self._fields_by_name.get("class_name")  # type: ignore[attr-defined]
+        return value if isinstance(value, str) else ""
 
     @property
     def object_name(self) -> str:
-        return _text_field(self, "object_name")
+        value = self._fields_by_name.get("object_name")  # type: ignore[attr-defined]
+        return value if isinstance(value, str) else ""
 
     @property
     def layout(self) -> Optional["LayoutNode"]:
-        kids = self.children("layout")
+        kids = self._slots_by_name.get("layout")  # type: ignore[attr-defined]
         if not kids:
             return None
         child = kids[0]
@@ -185,11 +187,14 @@ class WidgetNode(Node):
         """The ``children`` slot (direct ``<widget>`` children; pages of a
         QTabWidget/QStackedWidget/QToolBox, panes of a QSplitter, the viewport
         child of a QScrollArea, main-window parts)."""
-        return tuple(child for child in self.children("children") if isinstance(child, WidgetNode))
+        kids = self._slots_by_name.get("children")  # type: ignore[attr-defined]
+        if not kids:
+            return ()
+        return tuple(child for child in kids if isinstance(child, WidgetNode))
 
     @property
     def zorder(self) -> Tuple[str, ...]:
-        value = self.field("zorder")
+        value = self._fields_by_name.get("zorder")  # type: ignore[attr-defined]
         if isinstance(value, tuple):
             return tuple(item for item in value if isinstance(item, str))
         return ()
@@ -200,20 +205,25 @@ class LayoutNode(Node):
     def class_name(self) -> str:
         """``QVBoxLayout``, ``QHBoxLayout``, ``QGridLayout``, ``QFormLayout`` or a
         custom layout class."""
-        return _text_field(self, "class_name")
+        value = self._fields_by_name.get("class_name")  # type: ignore[attr-defined]
+        return value if isinstance(value, str) else ""
 
     @property
     def object_name(self) -> str:
-        return _text_field(self, "object_name")
+        value = self._fields_by_name.get("object_name")  # type: ignore[attr-defined]
+        return value if isinstance(value, str) else ""
 
     @property
     def items(self) -> Tuple["LayoutItemNode", ...]:
-        return tuple(child for child in self.children("layout_items") if isinstance(child, LayoutItemNode))
+        kids = self._slots_by_name.get("layout_items")  # type: ignore[attr-defined]
+        if not kids:
+            return ()
+        return tuple(child for child in kids if isinstance(child, LayoutItemNode))
 
     def owner_widget_id(self) -> Optional[NodeId]:
         """The widget whose ``layout`` slot holds this layout, or None for a
         nested layout (inside a layout item)."""
-        if self.parent_slot == "layout":
+        if self.parent_slot_name == "layout":
             return self.parent_id
         return None
 
@@ -221,31 +231,33 @@ class LayoutNode(Node):
 class LayoutItemNode(Node):
     @property
     def row(self) -> Optional[int]:
-        return _optional_int(self, "row")
+        value = self._fields_by_name.get("row")  # type: ignore[attr-defined]
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @property
     def column(self) -> Optional[int]:
-        return _optional_int(self, "column")
+        value = self._fields_by_name.get("column")  # type: ignore[attr-defined]
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @property
     def rowspan(self) -> Optional[int]:
-        return _optional_int(self, "rowspan")
+        value = self._fields_by_name.get("rowspan")  # type: ignore[attr-defined]
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @property
     def colspan(self) -> Optional[int]:
-        return _optional_int(self, "colspan")
+        value = self._fields_by_name.get("colspan")  # type: ignore[attr-defined]
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @property
     def alignment(self) -> Optional[str]:
-        value = self.field("alignment")
-        if isinstance(value, str):
-            return value
-        return None
+        value = self._fields_by_name.get("alignment")  # type: ignore[attr-defined]
+        return value if isinstance(value, str) else None
 
     @property
     def content(self) -> Optional[Node]:
         """WidgetNode, LayoutNode, SpacerNode or None (an empty cell)."""
-        kids = self.children("content")
+        kids = self._slots_by_name.get("content")  # type: ignore[attr-defined]
         if not kids:
             return None
         return kids[0]

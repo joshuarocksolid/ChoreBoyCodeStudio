@@ -104,6 +104,7 @@ class CodeViewController:
         self._session = session
         self._panel: Optional[CodeViewPanel] = None
         self._index: Optional[CodeIndex] = None
+        self._last_codegen_key: Optional[Tuple[Any, ...]] = None
         self._selecting = False
         self._timer = QTimer()
         self._timer.setSingleShot(True)
@@ -174,21 +175,32 @@ class CodeViewController:
         if panel is None or not self.is_open() or self._session.disposed:
             return
         path = self._form_path()
-        text, problem = generate_view(self._session, path)
         scope = view_scope(self._session.scope, path)
         module_file = os.path.basename(scope.generated_path or "") or "ui_form.py"
         saved = bool(scope.generated_path) and self._session.scope.generates and os.path.isfile(scope.generated_path)
         panel.set_header(module_file, can_open=saved)
-        if text is None:
-            from app.features.form_builder.qtside.code_view.lines import CodeIndex
+        codegen_key = (
+            getattr(self._session.document, "revision", None),
+            path,
+            scope.ui_path,
+            scope.generated_path,
+            scope.window_path,
+            scope.generates,
+        )
+        if codegen_key[0] is not None and self._last_codegen_key == codegen_key and self._index is not None:
+            self._mark_selection(scroll=False)
+            return
+        text, problem = generate_view(self._session, path)
+        from app.features.form_builder.qtside.code_view.lines import CodeIndex
 
+        if text is None:
+            self._last_codegen_key = None
             self._index = CodeIndex("")
             panel.show_error(problem)
             return
-        from app.features.form_builder.qtside.code_view.lines import CodeIndex
-
-        self._index = CodeIndex(text)
-        panel.show_code(text)
+        self._last_codegen_key = codegen_key
+        self._index = CodeIndex.updated(self._index, text)
+        panel.show_code(text, apply_marks=False)
         self._mark_selection(scroll=False)
 
     def _changed(self, _change: object) -> None:

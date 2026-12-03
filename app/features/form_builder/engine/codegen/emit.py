@@ -11,7 +11,7 @@ import keyword
 import os
 import re
 from dataclasses import dataclass, replace
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from app.features.form_builder.engine.codegen.api_types import CodegenOptions
 from app.features.form_builder.engine.project.window_facts import WindowFacts
@@ -118,9 +118,12 @@ from app.features.form_builder.engine.ui4.values import (
 
 del _fb5xx
 
-_TOKEN = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
+_Q_TOKEN = re.compile(r"\bQ(?:t\b|[A-Z][A-Za-z0-9_]*\b)")
 _STRING_LITERAL = re.compile(r'u"(?:\\.|[^"\\])*"|"(?:\\.|[^"\\])*"')
-_SKIP_TOKENS = frozenset({"True", "False", "None", "self"})
+_BUILTIN_EXPANDER_PREFIX = "app.features.form_builder.engine.codegen.expanders."
+_BUILTIN_CBCS_EXPANDER_IDS = frozenset(
+    {"steps", "rules", "checks", "formats", "lookups", "record", "rows", "listing", "form_events"}
+)
 _LEGACY_FONT_WEIGHT = {25: "Light", 50: "Normal", 63: "DemiBold", 75: "Bold", 87: "Black"}
 _QT6_FONT_WEIGHT = {
     100: "Thin",
@@ -212,6 +215,8 @@ def emit_module(
     window: Optional[WindowFacts] = None,
     formats: Optional[FormatSettings] = None,
     known_stems: Tuple[str, ...] = (),
+    window_loader: Optional[Callable[[], Optional[WindowFacts]]] = None,
+    formats_loader: Optional[Callable[[], Optional[FormatSettings]]] = None,
 ) -> ModulePieces:
     """Generate the module body, or refuse when a name cannot be emitted."""
     emitter = _Emitter(
@@ -222,6 +227,8 @@ def emit_module(
         window=window,
         formats=formats,
         known_stems=known_stems,
+        window_loader=window_loader,
+        formats_loader=formats_loader,
     )
     return emitter.build()
 
@@ -253,6 +260,8 @@ class _Emitter:
         window: Optional[WindowFacts] = None,
         formats: Optional[FormatSettings] = None,
         known_stems: Tuple[str, ...] = (),
+        window_loader: Optional[Callable[[], Optional[WindowFacts]]] = None,
+        formats_loader: Optional[Callable[[], Optional[FormatSettings]]] = None,
     ) -> None:
         self.doc = doc
         self.scope = scope
@@ -260,12 +269,16 @@ class _Emitter:
         self.trace = trace
         self._window = window
         self._formats = formats
+        self._window_loader = window_loader
+        self._formats_loader = formats_loader
         self._known_stems = tuple(known_stems)
         self._widgets: Dict[str, WidgetFacts] = {}
         self.lines: List[str] = []
         self.retranslate: List[str] = []
         self.splitter_lines: List[str] = []
         self.imports: Dict[str, Set[str]] = {}
+        self._noted: Set[str] = set()
+        self._has_cbcs_props = False
         self.attributes: List[str] = []
         self._seen_attrs: Set[str] = set()
         self.diagnostics: List[FormDiagnostic] = []
@@ -286,6 +299,7 @@ class _Emitter:
         # uic's translate() context is the C++ class, colons included.
         # The Python class stem still turns ``::`` into one underscore.
         self.context = raw_class
+        self._context_literal = py_string(raw_class)
         self.form_param = python_attr(doc.root.object_name or "Form")
         self._xml_to_py: Dict[str, str] = {}
         self._xml_nodes: Dict[str, Node] = {}
@@ -293,14 +307,17 @@ class _Emitter:
         self.id_based = self._flag("idbasedtr", options.id_based)
         translate = options.translate_function or "QCoreApplication.translate"
         self.translate_function = translate
+        self._translate_symbol = translate.split(".", 1)[0]
+        self._translate_noted = False
         self.root_id = doc.root.id
 
     def build(self) -> ModulePieces:
         self._prepare_custom()
-        self._check_names()
+        nodes = tuple(self.doc.iter_preorder())
+        self._check_names(nodes)
         if self.refused:
             return self._pieces("")
-        self._assign_names()
+        self._assign_names(nodes)
         self._collect_resources()
         self.emit_widget(self.doc.root, "", is_root=True, skip_attrs=frozenset())
         self._emit_buddies()
@@ -399,7 +416,7 @@ class _Emitter:
                 object_name=node.class_name,
             )
 
-    def _check_names(self) -> None:
+    def _check_names(self, nodes: Sequence[Node]) -> None:
         functions = self.doc.ui.field("layoutfunction")
         if isinstance(functions, LayoutFunction):
             for written in (functions.spacing, functions.margin):
@@ -428,7 +445,7 @@ class _Emitter:
                 object_name=self.form_param,
             )
         seen = set()
-        for node in self.doc.iter_preorder():
+        for node in nodes:
             name = _explicit_name(node)
             if not name or not unusable_reason(python_attr(name)):
                 continue
@@ -443,7 +460,7 @@ class _Emitter:
                 node=node,
                 object_name=name,
             )
-        self._reject_emit_names()
+        self._reject_emit_names(nodes)
 
     def _reject_name(self, text: str, node: Optional[Node] = None) -> None:
         if text and check_cpp_name(text):
@@ -478,12 +495,13 @@ class _Emitter:
             object_name=text,
         )
 
-    def _reject_emit_names(self) -> None:
+    def _reject_emit_names(self, nodes: Sequence[Node]) -> None:
         """Every token pasted into Python as a name has to be a C++ identifier."""
         raw_class = self.doc.form_class_name()
         if raw_class:
             self._reject_name(raw_class, self.doc.ui)
-        for node in self.doc.iter_preorder():
+        has_cbcs_props = False
+        for node in nodes:
             if isinstance(node, (WidgetNode, LayoutNode, CustomWidgetNode)):
                 self._reject_name(node.class_name, node)
             if isinstance(node, CustomWidgetNode) and node.extends:
@@ -504,9 +522,16 @@ class _Emitter:
                         node=node,
                         object_name=node.location,
                     )
-            for entry in node.properties() + node.attributes():
+            for entry in node.properties():
+                entry_name = entry.name
+                if not has_cbcs_props and entry_name.startswith("cbcs") and entry_name != "cbcsSplitterSizes":
+                    has_cbcs_props = True
+                self._reject_name(entry_name, node)
+                self._reject_value(entry.value, node)
+            for entry in node.attributes():
                 self._reject_name(entry.name, node)
                 self._reject_value(entry.value, node)
+        self._has_cbcs_props = has_cbcs_props
 
     def _reject_value(self, value: Value, node: Optional[Node]) -> None:
         if isinstance(value, (EnumValue, SetValue)):
@@ -548,7 +573,7 @@ class _Emitter:
             if part:
                 self._reject_name(part, node)
 
-    def _assign_names(self) -> None:
+    def _assign_names(self, nodes: Sequence[Node]) -> None:
         # uic reserves the form parameter, then names each object in document
         # order. A later explicit name that collides gets a numeric suffix.
         self.used.add(self.form_param)
@@ -558,7 +583,7 @@ class _Emitter:
         if root_xml:
             self._xml_to_py[root_xml] = self.form_param
             self._xml_nodes[root_xml] = self.doc.root
-        for node in self.doc.iter_preorder():
+        for node in nodes:
             if node.id == self.root_id:
                 continue
             if not isinstance(
@@ -593,12 +618,14 @@ class _Emitter:
             if module not in self.resource_modules:
                 self.resource_modules.append(module)
 
-    def add(self, line: str) -> None:
-        self._note(line)
+    def add(self, line: str, *, note: bool = True) -> None:
+        if note:
+            self._note(line)
         self.lines.append(line)
 
-    def later(self, line: str) -> None:
-        self._note(line)
+    def later(self, line: str, *, note: bool = True) -> None:
+        if note:
+            self._note(line)
         self.retranslate.append(line)
 
     def need(self, module: str, name: str) -> None:
@@ -610,12 +637,19 @@ class _Emitter:
             self.need(module, class_name)
 
     def _note(self, line: str) -> None:
+        if "Q" not in line:
+            return
         # String literals are text, not classes. The form parameter is a value.
-        code = _STRING_LITERAL.sub(" ", line)
-        for token in _TOKEN.findall(code):
-            if token in _SKIP_TOKENS or token == self.form_param or not class_module(token):
+        code = _STRING_LITERAL.sub(" ", line) if '"' in line else line
+        noted = self._noted
+        form_param = self.form_param
+        for token in _Q_TOKEN.findall(code):
+            if token == form_param or token in noted:
                 continue
-            self.note_class(token)
+            noted.add(token)
+            module = class_module(token)
+            if module:
+                self.need(module, token)
 
     def remember(self, name: str) -> None:
         if name not in self._seen_attrs:
@@ -678,9 +712,13 @@ class _Emitter:
             return "qtTrId(%s)" % py_string(ident or "")
         source = py_string(text)
         disambiguation = "None" if not comment else py_string(comment)
+        if not self._translate_noted:
+            self._translate_noted = True
+            if self._translate_symbol != self.form_param:
+                self.note_class(self._translate_symbol)
         return "%s(%s, %s, %s)" % (
             self.translate_function,
-            py_string(self.context),
+            self._context_literal,
             source,
             disambiguation,
         )
@@ -704,12 +742,12 @@ class _Emitter:
         if not is_root:
             self.remember(name)
             self.add("%s = %s" % (ref, self._construct(widget.class_name, parent_expr, name)))
-            self.add("%s.setObjectName(%s)" % (ref, py_string(shown)))
+            self.add("%s.setObjectName(%s)" % (ref, py_string(shown)), note=False)
         else:
-            self.add("if not %s.objectName():" % ref)
-            self.add("    %s.setObjectName(%s)" % (ref, py_string(name)))
+            self.add("if not %s.objectName():" % ref, note=False)
+            self.add("    %s.setObjectName(%s)" % (ref, py_string(name)), note=False)
             if shown != name:
-                self.add("%s.setObjectName(%s)" % (ref, py_string(shown)))
+                self.add("%s.setObjectName(%s)" % (ref, py_string(shown)), note=False)
         deferred: List[str] = []
         self._deferred.append(deferred)
         self._emit_members(widget, ref, skip_attrs)
@@ -1383,10 +1421,15 @@ class _Emitter:
         line = self._apply(node, ref, prop, copy_hfw=copy_hfw)
         if not line:
             return
+        plain_str = (
+            isinstance(prop.value, StringValue)
+            and prop.name not in _KEY_SEQUENCE
+            and self.translate_function == "QCoreApplication.translate"
+        )
         if _translated(prop.value):
-            self.later(line)
+            self.later(line, note=not plain_str)
         else:
-            self.add(line)
+            self.add(line, note=not plain_str)
 
     def _apply(self, node: Node, ref: str, prop: PropertyEntry, *, copy_hfw: bool) -> str:
         value = _value_for_python(prop)
@@ -1794,20 +1837,35 @@ class _Emitter:
         return (class_name, open_class)
 
     def _expand(self) -> List[Contribution]:
+        expanders = load_expanders()
+        if not expanders:
+            return []
+        if not self._has_cbcs_props and all(
+            type(exp).__module__.startswith(_BUILTIN_EXPANDER_PREFIX)
+            and getattr(exp, "expander_id", "") in _BUILTIN_CBCS_EXPANDER_IDS
+            for exp in expanders
+        ):
+            return []
         self._widgets = _widget_facts(self.doc)
+        window = self._window
+        if window is None and self._window_loader is not None:
+            window = self._window_loader()
+        formats = self._formats
+        if formats is None and self._formats_loader is not None:
+            formats = self._formats_loader()
         ctx = CodegenContext(
             ui_class_name=self.ui_class,
             form_param=self.form_param,
             attribute_names=tuple(self.attributes),
-            window=self._window,
-            formats=self._formats or FormatSettings(),
+            window=window,
+            formats=formats or FormatSettings(),
             widgets=self._widgets,
             trace=self.trace,
             forms_dir=_forms_dir(self.scope),
             known_stems=self._known_stems,
         )
         found = []
-        for expander in load_expanders():
+        for expander in expanders:
             try:
                 item = expander.contribute(self.doc, ctx)
                 found.append(replace(item, expander_order=int(getattr(expander, "order", 0))))
@@ -2430,28 +2488,20 @@ def _widget_facts(doc: UiDocument) -> Dict[str, WidgetFacts]:
     return found
 
 
-def _whole_prop(node: Node, name: str) -> int:
-    from app.features.form_builder.engine.ui4.values import (
-        DoubleValue,
-        FloatValue,
-        LongLongValue,
-        NumberValue,
-        UIntValue,
-        ULongLongValue,
-    )
+_NUMERIC_VALUES = (NumberValue, UIntValue, LongLongValue, ULongLongValue, DoubleValue, FloatValue)
 
+
+def _whole_prop(node: Node, name: str) -> int:
     try:
         value = node.value(name)
     except Exception:
         return 0
-    if isinstance(value, (NumberValue, UIntValue, LongLongValue, ULongLongValue, DoubleValue, FloatValue)):
+    if isinstance(value, _NUMERIC_VALUES):
         return int(value.value)
     return 0
 
 
 def _text_prop(node: Node, name: str) -> str:
-    from app.features.form_builder.engine.ui4.values import StringValue
-
     try:
         value = node.value(name)
     except Exception:
@@ -2462,8 +2512,6 @@ def _text_prop(node: Node, name: str) -> str:
 
 
 def _bool_prop(node: Node, name: str) -> bool:
-    from app.features.form_builder.engine.ui4.values import BoolValue
-
     try:
         value = node.value(name)
     except Exception:
@@ -2481,6 +2529,8 @@ def _has_items(node: Node) -> bool:
 
 
 def _page_names(doc: UiDocument, node: Node) -> Tuple[str, ...]:
+    if not isinstance(node, WidgetNode) or node.class_name not in _PAGE_HOSTS:
+        return ()
     try:
         from app.features.form_builder.engine.query.pages import pages
 
