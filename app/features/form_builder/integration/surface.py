@@ -919,7 +919,8 @@ class FormSurface(QWidget):
                 self._menu_edit.dispose()
                 self._clear_shell_undo()
                 host = self.window()
-                if getattr(host, "_form_return_from_code", None) is self.return_from_code:
+                back = getattr(host, "_form_return_from_code", None)
+                if getattr(back, "__self__", None) is self:
                     host._form_return_from_code = None  # type: ignore[attr-defined]
                 self._workbench.dispose()
             except RuntimeError:

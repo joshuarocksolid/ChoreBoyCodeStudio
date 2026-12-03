@@ -469,3 +469,57 @@ def test_the_m6_fixture_project_reads_clean_and_keeps_its_bytes() -> None:
     assert window.count(b"\r\n") == window.count(b"\n") > 10
     assert window.endswith(b"\r\n") and window.splitlines()[-1].lstrip().startswith(b"#")  # the trailing comment
     ast.parse(window.decode("utf-8"))
+
+
+def test_release_clears_host_return_from_code_and_allows_gc(qapp, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    import gc
+    import weakref
+
+    from app.features.form_builder.integration.provider import FormTabProvider
+    from app.qt.QtCore import QCoreApplication, QEvent
+    from app.qt.QtWidgets import QVBoxLayout, QWidget
+    from app.shell.tab_content_providers import TabSurfaceRequest
+    from app.shell.theme_tokens import tokens_from_palette
+
+    ui_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<ui version="4.0"><class>Sample</class>'
+        '<widget class="QWidget" name="Sample"/></ui>\n'
+    )
+    ui_path = tmp_path / "sample.ui"
+    ui_path.write_text(ui_xml, encoding="utf-8")
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    surface = FormTabProvider().create_surface(
+        TabSurfaceRequest(
+            file_path=str(ui_path),
+            initial_text=ui_xml,
+            parent=host,
+            theme=tokens_from_palette(qapp.palette()),
+            create_source_editor=lambda: QWidget(),  # type: ignore[return-value]
+            open_linked_file=lambda _p: None,
+            project_root=str(tmp_path),
+        )
+    )
+    layout.addWidget(surface)
+    host._form_return_from_code = surface.return_from_code  # type: ignore[attr-defined]
+    surface_ref = weakref.ref(surface)
+    session_ref = weakref.ref(surface.session)
+
+    surface.release()
+    assert getattr(host, "_form_return_from_code", None) is None
+
+    layout.removeWidget(surface)
+    surface.setParent(None)
+    del surface
+    ev_del = getattr(getattr(QEvent, "Type", QEvent), "DeferredDelete")
+    ev_del_int = int(getattr(ev_del, "value", ev_del))
+    for _ in range(3):
+        qapp.processEvents()
+        QCoreApplication.sendPostedEvents(None, ev_del_int)
+        gc.collect()
+
+    assert surface_ref() is None
+    assert session_ref() is None
+    host.deleteLater()
+    qapp.processEvents()

@@ -83,6 +83,10 @@ def attach_picture_drops(session: FormSession, project_root: str) -> Callable[[]
     def stop() -> None:
         while holder:
             holder.pop()()
+        for idx, item in enumerate(_DROP_STOPS):
+            if item[0] is session and item[1] is stop:
+                _DROP_STOPS.pop(idx)
+                break
 
     holder.append(register_file_drop(handle))  # type: ignore[arg-type]
     # Sessions have no dispose callback; drop the handlers of closed forms whenever a form opens.
