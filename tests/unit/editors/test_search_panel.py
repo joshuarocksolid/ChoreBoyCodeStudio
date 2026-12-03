@@ -279,3 +279,21 @@ def test_search_worker_on_done_exception_does_not_leave_thread_running(tmp_path:
 
     assert worker.is_running() is False
     assert seen == [1]
+
+
+def test_find_in_files_line_numbers_ignore_form_feed_in_both_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A form feed or U+2028 is not a line break for line numbers or replace."""
+    project_root = tmp_path / "project"
+    project_root.mkdir()
+    (project_root / "a.txt").write_text("one\x0ctwo\u2028x\nneedle\n", encoding="utf-8")
+
+    fast = find_in_files(project_root, "needle")
+    monkeypatch.setattr("app.editors.search_panel._FAST_PREFILTER_MAX_BYTES", 0)
+    slow = find_in_files(project_root, "needle")
+
+    assert [m.line_number for m in fast] == [2]
+    assert [m.line_number for m in slow] == [2]
+    assert replace_in_files(fast, "pin", "needle") == 1
+    assert (project_root / "a.txt").read_text(encoding="utf-8") == "one\x0ctwo\u2028x\npin\n"
