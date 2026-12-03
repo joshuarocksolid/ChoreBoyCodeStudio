@@ -525,6 +525,19 @@ def verify_app_c(
                     (not draft_ro) and draft_bom_enabled and "985.75" in cost_txt,
                     "draft_ro=%r bom_enabled=%r cost=%r" % (draft_ro, draft_bom_enabled, cost_txt),
                 )
+                # Grid calc columns: Remaining (number:3) = 274 - 100, 48 - 48. Material Cost (money).
+                mat_model = win.ui.work_order_materialsView.model()
+                names = win.ui._cbcs_line_names
+                shown = [
+                    (mat_model.item(r, names.index("remaining_qty")).text(), mat_model.item(r, names.index("line_cost")).text())
+                    for r in range(mat_model.rowCount())
+                ]
+                recorder.record_check(
+                    "wo_line_calc_columns_rendered",
+                    shown == [("174.000", "787.75"), ("0.000", "198.00")],
+                    "remaining/material cost cells=%r" % (shown,),
+                    severity="high",
+                )
                 _snap(win, qapp, shot_dir, "app_c_work_order_form.png", recorder)
 
                 # Multi-record BOM transaction rollback on mid-transaction error

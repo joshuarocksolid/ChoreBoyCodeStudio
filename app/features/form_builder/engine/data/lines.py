@@ -188,6 +188,59 @@ def type_for_kind(kind_name: str) -> FType:
     }.get(kind_name, TEXT)
 
 
+def calc_formula_kind(kind: str) -> str:
+    """The formula kind a calculated column's ``kind`` declares.
+
+    ``kind`` is a cbcsKind token, so ``number:3`` and ``percent:1`` are numbers.
+    A blank or unknown kind lets the formula decide. The checks and the
+    generated grid both call this, so a formula the Problems list accepts is
+    never compiled against a different type.
+    """
+
+    text = (kind or "").strip()
+    if text == "percent" or _places(text, "number:") is not None or _places(text, "percent:") is not None:
+        return "number"
+    if text in _KIND_TYPE and text != "calc":
+        return text
+    return "any"
+
+
+def calc_input_kind(kind: str) -> str:
+    """The kind another formula in the row reads a calculated column as."""
+
+    found = calc_formula_kind(kind)
+    return "number" if found == "any" else found
+
+
+def calc_places(kind: str, widest: int) -> int:
+    """Decimal places a calculated line column shows. -1 shows the value as computed.
+
+    ``widest`` is the largest scale of the grid's stored number columns. It
+    only sizes a bare ``number``, as it does for a bare ``number`` format.
+    """
+
+    text = (kind or "").strip()
+    if text == "money":
+        return 2
+    if text in ("whole", "int"):
+        return 0
+    places = _places(text, "number:")
+    if places is not None:
+        return places
+    if text in ("number", "decimal"):
+        return widest if widest > 0 else 2
+    return -1
+
+
+def _places(text: str, prefix: str) -> Optional[int]:
+    if not text.startswith(prefix):
+        return None
+    rest = text[len(prefix) :]
+    if not rest.isdigit() or int(rest) > 6:
+        return None
+    return int(rest)
+
+
 def compile_line_formula(
     text: str,
     columns: Sequence[Tuple[str, str]],
