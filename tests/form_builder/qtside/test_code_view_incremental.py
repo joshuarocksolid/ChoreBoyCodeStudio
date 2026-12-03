@@ -8,7 +8,10 @@ from app.features.form_builder.engine.codegen.literals import py_string
 from app.features.form_builder.engine.codegen.names import check_cpp_name, python_attr, python_class_stem
 from app.features.form_builder.qtside.code_view.lines import CodeIndex
 from app.features.form_builder.qtside.code_view.panel import CodeViewPanel
-from app.qt.QtWidgets import QPlainTextEdit, QWidget
+from app.qt import QtWidgets
+
+QPlainTextEdit = getattr(QtWidgets, "QPlainTextEdit")
+QWidget = getattr(QtWidgets, "QWidget")
 
 
 def _sample_module(lines: int = 80, label_text: str = "Hello") -> str:
