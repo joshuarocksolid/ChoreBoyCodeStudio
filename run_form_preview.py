@@ -10,6 +10,10 @@ import sys
 sys.dont_write_bytecode = True
 os.environ["CBCS_QT_API"] = "pyside6"
 
+from app.bootstrap import fontconfig_cache
+
+fontconfig_cache.activate()
+
 from app.features.form_builder.qtside.preview.child.stdio import isolate_stdio
 
 _STREAMS = isolate_stdio()

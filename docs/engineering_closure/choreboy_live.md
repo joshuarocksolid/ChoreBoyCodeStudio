@@ -149,6 +149,36 @@ between boots (if it does not, the cache would be cold once per boot, 1.8 s).
    machine, and has no upside over options 1 and 2. Approver: security and platform owner.
    Rollback: restore `.cb_bak` profile and reload. Not recommended.
 
+### Option 1 implemented and verified (lease e1z4, exp, released)
+
+Code (the one authorized product change in this lane): `app/bootstrap/fontconfig_cache.py`
+(`activate()`), called first thing after logging setup in `run_editor.main()` and at the top of
+`run_form_preview.py` (the preview child, the only other process that creates a QApplication; `run_runner.py`,
+`run_plugin_host.py` and `run_schema_helper.py` create none). It writes
+`~/.cache/FreeCAD/fontconfig/fonts.conf` (`<cachedir>` there plus `<include ignore_missing>` of `/etc/fonts/fonts.conf`),
+atomically via temp file + `os.replace`, only when the content differs, dir mode 0700, and sets
+`os.environ["FONTCONFIG_FILE"]`. It acts only when `FONTCONFIG_FILE` is exactly the AppRun default
+`/etc/fonts/fonts.conf` (unset or any other value is left alone), on Linux, with the system conf present and the
+dir writable. Any error leaves the environment untouched and logs one warning. Unit test:
+`tests/unit/bootstrap/test_fontconfig_cache.py` (5 cases, passing; whole `tests/unit/bootstrap` 132 passed).
+
+Live proof, same lease, xcb on :0, QApplication + `QFontDatabase.families()` + show/grab (`fc_verify.sh`, `fc_verify.py`):
+
+| case | wall (s) | families() (s) |
+|---|---|---|
+| before (stock), launches 1/2/3 | 2.63 / 1.96 / 1.90 | 2.36 / 1.81 / 1.75 |
+| after, cold (no cache dir) | 2.07 | 1.80 |
+| after, warm, launches 1/2/3 | 0.229 / 0.184 / 0.185 | 0.017 / 0.009 / 0.012 |
+
+Warm launch is about 1.7 s faster (wall 1.9 s to 0.185 s, about 90%). The cold launch is unchanged and builds the cache once.
+The sorted `QFontDatabase().families()` list was identical in all 7 launches (149 families, byte-equal JSON).
+Files written since the start of the run: only 82 files under `~/.cache/FreeCAD/fontconfig/` (81 `cache-9` + `fonts.conf`, 2.1 MB),
+plus Python bytecode in the pushed tree and the session's own `.xsession-errors`; nothing under `/var/cache`, `/tmp`, `~/.cache/fontconfig`.
+All launches exited 0 under the confined AppRun. AppArmor denial log: NOT directly checked: `dmesg` is
+restricted (`dmesg_restrict=1`), `/var/log/{kern.log,audit,syslog}` and the kernel journal are unreadable to the default user.
+The indirect evidence is that every confined write succeeded and none landed outside the granted directory. A root-level audit
+read of one launch is recommended for the physical acceptance run.
+
 ## Task 3
 
 See `physical_choreboy_acceptance.md`. The cumulative branch is UNVERIFIED on physical hardware.
