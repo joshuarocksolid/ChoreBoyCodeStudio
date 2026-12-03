@@ -61,6 +61,15 @@ def make_editor(parent: QWidget) -> QPlainTextEdit:
         return QPlainTextEdit(parent)
 
 
+def _mtime_ns(path: Optional[str]) -> Optional[int]:
+    if not path:
+        return None
+    try:
+        return os.stat(path).st_mtime_ns
+    except OSError:
+        return None
+
+
 def view_scope(scope: FormScope, form_path: str) -> FormScope:
     """The scope to generate for. A form that is not in a project is shown as it would be written beside it."""
     if scope.generates:
@@ -160,6 +169,9 @@ class CodeViewController:
             self._say(RAILED_LEFT)
         self._retheme(panel)
         panel.fit_font(READABLE_CHARS, self._workbench.beside_width())
+        # Output also reads the window .py, project formats and options, which the
+        # key does not cover; a fresh open always regenerates.
+        self._last_codegen_key = None
         self.refresh()
         self._mark_selection(scroll=True)
         panel.setFocus()
@@ -193,6 +205,7 @@ class CodeViewController:
             scope.generated_path,
             scope.window_path,
             scope.generates,
+            _mtime_ns(scope.window_path),
         )
         if codegen_key[0] is not None and self._last_codegen_key == codegen_key and self._index is not None:
             self._mark_selection(scroll=False)
