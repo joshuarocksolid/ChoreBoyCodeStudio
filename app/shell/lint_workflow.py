@@ -307,7 +307,7 @@ class LintWorkflow:
         for file_path in ordered_paths:
             scheduled_any = True
             priority = PRIORITY_ACTIVE_DOC if file_path == active_path else PRIORITY_BACKGROUND
-            self.render_diagnostics_for_file(file_path, trigger="tab_change", priority=priority)
+            self.render_diagnostics_for_file(file_path, trigger="refresh", priority=priority)
         if not scheduled_any:
             self._host.render_merged_problems_panel()
             if active_tab is not None:

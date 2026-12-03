@@ -99,5 +99,5 @@ def test_start_runtime_module_probe_success_sets_modules_and_relints(monkeypatch
     on_success(frozenset({"FreeCAD", "Path"}))  # type: ignore[operator]
 
     assert set_modules == [frozenset({"FreeCAD", "Path"})]
-    assert lint_calls == [("/tmp/project/a.py", "tab_change")]
+    assert lint_calls == [("/tmp/project/a.py", "refresh")]
     assert render_calls["count"] == 1

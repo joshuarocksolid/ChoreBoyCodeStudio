@@ -150,3 +150,26 @@ def test_lint_workflow_dedupes_unchanged_tab_switches_and_prioritizes_active_tab
     workflow.render_diagnostics_for_file("/tmp/b.py", trigger="manual")
     assert len(host.background_tasks().calls) == 4
     assert host.background_tasks().calls[-1]["priority"] == PRIORITY_INTERACTIVE
+
+
+def test_lint_all_open_files_relints_unchanged_buffers_after_inputs_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workflow, host = lint_workflow_stub()
+    host._editor_widgets_by_path = {"/tmp/a.py": SimpleNamespace(toPlainText=lambda: "import foo\n")}
+    host._editor_manager = SimpleNamespace(
+        active_tab=lambda: SimpleNamespace(file_path="/tmp/a.py", buffer_id="/tmp/a.py")
+    )
+    monkeypatch.setattr(
+        "app.shell.lint_workflow.analyze_python_with_workflow",
+        lambda _broker, **_kwargs: (SimpleNamespace(title="lint"), []),
+    )
+
+    workflow.lint_all_open_files()
+    assert len(host.background_tasks().calls) == 1
+    # Tab switches stay deduplicated, but a project reopen / runtime or profile
+    # relint means the inputs changed (for example a new foo.py) and must lint again.
+    workflow.render_diagnostics_for_file("/tmp/a.py", trigger="tab_change")
+    assert len(host.background_tasks().calls) == 1
+    workflow.lint_all_open_files()
+    assert len(host.background_tasks().calls) == 2

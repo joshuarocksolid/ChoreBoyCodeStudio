@@ -694,3 +694,17 @@ def test_apply_refuses_a_plan_that_leaves_the_project(tmp_path: Path) -> None:
         apply(escaped, fs)
     assert not outside.exists()
     assert (root / "forms" / "invoice.ui").is_file()
+
+
+def test_project_codegen_options_keep_the_other_user_options() -> None:
+    from app.features.form_builder.engine.codegen.api_types import CodegenOptions
+    from app.features.form_builder.engine.project.forms import FormScope
+    from app.features.form_builder.engine.project.save import project_codegen_options
+
+    scope = FormScope(kind="project", ui_path="/p/forms/a.ui", project_root="/p")
+    base = CodegenOptions(connect_slots_by_name=False, translate_function="tr", id_based=True)
+
+    resolved = project_codegen_options(scope, base)
+
+    assert resolved.python_paths == ("/p",)
+    assert (resolved.connect_slots_by_name, resolved.translate_function, resolved.id_based) == (False, "tr", True)

@@ -54,6 +54,19 @@ def _should_include_file(relative_path: str, options: SearchOptions) -> bool:
 _FAST_PREFILTER_MAX_BYTES = 2 * 1024 * 1024
 
 
+def _split_lines_keepends(content: str) -> list[str]:
+    """Split on ``\\n`` only, like iterating a text-mode file.
+
+    ``str.splitlines`` also breaks on form feed, vertical tab, \\x1c-\\x1e, \\x85,
+    U+2028 and U+2029, which would skew line numbers against the streaming path.
+    """
+    parts = content.split("\n")
+    lines = [part + "\n" for part in parts[:-1]]
+    if parts[-1]:
+        lines.append(parts[-1])
+    return lines
+
+
 def find_in_files(
     project_root: str | Path,
     query: str,
@@ -99,7 +112,7 @@ def find_in_files(
                 haystack = content if opts.case_sensitive else content.lower()
                 if literal_needle not in haystack:
                     continue
-                for line_index, line in enumerate(content.splitlines(keepends=True), start=1):
+                for line_index, line in enumerate(_split_lines_keepends(content), start=1):
                     if cancel_event is not None and cancel_event.is_set():
                         return results
                     if len(line) > MAX_SEARCH_LINE_CHARS:
@@ -203,7 +216,7 @@ def replace_in_files(
         try:
             path = Path(file_path)
             content = path.read_text(encoding="utf-8")
-            lines = content.splitlines(keepends=True)
+            lines = _split_lines_keepends(content)
             replaced = _apply_match_replacements(lines, file_matches, replacement)
             if replaced == 0:
                 continue

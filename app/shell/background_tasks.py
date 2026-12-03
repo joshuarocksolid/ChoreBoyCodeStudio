@@ -203,9 +203,27 @@ class GeneralTaskScheduler:
         finally:
             with self._condition:
                 self._running_workers = max(0, self._running_workers - 1)
-                if self._heap and not self._closed and self._running_workers < self._max_workers:
+                if (
+                    self._has_runnable_work_locked()
+                    and not self._closed
+                    and self._running_workers < self._max_workers
+                ):
                     self._running_workers += 1
                     self._executor.submit(self._drain_loop)
+
+    def _has_runnable_work_locked(self) -> bool:
+        """True when the queue head could start now (caller holds the lock).
+
+        A background head with the single background lane taken is not runnable;
+        resubmitting a worker for it would spin until the lane frees. The worker
+        finishing the background task keeps draining, so nothing is lost.
+        """
+        self._discard_cancelled_head()
+        if not self._heap:
+            return False
+        if self._heap[0].priority >= PRIORITY_BACKGROUND:
+            return self._running_background < self._max_background_workers
+        return True
 
     def _next_runnable_task(self) -> tuple[_QueuedTask | None, bool]:
         with self._condition:
