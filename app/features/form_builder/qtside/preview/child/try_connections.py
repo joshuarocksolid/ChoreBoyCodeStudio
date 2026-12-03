@@ -719,8 +719,12 @@ def _restore_line_model(form: object, shot: Optional[Tuple[List[List[object]], i
     model = _line_model(form)
     if model is None:
         return
-    blocker = getattr(model, "blockSignals", None)
-    if callable(blocker):
+    has_guard = hasattr(form, "_cbcs_line_guard")
+    held_guard = getattr(form, "_cbcs_line_guard", False) if has_guard else False
+    blocker = None if has_guard else getattr(model, "blockSignals", None)
+    if has_guard:
+        setattr(form, "_cbcs_line_guard", True)
+    elif callable(blocker):
         blocker(True)
     try:
         remover = getattr(model, "removeRows", None)
@@ -732,7 +736,9 @@ def _restore_line_model(form: object, shot: Optional[Tuple[List[List[object]], i
         for cells in shot[0]:
             append(list(cells))
     finally:
-        if callable(blocker):
+        if has_guard:
+            setattr(form, "_cbcs_line_guard", held_guard)
+        elif callable(blocker):
             blocker(False)
 
 

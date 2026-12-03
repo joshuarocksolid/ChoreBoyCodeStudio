@@ -1603,3 +1603,23 @@ def test_a_bad_line_date_opens_blank_and_stays_unsaved(tmp_path: Path) -> None:
         connection.close()
     assert stored == "4/2/2026"
 
+
+def test_loaded_lines_are_visible_in_table_view_header(tmp_path: Path) -> None:
+    """_cbcs_install_lines must notify QTableView instead of blocking model signals."""
+    from PySide6.QtWidgets import QApplication
+
+    with record_window(tmp_path, _ui(), _prepare, schema=_invoice_schema()) as (host, _db):
+        host.resize(800, 600)
+        host.show()
+        app = QApplication.instance()
+        assert app is not None
+        app.processEvents()
+        view = host.ui.linesView
+        model = view.model()
+        assert model is not None
+        assert model.rowCount() >= 2
+        assert view.rowHeight(0) > 0
+        rect = view.visualRect(model.index(0, 0))
+        assert rect.height() > 0 and rect.width() > 0
+
+
