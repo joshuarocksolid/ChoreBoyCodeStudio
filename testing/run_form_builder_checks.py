@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -1105,18 +1106,49 @@ def _pgtest_vendor() -> Path:
     return REPO_ROOT.parent / "ChoreBoyCodeStudio_artifacts" / "vendor_pgtest"
 
 
-def _wait_pg_isready(container: str, docker: str) -> str | None:
-    """Wait until the entrypoint has created the database.
+# The 9.3 server logs this for every login it rejects. The gate counts it.
+_PG93_REJECTED = "password authentication failed for user"
+
+
+def _pg93_secret_env(password: str) -> dict[str, str]:
+    """Docker reads ``-e NAME`` from this env, so the password is never on an argv."""
+
+    env = os.environ.copy()
+    env["POSTGRES_PASSWORD"] = password
+    env["PGPASSWORD"] = password
+    return env
+
+
+def _wait_pg_isready(container: str, docker: str, env: dict[str, str]) -> str | None:
+    """Wait until the entrypoint has created the database and restarted on TCP.
 
     ``pg_isready`` succeeds on the temporary server initdb starts, before
-    ``POSTGRES_DB`` exists. A query against that database is the ready check.
+    ``POSTGRES_DB`` exists. That server listens on the socket only, so a
+    password login over TCP to that database is the ready check.
     """
 
     deadline = time.monotonic() + 90
     last = ""
     while time.monotonic() < deadline:
         result = _run_command(
-            [docker, "exec", container, "psql", "-U", "cbcs", "-d", "cbcs", "-c", "SELECT 1"],
+            [
+                docker,
+                "exec",
+                "-e",
+                "PGPASSWORD",
+                container,
+                "psql",
+                "-w",
+                "-h",
+                "127.0.0.1",
+                "-U",
+                "cbcs",
+                "-d",
+                "cbcs",
+                "-c",
+                "SELECT 1",
+            ],
+            env=env,
             timeout=20,
         )
         if result.code == 0:
@@ -1124,6 +1156,71 @@ def _wait_pg_isready(container: str, docker: str) -> str | None:
         last = (result.stdout + "\n" + result.stderr).strip()
         time.sleep(1)
     return "pg_isready did not succeed (%s)" % (last or "no output")
+
+
+def _pg93_trust_refused(container: str, docker: str) -> str | None:
+    """None when the server refuses a password-less login on the socket and on TCP.
+
+    The auth cases only mean something when pg_hba has no ``trust`` line.
+    """
+
+    env = os.environ.copy()
+    env.pop("PGPASSWORD", None)
+    for host in ((), ("-h", "127.0.0.1")):
+        result = _run_command(
+            [docker, "exec", container, "psql", "-w", *host, "-U", "cbcs", "-d", "cbcs", "-c", "SELECT 1"],
+            env=env,
+            timeout=20,
+        )
+        where = "TCP" if host else "socket"
+        if result.code == 0:
+            return "the server accepted a login without a password over the %s; pg_hba must be md5-only" % where
+        said = (result.stdout + "\n" + result.stderr).lower()
+        if "password" not in said:
+            return "password-less login over the %s failed for another reason: %s" % (where, said.strip()[:200])
+    return None
+
+
+def _pg93_server_facts(container: str, docker: str, env: dict[str, str]) -> tuple[str, int]:
+    """The server version and how many logins the server has rejected so far."""
+
+    version = _run_command(
+        [
+            docker,
+            "exec",
+            "-e",
+            "PGPASSWORD",
+            container,
+            "psql",
+            "-w",
+            "-At",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "cbcs",
+            "-d",
+            "cbcs",
+            "-c",
+            "SHOW server_version",
+        ],
+        env=env,
+        timeout=20,
+    )
+    logs = _run_command([docker, "logs", container], timeout=30)
+    rejected = (logs.stdout + "\n" + logs.stderr).count(_PG93_REJECTED)
+    return version.stdout.strip() or "unknown", rejected
+
+
+def _redacted(result: GateResult, secret: str) -> GateResult:
+    if not secret:
+        return result
+    return GateResult(
+        result.name,
+        result.status,
+        result.seconds,
+        result.detail.replace(secret, "***"),
+        result.log.replace(secret, "***"),
+    )
 
 
 def _published_port(container: str, docker: str) -> str | None:
@@ -1137,7 +1234,13 @@ def _published_port(container: str, docker: str) -> str | None:
 
 
 def gate_pg93() -> GateResult:
-    """Start one labeled Postgres 9.3 container, run the pg93 tests, then remove that container."""
+    """Start one labeled Postgres 9.3 container, run the pg93 tests, then remove that container.
+
+    The server is md5-only (``initdb --auth=md5``, no ``trust`` line) with a
+    password made for this run, so the wrong-password cases hit a real
+    server rejection. The gate checks both: a password-less login is
+    refused before the tests, and the server logged rejected logins after.
+    """
 
     name = "pg93"
     runtime = _runtime("CBCS_FORM_BUILDER_PY311", PY311_DEFAULT)
@@ -1147,6 +1250,8 @@ def gate_pg93() -> GateResult:
     if unavailable is not None:
         return _fail(name, 0.0, unavailable)
     docker = _resolve_docker() or "docker"
+    password = secrets.token_urlsafe(24)
+    secret_env = _pg93_secret_env(password)
     started = time.monotonic()
     container = ""
     try:
@@ -1167,7 +1272,9 @@ def gate_pg93() -> GateResult:
                 "--tmpfs",
                 "/var/lib/postgresql/data",
                 "-e",
-                "POSTGRES_PASSWORD=cbcs-test",
+                "POSTGRES_PASSWORD",
+                "-e",
+                "POSTGRES_INITDB_ARGS=--auth=md5",
                 "-e",
                 "POSTGRES_USER=cbcs",
                 "-e",
@@ -1176,6 +1283,7 @@ def gate_pg93() -> GateResult:
                 "127.0.0.1::5432",
                 "postgres:9.3",
             ],
+            env=secret_env,
             timeout=180,
         )
         if launched.code != 0:
@@ -1183,13 +1291,17 @@ def gate_pg93() -> GateResult:
         container = launched.stdout.strip().splitlines()[-1].strip() if launched.stdout.strip() else ""
         if not container:
             return _fail(name, launched.seconds, "docker run returned no container id", _command_log(launched))
-        ready = _wait_pg_isready(container, docker)
+        ready = _wait_pg_isready(container, docker, secret_env)
         if ready is not None:
             return _fail(name, time.monotonic() - started, ready)
+        trusted = _pg93_trust_refused(container, docker)
+        if trusted is not None:
+            return _fail(name, time.monotonic() - started, trusted)
         port = _published_port(container, docker)
         if port is None:
             return _fail(name, time.monotonic() - started, "docker port did not publish 5432")
-        dsn = "host=127.0.0.1 port=%s user=cbcs password=cbcs-test dbname=cbcs" % port
+        _version, rejected_before = _pg93_server_facts(container, docker, secret_env)
+        dsn = "host=127.0.0.1 port=%s user=cbcs password=%s dbname=cbcs" % (port, password)
         result = _pytest_in_runtime(
             runtime,
             "py311",
@@ -1197,7 +1309,19 @@ def gate_pg93() -> GateResult:
             extra_paths=(_pgtest_vendor(),),
             extra_env={"CBCS_PG93_DSN": dsn},
         )
-        return _judge_pytest(name, result, require_pass=True)
+        judged = _judge_pytest(name, result, require_pass=True)
+        if judged.status != "pass":
+            return _redacted(judged, password)
+        version, rejected_after = _pg93_server_facts(container, docker, secret_env)
+        rejected = rejected_after - rejected_before
+        if rejected <= 0:
+            return _fail(
+                name,
+                judged.seconds,
+                "%s; but the server logged no rejected login, so no auth case reached it" % judged.detail,
+            )
+        detail = "%s; PostgreSQL %s md5-only, %d logins rejected by the server" % (judged.detail, version, rejected)
+        return _redacted(GateResult(name, judged.status, judged.seconds, detail, judged.log), password)
     finally:
         if container:
             _run_command([docker, "rm", "-fv", container], timeout=60)

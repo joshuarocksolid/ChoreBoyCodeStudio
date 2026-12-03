@@ -65,15 +65,44 @@ def _pyside6_skip_reason() -> str | None:
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     # Directory conftest hooks still see the whole session. Touch only this folder.
     del config
+    root = Path(__file__).resolve().parent
+    mine = []
+    for item in items:
+        path = Path(str(getattr(item, "path", item.fspath)))
+        if path == root or root in path.parents:
+            mine.append(item)
+    _skip_drivers_this_runtime_cannot_load(mine)
     reason = _pyside6_skip_reason()
     if reason is None:
         return
     skip = pytest.mark.skip(reason=reason)
-    root = Path(__file__).resolve().parent
+    for item in mine:
+        item.add_marker(skip)
+
+
+def _skip_drivers_this_runtime_cannot_load(items: list[pytest.Item]) -> None:
+    """Skip pg93 cases for a driver whose wheel excludes this Python, with that reason.
+
+    psycopg 3.3 in ``vendor_pgtest`` needs Python 3.10, so on the 3.9 AppRun
+    its cases cannot run. The generated module still falls back to pg8000
+    there, and the pg8000 cases cover it.
+    """
+
+    from tests.form_builder.engine.pg93_support import driver_runtime_skip_reason
+
+    reasons: dict[str, str | None] = {}
     for item in items:
-        path = Path(str(getattr(item, "path", item.fspath)))
-        if path == root or root in path.parents:
-            item.add_marker(skip)
+        if item.get_closest_marker("pg93") is None:
+            continue
+        callspec = getattr(item, "callspec", None)
+        driver = callspec.params.get("driver") if callspec is not None else None
+        if not isinstance(driver, str):
+            continue
+        if driver not in reasons:
+            reasons[driver] = driver_runtime_skip_reason(driver)
+        reason = reasons[driver]
+        if reason is not None:
+            item.add_marker(pytest.mark.skip(reason=reason))
 
 
 @pytest.fixture(scope="session")

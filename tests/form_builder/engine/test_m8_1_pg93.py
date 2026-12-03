@@ -10,6 +10,7 @@ import pytest
 
 from app.features.form_builder.engine.data.connections import Connection, ConnectionSet
 from app.features.form_builder.engine.data.tester import classify_connect_error
+from tests.form_builder.engine.pg93_support import server_auth_rejection
 
 pytestmark = pytest.mark.pg93
 
@@ -158,6 +159,7 @@ def test_a_bad_password_is_auth(pg93_dsn: str, driver: str) -> None:
                 timeout=5,
             )
     except Exception as exc:
+        server_auth_rejection(exc, driver)
         assert classify_connect_error(exc) == "auth"
         return
     raise AssertionError("expected the server to reject a bad password")

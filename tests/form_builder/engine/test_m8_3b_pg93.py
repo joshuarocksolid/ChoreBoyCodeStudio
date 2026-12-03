@@ -11,7 +11,7 @@ import pytest
 from app.features.form_builder.engine.data.connections_module import render_connections_module
 from app.features.form_builder.engine.data.schema import write_schema
 from app.features.form_builder.engine.data.schema_cache import install_schema_reader, set_schema_reader
-from tests.form_builder.engine.test_m8_2_pg93 import _connection, _driver, _fields
+from tests.form_builder.engine.test_m8_2_pg93 import DRIVERS, _connection, _driver, _fields
 from tests.form_builder.engine.test_m8_2_scenario import _generate, _install_boxes, _load_module, _ui_class
 from tests.form_builder.engine.test_m8_3b_lines import _edit, _invoice_schema, _story, _ui
 
@@ -23,8 +23,9 @@ _CUSTOMERS = "m83b_customers"
 _PRODUCTS = "m83b_products"
 
 
-def test_lines_round_trip_on_postgres(tmp_path: Path) -> None:
-    dsn, connect = _driver()
+@pytest.mark.parametrize("driver", DRIVERS)
+def test_lines_round_trip_on_postgres(tmp_path: Path, driver: str) -> None:
+    dsn, connect = _driver(driver)
     fields = _fields(dsn)
     root = tmp_path / "proj"
     forms = root / "forms"
@@ -43,6 +44,7 @@ def test_lines_round_trip_on_postgres(tmp_path: Path) -> None:
     (folder / "shop.json").write_text(write_schema(schema), encoding="utf-8")
     install_schema_reader(str(root))
     module = _load_module(root / "cbcs_connections.py", "cbcs_connections_m83b")
+    module._CBCS_DRIVERS = (driver,)
     module.set_password("shop", fields["password"])
     side = connect(dsn, fields)
     try:
@@ -96,7 +98,7 @@ def test_lines_round_trip_on_postgres(tmp_path: Path) -> None:
                     "SELECT invoice_id, description FROM %s WHERE invoice_id = %%s" % _LINES,
                     (parent[0],),
                 )
-                assert cursor.fetchall() == [(parent[0], "fresh")]
+                assert [tuple(row) for row in cursor.fetchall()] == [(parent[0], "fresh")]
             host.close()
             host.deleteLater()
             app.processEvents()
