@@ -25,7 +25,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from app.features.form_builder.engine.codegen.logic_hooks import CodegenContext, Contribution, Method, one_line
 from app.features.form_builder.engine.logic import compat
-from app.features.form_builder.engine.logic.events import signal_of_property
+from app.features.form_builder.engine.logic.events import _owner_name, signal_of_property
 from app.features.form_builder.engine.logic.events_catalog import class_chain, step_words
 from app.features.form_builder.engine.logic.events_codec import EventStep, StepList, read_list
 from app.features.form_builder.engine.logic.verbs import VerbSpec, default_registry
@@ -109,17 +109,6 @@ class StepsExpander:
 
 
 EXPANDER = StepsExpander()
-
-
-def _owner_name(node: Node) -> Optional[str]:
-    for field in ("object_name", "name"):
-        try:
-            value = node.field(field)
-        except KeyError:
-            continue
-        if isinstance(value, str) and value:
-            return value
-    return None
 
 
 def _generates(parsed: StepList) -> bool:

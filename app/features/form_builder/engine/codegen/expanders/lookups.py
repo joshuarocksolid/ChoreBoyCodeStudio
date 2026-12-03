@@ -34,7 +34,8 @@ class LookupsExpander:
                     methods=(Method("cbcs_load_lookups", body, "cbcsLookup", params="fields=None"),)
                 )
             return Contribution()
-        from app.features.form_builder.engine.codegen.expanders.record import _engine, _source as _record_source
+        from app.features.form_builder.engine.codegen.expanders._data_common import resolve_engine as _engine
+        from app.features.form_builder.engine.codegen.expanders.record import _source as _record_source
 
         ready = []
         for plan in plans:

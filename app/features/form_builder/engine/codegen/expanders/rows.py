@@ -9,7 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import List, Mapping, Optional, Sequence, Tuple
 
-from app.features.form_builder.engine.codegen.expanders.record import _bind_clock, _engine, _from_family, register_open_hook
+from app.features.form_builder.engine.codegen.expanders._data_common import (
+    iter_widgets_safe as _widgets,
+    resolve_engine as _engine,
+)
+from app.features.form_builder.engine.codegen.expanders.record import _bind_clock, _from_family, register_open_hook
 from app.features.form_builder.engine.codegen.literals import py_string
 from app.features.form_builder.engine.codegen.logic_hooks import CodegenContext, Contribution, Method
 from app.features.form_builder.engine.codegen.lookup_plan import also_indexes, select_columns
@@ -1549,13 +1553,6 @@ def _defaults_body(view: str, columns: Sequence[_Col], attrs: Optional[Mapping[s
     if not emitted:
         lines.append("return")
     return lines
-
-
-def _widgets(doc: UiDocument):
-    try:
-        return tuple(doc.iter_widgets())
-    except Exception:
-        return ()
 
 
 def _open_line_lookups(doc: UiDocument, ctx: CodegenContext) -> Tuple[str, ...]:

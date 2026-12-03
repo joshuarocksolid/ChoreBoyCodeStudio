@@ -11,6 +11,12 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from app.features.form_builder.engine.codegen.expanders.form_events import _GUARDS, register_close_guard
+from app.features.form_builder.engine.codegen.expanders._data_common import (
+    iter_widgets_safe as _widgets,
+    like_pattern_body as _pattern_body,
+    project_root as _project_root,
+    resolve_engine as _engine,
+)
 from app.features.form_builder.engine.codegen.literals import py_string
 from app.features.form_builder.engine.codegen.logic_hooks import CodegenContext, Contribution, Method
 from app.features.form_builder.engine.data.source import Hooks, RecordSource, read_bind, read_bind_mode, read_data, singular
@@ -1176,14 +1182,6 @@ def _confirm_body(noun: str, has_lines: bool = False) -> List[str]:
     return lines
 
 
-def _pattern_body() -> List[str]:
-    return [
-        "_escaped = _text.replace(%s, %s).replace(%s, %s).replace(%s, %s)"
-        % (_q("\\"), _q("\\\\"), _q("%"), _q("\\%"), _q("_"), _q("\\_")),
-        "return %s + _escaped + %s" % (_q("%"), _q("%")),
-    ]
-
-
 def _error_body(noun: str, fields: Sequence[_Field]) -> List[str]:
     labels = ", ".join("%s: %s" % (_q(field.column), _q(field.display)) for field in fields)
     widgets = ", ".join("%s: self.%s" % (_q(field.column), field.widget) for field in fields)
@@ -2140,32 +2138,6 @@ def _schema_table(doc: UiDocument, source: RecordSource):
     return None
 
 
-def _engine(ctx: CodegenContext, connection: str) -> Tuple[Optional[str], Optional[str]]:
-    root = _project_root(ctx.forms_dir)
-    if root is None:
-        return None, "FB301"
-    path = os.path.join(root, "connections.json")
-    if not os.path.isfile(path):
-        return None, "FB301"
-    try:
-        from app.features.form_builder.engine.data.connections import read_connections
-
-        handle = open(path, "r", encoding="utf-8")
-        try:
-            text = handle.read()
-        finally:
-            handle.close()
-        found, _error = read_connections(text, project_root=root)
-    except OSError:
-        return None, "FB302"
-    if found is None:
-        return None, "FB302"
-    for item in found.connections:
-        if item.name == connection and item.engine in ("sqlite", "postgres"):
-            return item.engine, None
-    return None, "FB301"
-
-
 def _uses_rowid(engine: str, table, key: str, fields: Sequence[_Field]) -> bool:
     if engine != "sqlite":
         return False
@@ -2236,20 +2208,6 @@ def _error_label_name(node, ctx: CodegenContext) -> str:
     return ""
 
 
-def _project_root(forms_dir: Optional[str]) -> Optional[str]:
-    if not forms_dir:
-        return None
-    path = forms_dir
-    for _step in range(4):
-        if os.path.isfile(os.path.join(path, "connections.json")):
-            return path
-        parent = os.path.dirname(path)
-        if parent == path:
-            break
-        path = parent
-    return forms_dir
-
-
 def _has_widget_prop(doc: UiDocument, prop_name: str) -> bool:
     walk = getattr(doc, "iter_widgets", None)
     if not callable(walk):
@@ -2295,13 +2253,6 @@ def _source(doc: UiDocument) -> Optional[RecordSource]:
     if isinstance(found, RecordSource):
         return found
     return None
-
-
-def _widgets(doc: UiDocument):
-    try:
-        return tuple(doc.iter_widgets())
-    except Exception:
-        return ()
 
 
 def _q(text: str) -> str:

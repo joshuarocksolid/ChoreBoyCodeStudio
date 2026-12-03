@@ -10,6 +10,11 @@ import os
 import textwrap
 from typing import Iterable, List, Optional, Sequence, Tuple, cast
 
+from app.features.form_builder.engine.codegen.expanders._data_common import (
+    like_pattern_body as _pattern_body,
+    project_root as _project_root,
+    resolve_engine as _engine,
+)
 from app.features.form_builder.engine.codegen.literals import py_string
 from app.features.form_builder.engine.codegen.logic_hooks import (
     CodegenContext,
@@ -278,15 +283,6 @@ def _params_body(doc: UiDocument, ctx: CodegenContext, source: ListSource, searc
         lines.append("_values.append(1 if _blank else 0)")
     lines.append("return tuple(_values)")
     return lines
-
-
-def _pattern_body() -> List[str]:
-    # Same escapes as like_pattern. The running form cannot import the engine.
-    return [
-        "_escaped = _text.replace(%s, %s).replace(%s, %s).replace(%s, %s)"
-        % (py_string("\\"), py_string("\\\\"), py_string("%"), py_string("\\%"), py_string("_"), py_string("\\_")),
-        "return %s + _escaped + %s" % (py_string("%"), py_string("%")),
-    ]
 
 
 def _fill_body(columns: Sequence[str], key: str, limit: Optional[int], table: str) -> List[str]:
@@ -695,46 +691,6 @@ def _table_name(doc: UiDocument, ctx: CodegenContext) -> str:
         if name and compat.is_name(name) and name in ctx.attribute_names:
             return name
     return ""
-
-
-def _engine(ctx: CodegenContext, connection: str) -> Tuple[Optional[str], Optional[str]]:
-    root = _project_root(ctx.forms_dir)
-    if root is None:
-        return None, "FB301"
-    path = os.path.join(root, "connections.json")
-    if not os.path.isfile(path):
-        return None, "FB301"
-    try:
-        from app.features.form_builder.engine.data.connections import read_connections
-
-        handle = open(path, "r", encoding="utf-8")
-        try:
-            text = handle.read()
-        finally:
-            handle.close()
-        found, _error = read_connections(text, project_root=root)
-    except OSError:
-        return None, "FB302"
-    if found is None:
-        return None, "FB302"
-    for item in found.connections:
-        if item.name == connection and item.engine in ("sqlite", "postgres"):
-            return item.engine, None
-    return None, "FB301"
-
-
-def _project_root(forms_dir: Optional[str]) -> Optional[str]:
-    if not forms_dir:
-        return None
-    path = forms_dir
-    for _step in range(4):
-        if os.path.isfile(os.path.join(path, "connections.json")):
-            return path
-        parent = os.path.dirname(path)
-        if parent == path:
-            break
-        path = parent
-    return forms_dir
 
 
 def _diagnostic(doc: UiDocument, code: str, message: str = "", **words: str) -> FormDiagnostic:
