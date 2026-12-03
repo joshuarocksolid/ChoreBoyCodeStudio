@@ -144,6 +144,24 @@ Dune is the check in `tools/dune/check.py`: ownership, file roles, concurrency, 
 
 Tests in `tests/form_builder/` are skipped when the active binding is not PySide6. `run_test_shard.py all` collects this directory. The fast shard does not.
 
+### 5.7 Permanent production validation gate
+
+`testing/run_production_validation.py` combines local static/type checks, reproducible Linux `cp39` package builds and ELF64 native-binding verification, and live ChoreBoy VM (`solo` V6.5 and `exp` FreeCAD 1.1.1) end-to-end verification via `cbfarm`.
+
+```bash
+# Local static checks + cp39 package build & ELF64 contract verification
+# (marks unexercised VM targets explicitly as blocked rather than pass)
+python3 testing/run_production_validation.py --local-gates --build-package
+
+# Full live production validation against leased cbfarm VMs
+python3 testing/run_production_validation.py \
+  --local-gates --build-package \
+  --solo-env <solo_lease> --exp-env <exp_lease> \
+  --with-screenshots --output-dir /tmp/cbcs_prod_gate
+```
+
+Each gate reports an explicit classification (`pass`, `fail`, `blocked`, or `unsupported`) with runtime provenance, structured JSON (`production_validation_report.json`), and a Markdown table (`production_validation_report.md`). Pass `--strict-blocked` to fail if any target environment is blocked. Pass `--with-speed` to also capture the Form Builder `choreboy` speed harness on `exp`.
+
 ## 6) Architecture hygiene validation gate
 
 Before future editor-intelligence feature work, run the full automated gate and then execute `AT-72`:
