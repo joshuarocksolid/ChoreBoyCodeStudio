@@ -1,0 +1,351 @@
+DEBUG: here_dir = /opt/freecad
+DEBUG: freecad_bin = /opt/freecad/usr/bin/freecad
+profile choreboy  interpreter 3.11.14  Qt 6.8.3  cpus 2
+load avg 1m/5m/15m start 0.00/0.00/0.00 end 0.00/0.00/0.00
+samples 5  warmup 1  cpu tolerance 1.25  wall enforced
+
+point                                   widgets  n    p50     p95     total p95  budget       verdict          
+--------------------------------------  -------  ---  ------  ------  ---------  -----------  -----------------
+read_ui                                 300      5    9.028   9.558   -          25 ms        reported         
+read_ui                                 600      5    17.674  17.850  -          -            reported         
+read_ui                                 1000     5    29.404  29.449  -          -            reported         
+class table first load                  -        5    15.826  15.905  -          25 ms        reported         
+Realizer.build                          300      5    39.176  39.941  -          90 ms        reported         
+outline full build                      300      5    5.669   5.726   -          15 ms        reported         
+read + build                            300      5    67.300  87.960  -          150 ms       reported         
+one command                             300      5    0.113   0.162   -          2 ms         reported         
+one command                             600      5    0.119   0.171   -          -            reported         
+one command                             1000     5    0.121   0.131   -          3 ms         reported         
+one command O(changed)                  -        5    -       0.131   -          0.5 ms       pass             
+undo                                    300      5    0.082   0.083   -          2 ms         reported         
+redo                                    300      5    0.076   0.123   -          2 ms         reported         
+undo                                    600      5    0.085   0.124   -          -            reported         
+redo                                    600      5    0.085   0.094   -          -            reported         
+undo                                    1000     5    0.096   0.103   -          3 ms         reported         
+redo                                    1000     5    0.093   0.099   -          3 ms         reported         
+property patch                          300      5    0.023   0.047   -          8 ms         reported         
+insert into layout                      300      5    1.281   1.297   3.605      8 ms         reported         
+insert into box layout                  300      5    0.163   0.203   1.309      8 ms         reported         
+insert into loose container             300      5    0.279   0.305   1.786      8 ms         reported         
+insert tab page                         300      5    0.197   0.259   1.352      8 ms         reported         
+delete from layout                      300      5    0.136   0.168   1.687      8 ms         reported         
+move into earlier container             300      5    0.106   0.178   0.643      8 ms         reported         
+morph                                   300      5    0.314   0.397   0.685      8 ms         reported         
+toolbar edit                            300      5    0.442   0.468   1.609      8 ms         reported         
+paste 10                                300      5    0.534   0.578   2.581      -            reported         
+insert into layout                      1000     5    4.833   4.973   11.803     -            reported         
+insert into box layout                  1000     5    0.189   0.213   3.142      -            reported         
+insert into loose container             1000     5    0.320   0.370   4.595      -            reported         
+insert tab page                         1000     5    0.284   0.287   3.423      -            reported         
+delete from layout                      1000     5    0.163   0.174   4.971      -            reported         
+move into earlier container             1000     5    0.201   0.234   1.586      -            reported         
+morph                                   1000     5    0.368   0.457   0.877      -            reported         
+toolbar edit                            1000     5    0.566   0.631   3.869      -            reported         
+paste 10                                1000     5    0.610   0.693   4.690      16 ms        reported         
+insert into box layout O(changed)       -        5    -       0.213   -          0.5 ms       pass             
+insert into loose container O(changed)  -        5    -       1.212   -          1.6x         pass             
+insert tab page O(changed)              -        5    -       0.287   -          0.5 ms       pass             
+delete from layout O(changed)           -        5    -       0.174   -          0.5 ms       pass             
+move into earlier container O(changed)  -        5    -       0.234   -          0.5 ms       pass             
+morph O(changed)                        -        5    -       1.150   -          1.6x         pass             
+toolbar edit O(changed)                 -        5    -       1.348   -          1.6x         pass             
+hit index invalidate                    -        5    0.000   0.004   -          -            reported         
+hit index refresh                       300      5    1.575   1.731   -          4 ms         reported         
+hit index refresh                       1000     5    5.461   6.597   -          12 ms        reported         
+hit query                               300      5    0.017   0.022   -          0.2 ms       reported         
+drop target @300                        300      5    0.331   0.353   -          2 ms         reported         
+drop target @1000                       1000     5    1.123   1.184   -          2 ms         reported         
+overlay paint                           300      5    2.576   2.762   -          4 ms         reported         
+selection change                        300      5    2.822   3.514   -          8 ms         reported         
+edit total                              300      5    3.735   4.153   -          16 ms        reported         
+direct hit                              1000     5    0.009   0.021   -          2 ms         reported         
+overlay paint direct                    1000     5    2.011   2.018   -          4 ms         reported         
+selection change outline                300      5    4.364   5.506   -          8 ms         reported         
+selection change outline                1000     5    4.565   6.432   -          8 ms         reported         
+outline patch                           300      5    0.058   0.128   -          2 ms         reported         
+outline rename                          1000     5    5.218   5.324   -          16 ms        reported         
+outline alt down                        1000     5    1.135   1.957   -          16 ms        reported         
+outline rename share                    1000     5    0.174   0.189   -          2 ms         reported         
+outline move share                      1000     5    0.922   1.232   -          2 ms         reported         
+outline form move share                 1000     5    0.888   1.025   -          2 ms         reported         
+outline delete share                    1000     5    0.840   0.872   -          2 ms         reported         
+outline undo add share                  1000     5    0.910   0.926   -          2 ms         reported         
+outline reparent share                  1000     5    1.081   1.188   -          2 ms         reported         
+inspector repopulate                    300      5    2.631   19.839  -          16 ms        reported         
+inspector select collapsed              300      5    2.468   11.535  -          16 ms        reported         
+inspector select expanded               300      5    6.103   18.849  -          16 ms        reported         
+inspector select expanded shell         300      -    -       -       -          16 ms        skip             
+select real window                      300      -    -       -       -          8 ms         not yet available
+select real window                      1000     -    -       -       -          8 ms         not yet available
+select real window + inspector          1000     -    -       -       -          8 ms         not yet available
+edit total surface                      1000     -    -       -       -          8 ms         not yet available
+edit layout spacing                     1000     -    -       -       -          8 ms         not yet available
+paste surface                           1000     -    -       -       -          8 ms         not yet available
+hit index refresh after edit            1000     -    -       -       -          8 ms         not yet available
+sizing panel repopulate                 300      5    2.502   2.891   -          16 ms        reported         
+sizing edit                             300      5    0.346   0.499   -          16 ms        reported         
+sizing edit canvas normal               300      5    3.814   4.337   -          16 ms        reported         
+sizing edit canvas 16pt                 300      5    3.083   5.260   -          16 ms        reported         
+sizing panel repopulate                 1000     5    2.471   3.008   -          16 ms        reported         
+sizing edit                             1000     5    0.399   0.423   -          16 ms        reported         
+sizing edit canvas normal               1000     5    5.042   5.471   -          16 ms        reported         
+sizing edit canvas 16pt                 1000     5    3.325   4.395   -          16 ms        reported         
+m4 open flags popover                   300      5    6.274   7.186   -          50 ms        reported         
+m4 flags live toggle                    300      5    9.595   10.307  -          16 ms        reported         
+m4 open size policy popover             300      5    10.875  10.921  -          50 ms        reported         
+m4 open font popover                    300      5    19.608  20.046  -          50 ms        reported         
+m4 font size step                       300      5    12.442  14.155  -          16 ms        reported         
+m4 open colour popover                  300      5    7.983   8.040   -          50 ms        reported         
+m4 open brush popover                   300      5    21.917  22.442  -          50 ms        reported         
+m4 open palette popover                 300      5    38.095  38.803  -          50 ms        reported         
+m4 colour square drag                   300      5    4.044   4.114   -          16 ms        reported         
+m4 gradient stop drag                   300      5    3.571   3.789   -          16 ms        reported         
+m4 palette role change                  300      5    11.607  11.920  -          16 ms        reported         
+m4 open rich text popover               300      5    10.708  11.294  -          50 ms        reported         
+m4 rich text keystroke                  300      5    11.236  11.901  -          16 ms        reported         
+m4 open translation panel               300      5    0.976   1.011   -          50 ms        reported         
+m4 open icon picker                     300      5    11.041  11.425  -          50 ms        reported         
+m4 icon grid arrow                      300      5    7.837   8.986   -          16 ms        reported         
+m4 open item editor combo 500           500      5    26.468  26.937  -          50 ms        reported         
+m4 item editor combo keystroke          500      5    11.077  11.213  -          16 ms        reported         
+m4 open item more properties            500      5    26.020  26.636  -          50 ms        reported         
+m4 open item editor table 30x8          240      5    13.832  14.813  -          50 ms        reported         
+m4 item editor table cell keystroke     240      5    3.395   3.518   -          16 ms        reported         
+m4 insert pane keystroke                -        5    4.807   5.923   -          16 ms        reported         
+m4 quick insert keystroke               -        5    2.112   2.755   -          16 ms        reported         
+m4 open item editor tree 100            100      5    16.878  17.475  -          50 ms        reported         
+m4 item editor tree 100 keystroke       100      5    4.710   4.721   -          16 ms        reported         
+m4 open item editor tree 500            500      5    19.631  19.908  -          50 ms        reported         
+m4 item editor tree 500 keystroke       500      5    12.623  12.710  -          16 ms        reported         
+m5 menu Type here keystroke             300      5    1.682   1.738   -          16 ms        reported         
+m5 toolbar reuse list keystroke         300      5    2.747   2.776   -          16 ms        reported         
+m5 open menu on canvas                  300      5    1.824   1.902   -          50 ms        reported         
+m5 commit menu entry                    300      5    18.097  18.428  -          50 ms        reported         
+m5 drop action on toolbar               300      5    9.010   9.332   -          50 ms        reported         
+m5 drop action on menu                  300      5    8.047   9.054   -          50 ms        reported         
+m5 actions filter keystroke             300      5    4.430   4.624   -          16 ms        reported         
+m5 picture picker first index           300      -    -       -       -          300 ms       skip             
+m5 open picture picker warm             300      -    -       -       -          50 ms        skip             
+m5 add 1 MB picture                     300      -    -       -       -          200 ms       skip             
+m5 open own class popover               300      5    6.069   6.436   -          50 ms        reported         
+m5 own class module check               300      5    22.412  22.526  -          30 ms        reported         
+m5 start with 20 templates              -        -    -       -       -          150 ms       skip             
+m5 style sheet keystroke                300      -    -       -       -          16 ms        skip             
+m5 style sheet check and matches        300      -    -       -       -          50 ms        skip             
+m5 style sheet apply to canvas          300      -    -       -       -          100 ms       skip             
+m5 view code refresh                    300      -    -       -       -          100 ms       skip             
+m5 open form designer keys              300      -    -       -       -          100 ms       skip             
+m5 keys page filter keystroke           300      -    -       -       -          16 ms        skip             
+m5 open tab order overlay               300      -    -       -       -          50 ms        skip             
+m5 assign tab order number              300      -    -       -       -          16 ms        skip             
+m5 open buddies overlay                 300      -    -       -       -          50 ms        skip             
+m5 preview change screen warm           300      -    -       -       -          300 ms       skip             
+m5 preview change style warm            300      -    -       -       -          300 ms       skip             
+m6 codec 50 steps                       -        5    0.595   0.713   -          1 ms         reported         
+m6 rename 40 events                     -        5    1.226   1.527   -          3 ms         reported         
+m6 read window 100 KB                   -        5    6.038   6.115   -          30 ms        reported         
+m6 read window 1 MB                     -        5    47.177  48.047  -          250 ms       reported         
+m6 read window cached                   -        5    0.135   0.184   -          1 ms         reported         
+m6 code checks cached                   -        5    0.253   0.267   -          5 ms         reported         
+m6 behavior fill                        300      -    -       -       -          16 ms        skip             
+m6 picker keystroke                     300      -    -       -       -          16 ms        skip             
+m6 step commit command                  300      -    -       -       -          2 ms         skip             
+m6 step commit added                    300      -    -       -       -          50 ms        skip             
+m6 arrows                               300      -    -       -       -          4 ms         skip             
+m6 show all                             300      -    -       -       -          16 ms        skip             
+m6 open connections                     300      -    -       -       -          50 ms        skip             
+m6 link drag frame                      300      -    -       -       -          16 ms        skip             
+m6 double-click tab open                300      -    -       -       -          80 ms        skip             
+m6 double-click dirty tab               300      -    -       -       -          80 ms        skip             
+m6 double-click file not open           300      -    -       -       -          200 ms       skip             
+m6 F12 tab open                         300      -    -       -       -          30 ms        skip             
+m6 F12 not open                         300      -    -       -       -          150 ms       skip             
+m6 save 40 step lists                   300      -    -       -       -          60 ms        skip             
+is_dirty                                -        5    0.001   0.004   -          -            reported         
+revision                                -        5    0.000   0.004   -          -            reported         
+cheap diagnostics                       300      5    0.466   0.507   -          2 ms         reported         
+write_ui                                300      5    3.085   3.185   -          10 ms        reported         
+write_ui                                600      5    5.894   6.066   -          -            reported         
+write_ui                                1000     5    9.780   9.933   -          -            reported         
+generate_form_module                    300      5    5.830   6.161   -          30 ms        reported         
+save total                              300      5    9.023   9.168   -          50 ms        reported         
+memory one form tracemalloc             300      1    -       2.359   -          30 MB        pass             
+memory one form rss                     300      1    -       0.000   -          30 MB        pass             
+memory three forms tracemalloc          300      1    -       6.746   -          60 MB        pass             
+memory three forms rss                  300      1    -       0.000   -          60 MB        pass             
+undo log                                300      500  -       0.718   -          2 MB         pass             
+preview warm update                     300      -    -       -       -          100 ms wall  skip             
+preview cold start                      300      -    -       -       -          -            skip             
+raw Qt build and show                   300      5    30.489  31.353  -          -            reported         
+raw Qt update and repaint               300      5    0.177   0.253   -          -            reported         
+open / raw Qt build                     300      -    -       1.274   -          1.5x         pass             
+edit / raw Qt update                    300      -    -       2.014   -          1.5x         fail             
+
+read_ui @300: absolute budget is mac-only
+class table first load: absolute budget is mac-only
+Realizer.build @300: absolute budget is mac-only
+outline full build @300: project and install every outline row. absolute budget is mac-only
+read + build @300: full form open: FormSession.open, Realizer.build, OutlinePane.rebuild, InspectorPane.flush, and first HitIndex. absolute budget is mac-only
+one command @300: absolute budget is mac-only
+one command @1000: absolute budget is mac-only
+one command O(changed): 300-widget p95 is 0.162 ms, under 0.3 ms, so the row judges the 1000-widget p95 0.131 ms against 0.5 ms
+undo @300: absolute budget is mac-only. same millisecond budget as one command. Undo and redo have no row of their own in section 12
+redo @300: absolute budget is mac-only. same millisecond budget as one command. Undo and redo have no row of their own in section 12
+undo @600: same millisecond budget as one command. Undo and redo have no row of their own in section 12
+redo @600: same millisecond budget as one command. Undo and redo have no row of their own in section 12
+undo @1000: absolute budget is mac-only. same millisecond budget as one command. Undo and redo have no row of their own in section 12
+redo @1000: absolute budget is mac-only. same millisecond budget as one command. Undo and redo have no row of their own in section 12
+property patch @300: property patch. PatchStats.cpu_ms for one toolTip edit. Command planning is the one-command row. absolute budget is mac-only
+insert into layout @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+insert into box layout @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+insert into loose container @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+insert tab page @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+delete from layout @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+move into earlier container @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+morph @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+toolbar edit @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+paste 10 @300: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+insert into layout @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+insert into box layout @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+insert into loose container @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+insert tab page @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+delete from layout @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+move into earlier container @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+morph @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+toolbar edit @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint
+paste 10 @1000: realize p95 is PatchStats.cpu_ms. total p95 is log execute + realize + repaint. absolute budget is mac-only
+insert into box layout O(changed): 300-widget p95 is 0.203 ms, under 0.3 ms, so the row judges the 1000-widget p95 0.213 ms against 0.5 ms
+insert into loose container O(changed): 1000-widget p95 / 300-widget p95 (0.370 / 0.305 ms)
+insert tab page O(changed): 300-widget p95 is 0.259 ms, under 0.3 ms, so the row judges the 1000-widget p95 0.287 ms against 0.5 ms
+delete from layout O(changed): 300-widget p95 is 0.168 ms, under 0.3 ms, so the row judges the 1000-widget p95 0.174 ms against 0.5 ms
+move into earlier container O(changed): 300-widget p95 is 0.178 ms, under 0.3 ms, so the row judges the 1000-widget p95 0.234 ms against 0.5 ms
+morph O(changed): 1000-widget p95 / 300-widget p95 (0.457 / 0.397 ms)
+toolbar edit O(changed): 1000-widget p95 / 300-widget p95 (0.631 / 0.468 ms)
+hit index refresh @300: settle plus walk after an invalidate. 247 entries, 246 visible. absolute budget is mac-only
+hit index refresh @1000: settle plus walk after an invalidate. 807 entries, 806 visible. absolute budget is mac-only
+hit query @300: one query at the deepest point, path length 9. absolute budget is mac-only
+drop target @300 @300: absolute budget is mac-only
+drop target @1000 @1000: absolute budget is mac-only
+overlay paint @300: paint_frame of 10 overlay items into a 960x720 image. absolute budget is mac-only
+selection change @300: selection.set plus one frame. Outline is not attached. absolute budget is mac-only
+edit total @300: SetProperty plus one frame. The hit index refreshes once. Inspector is not attached. absolute budget is mac-only
+direct hit @1000: aim over 7 overlay targets, then turn and live_props of the last grip knob. The layout holds 394 items. absolute budget is mac-only
+overlay paint direct @1000: paint_frame of 14 overlay items with 4 knob sites. A frame paints the visible 946x720 scene rect. absolute budget is mac-only
+selection change outline @300: selection.set plus one frame. Outline show_current is attached. absolute budget is mac-only
+selection change outline @1000: selection.set plus one frame. Outline show_current is attached. absolute budget is mac-only
+outline patch @300: one caption rewritten on its row. absolute budget is mac-only
+outline rename @1000: rename one widget and patch that outline row. absolute budget is mac-only
+outline alt down @1000: Alt+Down moves one page and reuses the outline items. absolute budget is mac-only
+outline rename share @1000: outline rename updates only the changed row. absolute budget is mac-only
+outline move share @1000: outline page move patches the page rows. absolute budget is mac-only
+outline form move share @1000: Alt+Down in a 394-row form layout moves only that row. absolute budget is mac-only
+outline delete share @1000: a delete takes only the removed row. absolute budget is mac-only
+outline undo add share @1000: the undo of a delete inserts only that row. absolute budget is mac-only
+outline reparent share @1000: a move to another parent takes and inserts that row. absolute budget is mac-only
+inspector repopulate @300: absolute budget is mac-only
+inspector select collapsed @300: absolute budget is mac-only
+inspector select expanded @300: absolute budget is mac-only
+inspector select expanded shell @300: No module named 'run_editor'
+select real window @300: No module named 'run_editor'
+select real window @1000: No module named 'run_editor'
+select real window + inspector @1000: No module named 'run_editor'
+edit total surface @1000: No module named 'run_editor'
+edit layout spacing @1000: No module named 'run_editor'
+paste surface @1000: No module named 'run_editor'
+hit index refresh after edit @1000: No module named 'run_editor'
+sizing panel repopulate @300: absolute budget is mac-only
+sizing edit @300: absolute budget is mac-only
+sizing edit canvas normal @300: absolute budget is mac-only
+sizing edit canvas 16pt @300: absolute budget is mac-only
+sizing panel repopulate @1000: absolute budget is mac-only
+sizing edit @1000: absolute budget is mac-only
+sizing edit canvas normal @1000: absolute budget is mac-only
+sizing edit canvas 16pt @1000: absolute budget is mac-only
+m4 open flags popover @300: absolute budget is mac-only
+m4 flags live toggle @300: absolute budget is mac-only
+m4 open size policy popover @300: absolute budget is mac-only
+m4 open font popover @300: absolute budget is mac-only
+m4 font size step @300: absolute budget is mac-only
+m4 open colour popover @300: absolute budget is mac-only
+m4 open brush popover @300: absolute budget is mac-only
+m4 open palette popover @300: absolute budget is mac-only
+m4 colour square drag @300: absolute budget is mac-only
+m4 gradient stop drag @300: absolute budget is mac-only
+m4 palette role change @300: absolute budget is mac-only
+m4 open rich text popover @300: absolute budget is mac-only
+m4 rich text keystroke @300: absolute budget is mac-only
+m4 open translation panel @300: absolute budget is mac-only
+m4 open icon picker @300: absolute budget is mac-only
+m4 icon grid arrow @300: absolute budget is mac-only
+m4 open item editor combo 500 @500: absolute budget is mac-only
+m4 item editor combo keystroke @500: absolute budget is mac-only
+m4 open item more properties @500: absolute budget is mac-only
+m4 open item editor table 30x8 @240: absolute budget is mac-only
+m4 item editor table cell keystroke @240: absolute budget is mac-only
+m4 insert pane keystroke: absolute budget is mac-only
+m4 quick insert keystroke: absolute budget is mac-only
+m4 open item editor tree 100 @100: absolute budget is mac-only
+m4 item editor tree 100 keystroke @100: absolute budget is mac-only
+m4 open item editor tree 500 @500: absolute budget is mac-only
+m4 item editor tree 500 keystroke @500: absolute budget is mac-only
+m5 menu Type here keystroke @300: a key in the in-place line edit on the menu bar's Type here (6 menus). absolute budget is mac-only
+m5 toolbar reuse list keystroke @300: a key in the toolbar line edit; the reuse list filters 40 actions. absolute budget is mac-only
+m5 open menu on canvas @300: Down on a menu title with 6 menus, 40 actions: opens the 7-entry menu. absolute budget is mac-only
+m5 commit menu entry @300: Enter in the line edit: AddEntry, one undo step, canvas redrawn. absolute budget is mac-only
+m5 drop action on toolbar @300: dropEvent with the Actions row mime on the second toolbar. absolute budget is mac-only
+m5 drop action on menu @300: dropEvent with the Actions row mime on an open menu. absolute budget is mac-only
+m5 actions filter keystroke @300: a key in the Actions filter: the 200-action list is rebuilt. absolute budget is mac-only
+m5 picture picker first index @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m5 open picture picker warm @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m5 add 1 MB picture @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m5 open own class popover @300: open_popover on a label. absolute budget is mac-only
+m5 own class module check @300: OwnClassPopover.update_check on a 100 KB module changed since the last check (read + class scan). absolute budget is mac-only
+m5 start with 20 templates: could not build: ModuleNotFoundError("No module named 'pytest'")
+m5 style sheet keystroke @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 style sheet check and matches @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 style sheet apply to canvas @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 view code refresh @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 open form designer keys @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 keys page filter keystroke @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 open tab order overlay @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 assign tab order number @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 open buddies overlay @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 preview change screen warm @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m5 preview change style warm @300: could not build: ModuleNotFoundError("No module named 'run_editor'")
+m6 codec 50 steps: parse and write a 50-step list. absolute budget is mac-only
+m6 rename 40 events: 40 connections and 60 logic properties. absolute budget is mac-only
+m6 read window 100 KB: pre-scan plus ast. absolute budget is mac-only
+m6 read window 1 MB: pre-scan plus ast, idle. absolute budget is mac-only
+m6 read window cached: same editor token. absolute budget is mac-only
+m6 code checks cached: against a cached reading. absolute budget is mac-only
+m6 behavior fill @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 picker keystroke @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 step commit command @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 step commit added @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 arrows @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 show all @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 open connections @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 link drag frame @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 double-click tab open @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 double-click dirty tab @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 double-click file not open @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 F12 tab open @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 F12 not open @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+m6 save 40 step lists @300: could not build: ModuleNotFoundError("No module named 'pytest'")
+cheap diagnostics @300: PRIORITY_DIAGNOSTICS after Rename: connections, behavior/events/names, custom widgets, and style checks. absolute budget is mac-only
+write_ui @300: absolute budget is mac-only
+generate_form_module @300: absolute budget is mac-only
+save total @300: absolute budget is mac-only
+memory one form tracemalloc @300: tracemalloc peak. read and realize
+memory one form rss @300: VmRSS delta. read and realize
+memory three forms tracemalloc @300: tracemalloc peak. read and realize
+memory three forms rss @300: VmRSS delta. read and realize
+undo log @300: 500 property edits, object-graph bytes of the undo entries
+preview warm update @300: No module named 'run_editor'
+preview cold start @300: No module named 'run_editor'
+raw Qt build and show @300: PySide6 construction and show of the reference form
+raw Qt update and repaint @300: setToolTip, repaint and processEvents on the edit target
+open / raw Qt build @300: Realizer.build p95 / raw Qt build and show p95 (1.27)
+edit / raw Qt update @300: log execute + realize + repaint p95 / raw Qt update and repaint p95 (2.01)
+
+speed: FAIL
