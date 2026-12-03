@@ -281,10 +281,11 @@ def window_edit(source: str, plan: EjectPlan) -> TextEdit:
 def _collect(doc: UiDocument, scope: FormScope) -> Tuple[_Emitter, Tuple[Contribution, ...]]:
     emitter = _Emitter(doc, scope, CodegenOptions())
     emitter._prepare_custom()
-    emitter._check_names()
+    nodes = tuple(doc.iter_preorder())
+    emitter._check_names(nodes)
     if emitter.refused:
         raise ValueError("This form's names can't be used in the generated Python.")
-    emitter._assign_names()
+    emitter._assign_names(nodes)
     emitter.emit_widget(doc.root, "", is_root=True, skip_attrs=frozenset())
     load_expanders()
     return emitter, tuple(emitter._expand())

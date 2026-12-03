@@ -65,7 +65,7 @@ def test_save_image_is_the_page_at_its_logical_size_on_a_200_percent_screen(tmp_
         env.setdefault("QT_QPA_PLATFORM", "offscreen")
         env.setdefault("CBCS_DISABLE_BACKGROUND_RUNTIME", "1")
         done = subprocess.run(
-            [sys.executable, "-s", "-m", "pytest", "-p", "no:cacheprovider", "--import-mode=importlib", "--timeout", "300", "-q",
+            [sys.executable, "-s", "-m", "pytest", "-p", "no:cacheprovider", "-p", "no:platformdirs", "--import-mode=importlib", "--timeout", "300", "-q",
              str(Path(__file__).resolve()), "-k", "logical_size"],
             cwd=str(Path(__file__).resolve().parents[3]),
             env=env,

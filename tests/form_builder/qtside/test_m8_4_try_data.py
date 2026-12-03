@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 import time
 from decimal import Decimal
@@ -135,7 +136,7 @@ def test_scratch_session_leaves_the_file_hash_unchanged(tmp_path: Path, qapp: An
         assert original.execute("SELECT description FROM invoice_lines WHERE id = 1").fetchone() == ("Widget",)
     finally:
         original.close()
-    _write_timings(samples, save_samples)
+    _write_timings(samples, save_samples, tmp_path)
     assert max(samples) < 2.0
     assert max(save_samples) < 2.0
 
@@ -1028,11 +1029,11 @@ def _keys(path: Path) -> List[int]:
         connection.close()
 
 
-def _write_timings(backups: List[float], saves: List[float]) -> None:
-    folder = Path(__file__).resolve().parents[3] / "scratchpad"
-    folder.mkdir(parents=True, exist_ok=True)
+def _write_timings(backups: List[float], saves: List[float], folder: Path) -> None:
+    target = Path(os.environ.get("CBCS_M84_TIMINGS_DIR") or str(folder))
+    target.mkdir(parents=True, exist_ok=True)
     lines = [
         "scratch backup samples: %s" % ", ".join("%.4fs" % item for item in backups),
         "try save samples: %s" % ", ".join("%.4fs" % item for item in saves),
     ]
-    (folder / "m84_timings.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (target / "m84_timings.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

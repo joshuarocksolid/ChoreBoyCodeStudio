@@ -402,17 +402,12 @@ class StateBody(QWidget):
                 self._column.removeWidget(row)
                 self._column.insertWidget(index + 1, row)
             row.show()
-        # Rows created after the inspector is on screen never join Qt's tab
-        # chain. Enabled when is already in that chain. Hang the later rows
-        # off it. The first argument stays where it is.
-        previous = self._rows.get("cbcsEnabledWhen")
-        if previous is None or previous.isHidden():
-            previous = None
+        # Anchor the rows onto the section title button so lazily-created rows
+        # always join Qt's tab chain right after STATE (before Checks and Events).
+        previous: QWidget = getattr(self._title, "_button", None) or self._title
         for spec in specs:
-            if spec.key == "cbcsEnabledWhen":
-                continue
             row = self._rows.get(spec.key)
-            if row is None or row.isHidden() or previous is None:
+            if row is None or row.isHidden():
                 continue
             target = row.value if spec.slot in ("kind", "format") else row
             QWidget.setTabOrder(previous, target)

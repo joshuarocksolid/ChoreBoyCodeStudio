@@ -416,7 +416,9 @@ class _Emitter:
                 object_name=node.class_name,
             )
 
-    def _check_names(self, nodes: Sequence[Node]) -> None:
+    def _check_names(self, nodes: Optional[Sequence[Node]] = None) -> None:
+        if nodes is None:
+            nodes = tuple(self.doc.iter_preorder())
         functions = self.doc.ui.field("layoutfunction")
         if isinstance(functions, LayoutFunction):
             for written in (functions.spacing, functions.margin):
@@ -573,7 +575,9 @@ class _Emitter:
             if part:
                 self._reject_name(part, node)
 
-    def _assign_names(self, nodes: Sequence[Node]) -> None:
+    def _assign_names(self, nodes: Optional[Sequence[Node]] = None) -> None:
+        if nodes is None:
+            nodes = tuple(self.doc.iter_preorder())
         # uic reserves the form parameter, then names each object in document
         # order. A later explicit name that collides gets a numeric suffix.
         self.used.add(self.form_param)

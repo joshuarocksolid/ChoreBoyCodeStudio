@@ -106,6 +106,10 @@ class BehaviorPage(QWidget):
     def defer(self, view: BehaviorView) -> None:
         """Remember the latest view while the Behavior tab is hidden."""
         self._pending_view = view
+        if not self._widgets:
+            inputs = SectionInputs(view, self._services, tuple(self._services.session.selection.state.ids))
+            for section in self.sections():
+                self._widget_for(section, inputs)
 
     def flush_deferred(self) -> None:
         pending = self._pending_view
