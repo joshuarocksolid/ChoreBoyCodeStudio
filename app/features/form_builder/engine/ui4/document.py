@@ -66,6 +66,8 @@ _SLOT_ORDER = {
     kind: {slot.name: index for index, slot in enumerate(spec.slots)}
     for kind, spec in SCHEMA.items()
 }
+# Slot names last-first, so a stack walk pushes children without a scratch list.
+_SLOTS_REVERSED = {kind: tuple(slot.name for slot in reversed(spec.slots)) for kind, spec in SCHEMA.items()}
 _FIELD_NAMES = {kind: frozenset(item.name for item in spec.fields) for kind, spec in SCHEMA.items()}
 _REQUIRED_FIELDS = {
     kind: tuple(item.name for item in spec.fields if item.required)
@@ -336,18 +338,21 @@ class UiDocument:
 
     def iter_preorder(self, start: NodeId = DOCUMENT_ID) -> Iterator[Node]:
         """Pre-order, schema slot order, explicit stack (no recursion). O(subtree)."""
+        # Every open, codegen and diagnostics pass walks the whole form, so
+        # this loop avoids per-node lists and property lookups.
         stack = [self._nodes[start]]
+        pop = stack.pop
+        push = stack.extend
+        read = object.__getattribute__
         while stack:
-            node = stack.pop()
+            node = pop()
             yield node
-            ordered: List[Node] = []
-            populated = object.__getattribute__(node, "_slots_by_name")
+            populated = read(node, "_slots_by_name")
             if populated:
-                for slot in SCHEMA[node.kind].slots:
-                    kids = populated.get(slot.name)
+                for name in _SLOTS_REVERSED[read(node, "node_kind")]:
+                    kids = populated.get(name)
                     if kids:
-                        ordered.extend(kids)
-            stack.extend(reversed(ordered))
+                        push(reversed(kids))
 
     def iter_widgets(self) -> Iterator[WidgetNode]:
         """Every widget, document order. O(form)."""
