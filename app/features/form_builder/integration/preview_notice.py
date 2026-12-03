@@ -37,6 +37,12 @@ from app.features.form_builder.engine.ipc.protocol import (
     Response,
     TryStart,
     TryStop,
+    UpdateForm,
+    ViewClosed,
+)
+from app.features.form_builder.engine.ipc.refresh import (
+    changeset_requires_full_reload,
+    plan_incremental_update,
 )
 from app.features.form_builder.engine.project.custom_widgets import module_for_header, module_parts
 from app.features.form_builder.engine.ui4.nodes import CustomWidgetNode, WidgetNode
@@ -100,8 +106,11 @@ def promoted_for(document: Any, project_root: Optional[str]) -> Tuple[PromotedCl
 
 def used_classes(document: Any) -> Tuple[OwnClass, ...]:
     """The declared own classes that at least one widget uses."""
+    declared = own_classes(document)
+    if not declared:
+        return ()
     used = {node.class_name for node in document.iter_widgets()}
-    return tuple(item for item in own_classes(document) if item.class_name in used)
+    return tuple(item for item in declared if item.class_name in used)
 
 
 def security_sentence(classes: Tuple[OwnClass, ...]) -> str:
@@ -347,27 +356,117 @@ class PreviewNotices:
         self.keep_values = False
         self.window_values: Tuple[Tuple[str, str], ...] = ()
         self._trying = False
+        # Incremental preview sync state (Program C).
+        self._synced_revision: Optional[int] = None
+        self._synced_signature: Optional[Tuple[Any, ...]] = None
+        self._pending_changes: List[Any] = []
+        self._needs_full_reload = True
+        self._inflight_kind: Dict[str, Tuple[str, int, str]] = {}
+        self.last_refresh_kind: Optional[str] = None
 
     @property
     def view_id(self) -> str:
         return self._view_id
 
-    def preview(self, path: str) -> str:
-        """Send the form. Returns the request id."""
+    def note_change(self, change: object) -> None:
+        """Record a committed ChangeSet since the last synced preview revision."""
+        if self._synced_revision is None or self._needs_full_reload:
+            return
+        from app.features.form_builder.engine.events import ChangeSet
+
+        if not isinstance(change, ChangeSet) or changeset_requires_full_reload(change):
+            self._needs_full_reload = True
+            self._pending_changes.clear()
+            return
+        self._pending_changes.append(change)
+
+    def can_patch_incrementally(self) -> bool:
+        """True when accumulated edits since the last sync are eligible for UpdateForm."""
+        return self._synced_revision is not None and not self._needs_full_reload
+
+    def note_appearance(self, appearance: Optional[Appearance]) -> None:
+        """Keep the synced signature aligned after a live SetAppearance."""
+        if self._synced_signature is not None and len(self._synced_signature) == 6:
+            self._synced_signature = self._synced_signature[:5] + (appearance,)
+
+    def invalidate(self) -> None:
+        """Forget incremental sync state so the next preview sends a full LoadForm/TryStart."""
+        self._synced_revision = None
+        self._synced_signature = None
+        self._pending_changes.clear()
+        self._needs_full_reload = True
+
+    def _pool_is_ready(self, pool: Any) -> bool:
+        status_fn = getattr(pool, "status", None)
+        if not callable(status_fn):
+            return True
+        try:
+            st = status_fn()
+            return getattr(st, "state", "ready") == "ready"
+        except Exception:
+            return False
+
+    def preview(self, path: str, *, force_reload: bool = False, raise_window: bool = False) -> str:
+        """Send the form (incremental UpdateForm when valid, else full LoadForm/TryStart)."""
         pool = self._pool_or_shared()
+        document = self._session.document
         root = project_root_of(self._session)
-        classes = used_classes(self._session.document)
-        self._failures = []
-        self._session.diagnostics.clear(SOURCE)
         if self._unsubscribe is None:
             self._unsubscribe = pool.subscribe(self._view_id, self._on_message)
+        doc_rev = int(getattr(document, "revision", 0) or 0)
+
+        # Ultra-fast O(1) incremental path: when synced and no structural/logic changes occurred,
+        # skip scanning the entire document for logic/classes and skip disk settings re-stat.
+        if (
+            not force_reload
+            and self._synced_revision is not None
+            and not self._needs_full_reload
+            and self._synced_signature is not None
+            and self._synced_signature[0] == path
+            and self._synced_signature[1] == root
+            and self._synced_signature[2] == bool(self.run_behavior)
+            and self._synced_signature[4] == tuple(self.window_values)
+            and self._pool_is_ready(pool)
+            and (doc_rev != self._synced_revision or not used_classes(document))
+        ):
+            planned = plan_incremental_update(
+                document,
+                self._pending_changes,
+                base_revision=self._synced_revision,
+                view_id=self._view_id,
+                try_mode=self._trying,
+                raise_window=raise_window,
+            )
+            if planned is not None:
+                self._pending_changes.clear()
+                self._synced_revision = doc_rev
+                self.last_refresh_kind = "update"
+                req_id = pool.request(planned, self._on_response)
+                self._inflight_kind[req_id] = ("update", doc_rev, path)
+                return req_id
+
+        # Full LoadForm / TryStart path.
+        from app.features.form_builder.qtside.preview.try_plan import form_has_logic
+
+        provider = self.appearance_provider
+        appearance = provider(path) if provider is not None else None
+        has_logic = bool(self.run_behavior and form_has_logic(document))
+        signature = (
+            path,
+            root,
+            bool(self.run_behavior),
+            has_logic,
+            tuple(self.window_values),
+            appearance,
+        )
+        classes = used_classes(document)
+        self._failures = []
+        self._session.diagnostics.clear(SOURCE)
         if classes:
             if root:
                 self._security_note(root, classes)
             else:
                 self._say(OUTSIDE_PROJECT)
-        provider = self.appearance_provider
-        appearance = provider(path) if provider is not None else None
         message = preview_request(
             self._session,
             path,
@@ -380,13 +479,23 @@ class PreviewNotices:
         if self._trying and not isinstance(message, TryStart):
             self._send_try_stop(pool)
         self._trying = isinstance(message, TryStart)
-        return pool.request(message, self._on_response)
+        kind = "try" if self._trying else "load"
+        self.last_refresh_kind = kind
+        self._synced_revision = doc_rev
+        self._synced_signature = signature
+        self._pending_changes.clear()
+        self._needs_full_reload = False
+        req_id = pool.request(message, self._on_response)
+        self._inflight_kind[req_id] = (kind, doc_rev, path)
+        return req_id
 
     def pool(self) -> Any:
         """The preview pool this form tab talks to."""
         return self._pool_or_shared()
 
     def close(self) -> None:
+        self.invalidate()
+        self._inflight_kind.clear()
         if self._trying:
             self._send_try_stop(self._pool_or_shared())
             self._trying = False
@@ -406,10 +515,16 @@ class PreviewNotices:
             return None
 
     def _on_message(self, message: Any) -> None:
+        if isinstance(message, ViewClosed):
+            self.invalidate()
+            return
         if isinstance(message, NeedSecret):
             self._answer_secret(message)
             return
         if not isinstance(message, ErrorReport):
+            return
+        if message.code == "FB601":
+            self.invalidate()
             return
         root = project_root_of(self._session)
         found = parse_failure(message, root, self._module_file)
@@ -433,8 +548,27 @@ class PreviewNotices:
     def _on_response(self, response: Any) -> None:
         if not isinstance(response, Response):
             return
+        meta = self._inflight_kind.pop(response.request_id, None)
+        if (
+            response.ok
+            and isinstance(response.result, dict)
+            and response.result.get("coalesced") is True
+        ):
+            return
+        if (
+            not response.ok
+            and meta is not None
+            and meta[0] == "update"
+            and response.error in {"stale", "unknown_view", "bad_request", "unsupported_patch", "crashed"}
+        ):
+            # Seamless fallback to full LoadForm / TryStart without surfacing an error.
+            self.invalidate()
+            if not getattr(self._session, "disposed", False):
+                self.preview(meta[2], force_reload=True)
+            return
         self.last_response = response
         if not response.ok:
+            self.invalidate()
             detail = str(getattr(response, "detail", "") or "").strip()
             first = detail.split("\n", 1)[0] if detail else ""
             self._say(first or "Preview could not open this form.")

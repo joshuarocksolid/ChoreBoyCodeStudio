@@ -311,6 +311,26 @@ def named_widgets(widget: QtWidgets.QWidget, object_name: str) -> List[QtWidgets
     return found
 
 
+def index_widgets(widget: QtWidgets.QWidget) -> Dict[str, List[QtWidgets.QWidget]]:
+    """Map every non-empty widget objectName in ``widget``'s subtree to its instances."""
+    by_name: Dict[str, List[QtWidgets.QWidget]] = {}
+    for item in _walk(widget):
+        name = item.objectName()
+        if name:
+            by_name.setdefault(name, []).append(item)
+    return by_name
+
+
+def index_layouts(widget: QtWidgets.QWidget) -> Dict[str, List[QtWidgets.QLayout]]:
+    """Map every non-empty QLayout objectName in ``widget``'s subtree to its instances."""
+    by_name: Dict[str, List[QtWidgets.QLayout]] = {}
+    for item in widget.findChildren(QtWidgets.QLayout):
+        name = item.objectName()
+        if name:
+            by_name.setdefault(name, []).append(item)
+    return by_name
+
+
 def _walk(widget: QtWidgets.QWidget) -> List[QtWidgets.QWidget]:
     found = [widget]
     found.extend(widget.findChildren(QtWidgets.QWidget))

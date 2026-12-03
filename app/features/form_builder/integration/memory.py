@@ -8,6 +8,7 @@ change there shows without a restart; writes go through ``update_global``.
 
 from __future__ import annotations
 
+import os
 import weakref
 from typing import Any, List, Mapping, Optional, Tuple
 
@@ -204,18 +205,41 @@ class PreviewOptionsStore:
     """Load and save one user's preview style, screen and screen profiles."""
 
     def __init__(self, state_root: Optional[str] = None) -> None:
+        from app.bootstrap.paths import cached_resolve, global_settings_path
+
         self._service = SettingsService(state_root=state_root)
+        self._settings_path = cached_resolve(str(global_settings_path(state_root)))
+        self._cached_stat: Optional[Tuple[int, int]] = None
+        self._cached_result: Optional[Tuple[PreviewChoices, Tuple[ScreenProfile, ...]]] = None
+
+    def _stat_key(self) -> Optional[Tuple[int, int]]:
+        try:
+            st = os.stat(self._settings_path)
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return None
 
     def load(self) -> Tuple[PreviewChoices, Tuple[ScreenProfile, ...]]:
+        stat_key = self._stat_key()
+        if self._cached_result is not None and stat_key == self._cached_stat:
+            return self._cached_result
         try:
             # Settings > Form designer writes the same keys from another SettingsService.
-            return preview_from_payload(self._service.load_global(force_refresh=True))
+            if stat_key is None:
+                result: Tuple[PreviewChoices, Tuple[ScreenProfile, ...]] = (PreviewChoices(), ())
+            else:
+                result = preview_from_payload(self._service.load_global(force_refresh=True))
         except OSError:
-            return PreviewChoices(), ()
+            result = (PreviewChoices(), ())
+        self._cached_stat = stat_key
+        self._cached_result = result
+        return result
 
     def save(self, choices: PreviewChoices, profiles: Tuple[ScreenProfile, ...]) -> None:
         try:
             self._service.update_global(lambda payload: payload_with_preview(payload, choices, profiles))
+            self._cached_stat = self._stat_key()
+            self._cached_result = (choices, profiles)
         except OSError:
             return
 

@@ -256,8 +256,11 @@ class PreviewControl:
         last = self._notices.last_response
         return not (last is not None and not last.ok)
 
-    def preview(self, path: Optional[str] = None) -> None:
+    def preview(self, path: Optional[str] = None, *, _from_reload: bool = False) -> None:
         """Open or refresh the Preview window with the current, unsaved form."""
+        timer = self._reload_timer
+        if timer is not None and hasattr(timer, "stop"):
+            timer.stop()  # type: ignore[attr-defined]
         flush = getattr(self._surface, "flush_draft", None)
         if callable(flush):
             flush()
@@ -267,20 +270,23 @@ class PreviewControl:
             self._unsubscribe = pool.subscribe(self._notices.view_id, self._on_child)
         self._ensure_watch()
         document = getattr(getattr(self._surface, "session", None), "document", None)
-        behavior = False
-        if self._run_behavior and document is not None:
-            from app.features.form_builder.qtside.preview.try_plan import form_has_logic
-
-            behavior = form_has_logic(document)
         self._notices.run_behavior = self._run_behavior
         # A plain layout preview stays a fresh load. Values carry over only after
         # a behavior preview, which is the reload-on-edit path.
         self._notices.keep_values = self._keep_values
         self._notices.window_values = tuple(self._window_values.items())
-        self._notices.preview(target)
+        try:
+            self._notices.preview(target, raise_window=not _from_reload)
+        except TypeError:
+            self._notices.preview(target)
         self._open = True
-        if behavior:
+        if getattr(self._notices, "_trying", False):
             self._keep_values = True
+        elif self._run_behavior and document is not None and getattr(self._notices, "last_refresh_kind", None) != "update":
+            from app.features.form_builder.qtside.preview.try_plan import form_has_logic
+
+            if form_has_logic(document):
+                self._keep_values = True
 
     def set_run_behavior(self, on: bool) -> None:
         """The Preview toolbar's Run behavior box. Off sends today's untraced module."""
@@ -294,6 +300,9 @@ class PreviewControl:
             self.preview()
 
     def close(self) -> None:
+        timer = self._reload_timer
+        if timer is not None and hasattr(timer, "stop"):
+            timer.stop()  # type: ignore[attr-defined]
         if self._unsubscribe is not None:
             self._unsubscribe()
             self._unsubscribe = None
@@ -309,6 +318,9 @@ class PreviewControl:
     def _on_child(self, message: ChildMessage) -> None:
         if isinstance(message, ViewClosed):
             self._open = False
+            inv = getattr(self._notices, "invalidate", None)
+            if callable(inv):
+                inv()
             if getattr(self._notices, "_trying", False):
                 closer = getattr(self._notices, "close", None)
                 if callable(closer):
@@ -348,17 +360,28 @@ class PreviewControl:
             return
         self._watch = subscribe(self._on_document, priority=PRIORITY_SHELL)
 
-    def _on_document(self, _change: object) -> None:
-        if not self._open or not self._run_behavior:
+    def _on_document(self, change: object) -> None:
+        if not self._open:
             return
-        from app.features.form_builder.qtside.preview.try_plan import form_has_logic
-
+        note = getattr(self._notices, "note_change", None)
+        if callable(note):
+            note(change)
+        can_patch = getattr(self._notices, "can_patch_incrementally", None)
+        if callable(can_patch) and can_patch():
+            self._arm_reload(0)
+            return
         document = getattr(getattr(self._surface, "session", None), "document", None)
-        if document is None or not form_has_logic(document):
+        if document is None:
             return
-        self._arm_reload()
+        if self._run_behavior:
+            from app.features.form_builder.qtside.preview.try_plan import form_has_logic
 
-    def _arm_reload(self) -> None:
+            if form_has_logic(document):
+                self._arm_reload(0)
+                return
+        self._arm_reload(120)
+
+    def _arm_reload(self, delay_ms: int = 0) -> None:
         from app.qt.QtCore import QTimer
 
         timer = self._reload_timer
@@ -367,11 +390,11 @@ class PreviewControl:
             timer.setSingleShot(True)
             timer.timeout.connect(self._reload_open)
             self._reload_timer = timer
-        timer.start(0)  # type: ignore[attr-defined]
+        timer.start(delay_ms)  # type: ignore[attr-defined]
 
     def _reload_open(self) -> None:
-        if self._open and self._run_behavior:
-            self.preview()
+        if self._open:
+            self.preview(_from_reload=True)
 
     def _sync_run_box(self, on: bool) -> None:
         toolbar = getattr(self._surface, "_toolbar", None)
@@ -387,8 +410,12 @@ class PreviewControl:
         if not self.is_open:
             return
         path = str(self._surface.form_path())
+        look = self.appearance(path)
+        note_app = getattr(self._notices, "note_appearance", None)
+        if callable(note_app):
+            note_app(look)
         message = SetAppearance(
-            request_id=uuid.uuid4().hex, view_id=self._notices.view_id, appearance=self.appearance(path)
+            request_id=uuid.uuid4().hex, view_id=self._notices.view_id, appearance=look
         )
         self._notices.pool().request(message, self._on_look)
 

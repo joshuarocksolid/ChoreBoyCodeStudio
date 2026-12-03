@@ -17,7 +17,6 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from app.features.form_builder.engine.ipc.protocol import LoadForm
 from app.qt.QtCore import QBuffer, QIODevice
-from app.qt.QtUiTools import QUiLoader
 from app.qt.QtWidgets import QDialog, QMainWindow, QWidget
 
 from app.features.form_builder.qtside.preview.child.modules import make_stub
@@ -97,7 +96,7 @@ class FormMaterializer:
         extends: Dict[str, str],
     ) -> Materialized:
         failures: List[Tuple[str, BaseException]] = []
-        loader = _PromotedLoader(classes, extends, failures)
+        loader = _make_promoted_loader(classes, extends, failures)
         buffer = QBuffer()
         buffer.setData(xml.encode("utf-8"))
         buffer.open(QIODevice.ReadOnly)
@@ -125,36 +124,54 @@ class FormMaterializer:
         return Materialized(widget, tuple(failures))
 
 
-class _PromotedLoader(QUiLoader):
-    def __init__(
-        self,
-        classes: Dict[str, type],
-        extends: Dict[str, str],
-        failures: List[Tuple[str, BaseException]],
-    ) -> None:
-        super().__init__()
-        self._classes = classes
-        self._extends = extends
-        self._failures = failures
-        clear = getattr(self, "clearPluginPaths", None)
-        if callable(clear):
-            clear()
+_PROMOTED_LOADER_CLS: Optional[type] = None
 
-    def createWidget(self, class_name: str, parent: Optional[QWidget] = None, name: str = "") -> QWidget:  # noqa: N802
-        cls = self._classes.get(class_name)
-        if cls is None:
-            created = super().createWidget(class_name, parent, name)
-            if created is None:
-                raise RuntimeError("QUiLoader could not create %s" % class_name)
-            return created
-        try:
-            widget = cls(parent)
-        except Exception as exc:
-            self._failures.append((class_name, exc))
-            widget = make_stub(class_name, self._extends.get(class_name, "QWidget"))(parent)
-        if name:
-            widget.setObjectName(name)
-        return widget
+
+def _make_promoted_loader(
+    classes: Dict[str, type],
+    extends: Dict[str, str],
+    failures: List[Tuple[str, BaseException]],
+) -> object:
+    """Lazy-import QUiLoader so project forms using module_source skip loading QtUiTools."""
+    global _PROMOTED_LOADER_CLS
+    if _PROMOTED_LOADER_CLS is None:
+        from app.qt.QtUiTools import QUiLoader
+
+        class _PromotedLoader(QUiLoader):
+            def __init__(
+                self,
+                cls_map: Dict[str, type],
+                ext_map: Dict[str, str],
+                fail_list: List[Tuple[str, BaseException]],
+            ) -> None:
+                super().__init__()
+                self._classes = cls_map
+                self._extends = ext_map
+                self._failures = fail_list
+                clear = getattr(self, "clearPluginPaths", None)
+                if callable(clear):
+                    clear()
+
+            def createWidget(  # noqa: N802
+                self, class_name: str, parent: Optional[QWidget] = None, name: str = ""
+            ) -> QWidget:
+                cls = self._classes.get(class_name)
+                if cls is None:
+                    created = super().createWidget(class_name, parent, name)
+                    if created is None:
+                        raise RuntimeError("QUiLoader could not create %s" % class_name)
+                    return created
+                try:
+                    widget = cls(parent)
+                except Exception as exc:
+                    self._failures.append((class_name, exc))
+                    widget = make_stub(class_name, self._extends.get(class_name, "QWidget"))(parent)
+                if name:
+                    widget.setObjectName(name)
+                return widget
+
+        _PROMOTED_LOADER_CLS = _PromotedLoader
+    return _PROMOTED_LOADER_CLS(classes, extends, failures)
 
 
 def _stand_in(kind: type, methods: Tuple[Tuple[str, int], ...], on_call: object) -> type:
@@ -221,7 +238,7 @@ def _ensure_size(widget: QWidget) -> None:
         widget.resize(320, 240)
 
 
-def _loader_error(loader: QUiLoader) -> BaseException:
+def _loader_error(loader: object) -> BaseException:
     text = ""
     reader = getattr(loader, "errorString", None)
     if callable(reader):

@@ -10,7 +10,7 @@ import time
 import traceback
 import types
 import weakref
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 from app.features.form_builder.engine.ipc.protocol import (
     PROTOCOL_NAME,
@@ -22,6 +22,7 @@ from app.features.form_builder.engine.ipc.protocol import (
     Grab,
     Hello,
     HostMessage,
+    LayoutPatch,
     LoadForm,
     Log,
     NoiseLine,
@@ -40,21 +41,17 @@ from app.features.form_builder.engine.ipc.protocol import (
     decode_line,
 )
 from app.features.form_builder.engine.ipc.timing import IDLE_EXIT_SECONDS
-from app.qt.QtCore import QBuffer, QEvent, QIODevice, QObject, Qt
-from app.qt.QtGui import QFont, QPixmap
-from app.qt.QtWidgets import QApplication, QStyleFactory, QWidget
+from app.qt.QtCore import QBuffer, QEvent, QIODevice, QObject, QSize, Qt
+from app.qt.QtGui import QFont, QPalette, QPixmap
+from app.qt.QtWidgets import QApplication, QLayout, QStyleFactory, QWidget
 
-from app.features.form_builder.qtside.preview.child.behavior import (
-    make_host_factory,
-    restore_form,
-    snapshot_form,
-)
 from app.features.form_builder.qtside.preview.child.materialize import FormMaterializer
 from app.features.form_builder.qtside.preview.child.modules import (
     describe,
+    index_layouts,
+    index_widgets,
     install_promoted,
     install_resource_module,
-    named_widgets,
     purge_project_modules,
     replace_sys_path,
     resolve_qt_class,
@@ -62,6 +59,18 @@ from app.features.form_builder.qtside.preview.child.modules import (
     snapshot_texts,
 )
 from app.features.form_builder.qtside.preview.child.stdio import FrameWriter
+
+
+def _form_root_of(widget: QWidget) -> QWidget:
+    """Return the user form widget, unwrapping TryChrome when present."""
+    if widget.objectName() == "formBuilder.previewShell":
+        form_layout = getattr(widget, "_form_layout", None)
+        if form_layout is not None and form_layout.count() > 0:
+            item = form_layout.itemAt(0)
+            hosted = item.widget() if item is not None else None
+            if isinstance(hosted, QWidget):
+                return hosted
+    return widget
 
 
 class _View:
@@ -72,15 +81,50 @@ class _View:
         scale: float,
         module_name: str = "",
         module: object = None,
+        *,
+        form_path: str = "",
+        project_root: Optional[str] = None,
+        appearance: Optional[object] = None,
     ) -> None:
         self.widget = widget
+        self.form_root = _form_root_of(widget)
         self.revision = revision
         self.scale = scale
         self.module_name = module_name
         self.module = module
+        self.form_path = form_path
+        self.project_root = project_root
+        self.appearance = appearance if appearance is not None else Appearance()
         #: The size the form asked for, before a screen profile clamped it.
         self.natural = (widget.width(), widget.height())
         self.screen: tuple = ()
+        self._widgets_by_name: Optional[Dict[str, List[QWidget]]] = None
+        self._layouts_by_name: Optional[Dict[str, List[QLayout]]] = None
+
+    def lookup_widgets(self, object_name: str) -> List[QWidget]:
+        if self._widgets_by_name is None:
+            self._widgets_by_name = index_widgets(self.form_root)
+        return self._widgets_by_name.get(object_name, [])
+
+    def lookup_layouts(self, object_name: str) -> List[QLayout]:
+        if self._layouts_by_name is None:
+            self._layouts_by_name = index_layouts(self.form_root)
+        return self._layouts_by_name.get(object_name, [])
+
+    def resolve_path(self, rel_path: str) -> str:
+        if not rel_path:
+            return ""
+        if rel_path.startswith(":") or os.path.isabs(rel_path):
+            return rel_path
+        if self.form_path:
+            candidate = os.path.normpath(os.path.join(os.path.dirname(self.form_path), rel_path))
+            if os.path.exists(candidate):
+                return candidate
+        if self.project_root:
+            candidate = os.path.normpath(os.path.join(self.project_root, rel_path))
+            if os.path.exists(candidate):
+                return candidate
+        return rel_path
 
 
 class _UserClose(QObject):
@@ -313,6 +357,8 @@ class ChildSession:
         existing = self._views.get(message.view_id)
         if existing is not None and message.keep_values:
             if try_message is not None and try_message.show_form:
+                from app.features.form_builder.qtside.preview.child.behavior import snapshot_form
+
                 saved = snapshot_form(existing.widget)
             else:
                 saved = snapshot_texts(existing.widget)
@@ -362,7 +408,7 @@ class ChildSession:
             self._materializer.on_would_call = announce
             sink = None
             if try_message is not None and try_message.show_form:
-                from app.features.form_builder.qtside.preview.child.behavior import TrySink
+                from app.features.form_builder.qtside.preview.child.behavior import TrySink, make_host_factory
 
                 sink = TrySink(
                     self._writer,
@@ -382,6 +428,8 @@ class ChildSession:
                 self._materializer.host_factory = None
             if message.keep_values and saved:
                 if try_message is not None and try_message.show_form and isinstance(saved, dict):
+                    from app.features.form_builder.qtside.preview.child.behavior import restore_form
+
                     restore_form(built.widget, saved)
                 elif isinstance(saved, dict):
                     restore_texts(built.widget, saved)  # type: ignore[arg-type]
@@ -396,6 +444,9 @@ class ChildSession:
                 scale,
                 message.module_name or "",
                 built.module,
+                form_path=message.form_path,
+                project_root=message.project_root,
+                appearance=message.appearance,
             )
             self._dress(message.view_id, message.appearance, first=True)
         except Exception:
@@ -440,8 +491,11 @@ class ChildSession:
         if view.revision != message.base_revision:
             self._fail(message.request_id, "stale", "at revision %s" % view.revision)
             return
+        root_resized = False
+        touched_widgets: List[QWidget] = []
+        touched_layouts: List[QLayout] = []
         for patch in message.patches:
-            matches = named_widgets(view.widget, patch.object_name)
+            matches = view.lookup_widgets(patch.object_name)
             if len(matches) != 1:
                 self._fail(
                     message.request_id,
@@ -449,15 +503,66 @@ class ChildSession:
                     "object %s is not unique" % patch.object_name,
                 )
                 return
-            if not _apply_patch(matches[0], patch.name, patch.value):
-                self._fail(message.request_id, "bad_request", "cannot set %s" % patch.name)
+            target = matches[0]
+            is_root = target is view.form_root
+            if not _apply_patch(
+                target,
+                patch.name,
+                patch.value,
+                is_root=is_root,
+                resolve_path=view.resolve_path,
+            ):
+                error_code = "unsupported_patch" if patch.value is None else "bad_request"
+                self._fail(message.request_id, error_code, "cannot set %s" % patch.name)
                 return
+            touched_widgets.append(target)
+            if is_root and patch.name == "geometry":
+                root_resized = True
+        for lpatch in message.layout_patches:
+            lmatches = view.lookup_layouts(lpatch.object_name)
+            if len(lmatches) != 1:
+                self._fail(
+                    message.request_id,
+                    "bad_request",
+                    "layout %s is not unique" % lpatch.object_name,
+                )
+                return
+            qlayout = lmatches[0]
+            if not _apply_layout_patch(qlayout, lpatch, resolve_path=view.resolve_path):
+                self._fail(message.request_id, "unsupported_patch", "cannot patch layout %s.%s" % (lpatch.object_name, lpatch.name))
+                return
+            touched_layouts.append(qlayout)
+        for qlayout in touched_layouts:
+            qlayout.invalidate()
+            qlayout.activate()
+        if root_resized:
+            if view.widget is view.form_root:
+                view.natural = (view.form_root.width(), view.form_root.height())
+                self._dress(message.view_id, view.appearance, first=True)
+            else:
+                view.form_root.updateGeometry()
+                align = getattr(view.widget, "_align_form", None)
+                if callable(align):
+                    align()
+        for target in touched_widgets:
+            target.update()
+        if touched_widgets or touched_layouts:
+            view.widget.update()
+        if message.raise_window:
+            view.widget.raise_()
+            view.widget.activateWindow()
         view.revision = message.revision
         self._writer.send(
             Response(
                 request_id=message.request_id,
                 ok=True,
-                result={"view_id": message.view_id, "revision": message.revision},
+                result={
+                    "view_id": message.view_id,
+                    "revision": message.revision,
+                    "incremental": True,
+                    "patched_properties": len(message.patches),
+                    "patched_layouts": len(message.layout_patches),
+                },
             )
         )
 
@@ -466,6 +571,7 @@ class ChildSession:
         if view is None:
             self._fail(message.request_id, "unknown_view", message.view_id)
             return
+        view.appearance = message.appearance
         self._apply_appearance(message.appearance)
         from app.features.form_builder.qtside.preview.shell_chrome import apply_shell_chrome
 
@@ -641,11 +747,24 @@ class ChildSession:
         scale: float,
         module_name: str = "",
         module: object = None,
+        *,
+        form_path: str = "",
+        project_root: Optional[str] = None,
+        appearance: Optional[object] = None,
     ) -> None:
         previous = self._views.pop(view_id, None)
         if previous is not None:
             _drop_view(previous)
-        self._views[view_id] = _View(widget, revision, scale, module_name, module)
+        self._views[view_id] = _View(
+            widget,
+            revision,
+            scale,
+            module_name,
+            module,
+            form_path=form_path,
+            project_root=project_root,
+            appearance=appearance,
+        )
         self._last_view_change = time.monotonic()
 
     def _apply_appearance(self, appearance: object) -> None:
@@ -802,9 +921,124 @@ def _returning(value: object):
     return method
 
 
-def _apply_patch(widget: QWidget, name: str, value: object) -> bool:
+_PROTOTYPES: Dict[type, QWidget] = {}
+_LAYOUT_MARGIN_DEFAULTS: Dict[Tuple[type, bool], Tuple[int, int, int, int]] = {}
+_FAST_RESET_STRINGS = frozenset(
+    {"toolTip", "statusTip", "whatsThis", "placeholderText", "styleSheet", "windowTitle", "prefix", "suffix"}
+)
+_LAYOUT_FIELD_SETTERS = {
+    "stretch": ("setStretch", "count"),
+    "rowstretch": ("setRowStretch", "rowCount"),
+    "columnstretch": ("setColumnStretch", "columnCount"),
+    "rowminimumheight": ("setRowMinimumHeight", "rowCount"),
+    "columnminimumwidth": ("setColumnMinimumWidth", "columnCount"),
+}
+
+
+def _prototype_widget(cls: type) -> Optional[QWidget]:
+    """One hidden prototype per standard PySide widget class for exact property reset."""
+    if cls in _PROTOTYPES:
+        return _PROTOTYPES[cls]
+    mod = getattr(cls, "__module__", "") or ""
+    if not mod.startswith("PySide"):
+        return None
+    try:
+        proto = cls()
+        proto.hide()
+        _PROTOTYPES[cls] = proto
+        return proto
+    except Exception:
+        return None
+
+
+def _reset_layout_margins(layout: QLayout) -> None:
+    if isinstance(layout.parent(), QLayout):
+        layout.setContentsMargins(0, 0, 0, 0)
+    else:
+        # Qt treats -1 on each side as the active style's default widget-layout margins.
+        layout.setContentsMargins(-1, -1, -1, -1)
+
+
+def _reset_widget_property(widget: QWidget, name: str) -> bool:
+    if name in _FAST_RESET_STRINGS:
+        setter = getattr(widget, "set" + name[0].upper() + name[1:], None)
+        if callable(setter):
+            setter("")
+            return True
+    if name == "enabled":
+        widget.setEnabled(True)
+        return True
+    if name == "font":
+        widget.setFont(QFont())
+        return True
+    if name == "palette":
+        widget.setPalette(QPalette())
+        return True
+    if name == "minimumSize":
+        widget.setMinimumSize(QSize(0, 0))
+        return True
+    if name == "maximumSize":
+        widget.setMaximumSize(QSize(16777215, 16777215))
+        return True
+    meta = widget.metaObject()
+    idx = meta.indexOfProperty(name)
+    if idx >= 0:
+        prop = meta.property(idx)
+        if prop.isResettable():
+            try:
+                if prop.reset(widget):
+                    return True
+            except Exception:
+                pass
+    proto = _prototype_widget(type(widget))
+    if proto is not None:
+        try:
+            default_val = proto.property(name)
+            if default_val is not None:
+                setter = getattr(widget, "set" + name[0].upper() + name[1:], None)
+                if callable(setter):
+                    try:
+                        setter(default_val)
+                        return True
+                    except (TypeError, ValueError, OverflowError):
+                        pass
+                if widget.setProperty(name, default_val):
+                    return True
+        except Exception:
+            return False
+    return False
+
+
+def _apply_patch(
+    widget: QWidget,
+    name: str,
+    value: object,
+    *,
+    is_root: bool = False,
+    resolve_path: object = None,
+) -> bool:
     if value is None:
-        return False
+        return _reset_widget_property(widget, name)
+    if isinstance(value, dict) and "kind" in value:
+        from app.features.form_builder.engine.ui4.spec import PropertyEntry
+        from app.features.form_builder.engine.ui4.values import value_from_json
+        from app.features.form_builder.qtside.realize.props import apply_entry
+
+        try:
+            ui_val = value_from_json(value)
+        except Exception:
+            return False
+        problems: List[str] = []
+        resolver = resolve_path if callable(resolve_path) else (lambda p: p)
+        return bool(
+            apply_entry(
+                widget,
+                PropertyEntry(kind="property", name=name, value=ui_val),
+                is_root=is_root,
+                resolve_path=resolver,  # type: ignore[arg-type]
+                problems=problems,
+            )
+        )
     changed = widget.setProperty(name, value)
     if changed:
         return True
@@ -813,6 +1047,71 @@ def _apply_patch(widget: QWidget, name: str, value: object) -> bool:
         if callable(setter):
             setter(value)
             return True
+    return False
+
+
+def _apply_layout_patch(layout: QLayout, patch: LayoutPatch, *, resolve_path: object = None) -> bool:
+    if patch.kind == "property":
+        if patch.name == "__reset_margins__":
+            _reset_layout_margins(layout)
+            return True
+        if patch.value is None:
+            if patch.name in ("spacing", "horizontalSpacing", "verticalSpacing"):
+                setter = getattr(layout, "set" + patch.name[0].upper() + patch.name[1:], None)
+                if callable(setter):
+                    setter(-1)
+                    return True
+                return False
+            if patch.name == "sizeConstraint":
+                enum_owner = getattr(QLayout, "SizeConstraint", QLayout)
+                layout.setSizeConstraint(getattr(enum_owner, "SetDefaultConstraint"))
+                return True
+            return False
+        if isinstance(patch.value, dict) and "kind" in patch.value:
+            from app.features.form_builder.engine.ui4.spec import PropertyEntry
+            from app.features.form_builder.engine.ui4.values import value_from_json
+            from app.features.form_builder.qtside.realize.props import apply_entry
+
+            try:
+                ui_val = value_from_json(patch.value)
+            except Exception:
+                return False
+            problems: List[str] = []
+            resolver = resolve_path if callable(resolve_path) else (lambda p: p)
+            return bool(
+                apply_entry(
+                    layout,
+                    PropertyEntry(kind="property", name=patch.name, value=ui_val),
+                    is_root=False,
+                    resolve_path=resolver,  # type: ignore[arg-type]
+                    problems=problems,
+                )
+            )
+        return bool(layout.setProperty(patch.name, patch.value))
+    if patch.kind == "field":
+        spec = _LAYOUT_FIELD_SETTERS.get(patch.name)
+        if spec is None:
+            return False
+        setter_name, count_name = spec
+        setter = getattr(layout, setter_name, None)
+        counter = getattr(layout, count_name, None)
+        if not callable(setter):
+            return False
+        count = int(counter()) if callable(counter) else 0
+        for idx in range(count):
+            try:
+                setter(idx, 0)
+            except Exception:
+                break
+        if isinstance(patch.value, str) and patch.value.strip():
+            for idx, piece in enumerate(part.strip() for part in patch.value.split(",")):
+                if not piece:
+                    continue
+                try:
+                    setter(idx, int(piece))
+                except ValueError:
+                    continue
+        return True
     return False
 
 

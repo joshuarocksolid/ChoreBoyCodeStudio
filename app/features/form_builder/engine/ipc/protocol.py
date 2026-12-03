@@ -90,9 +90,26 @@ class PromotedClass:
 @dataclass(frozen=True)
 class PropertyPatch:
     """Set one property on a named object of the loaded view. ``value`` is
-    ``values.value_to_json`` or None (reset to the class default)."""
+    ``values.value_to_json``, a legacy primitive, or None (reset to class default)."""
 
     object_name: str
+    name: str
+    value: object = None
+
+
+@dataclass(frozen=True)
+class LayoutPatch:
+    """Set one property or field on a named QLayout of the loaded view.
+
+    ``kind`` is ``"property"`` (spacing, horizontalSpacing, verticalSpacing,
+    margin, leftMargin..bottomMargin, sizeConstraint) or ``"field"``
+    (stretch, rowstretch, columnstretch, rowminimumheight, columnminimumwidth).
+    ``value`` is ``values.value_to_json`` (for properties), a raw string/int
+    (for fields), or None (reset to default).
+    """
+
+    object_name: str
+    kind: Literal["property", "field"]
     name: str
     value: object = None
 
@@ -197,10 +214,10 @@ class LoadForm:
 
 @dataclass(frozen=True)
 class UpdateForm:
-    """Property-only patches since ``base_revision``. The child answers
+    """Property and layout patches since ``base_revision``. The child answers
     ``stale`` when its revision is not ``base_revision``. The host sends a
     full ``LoadForm`` for structural edits and for names that are not unique
-    (see ``refresh.select_form_refresh``)."""
+    (see ``refresh.select_form_refresh`` and ``refresh.plan_incremental_update``)."""
 
     request_id: str
     view_id: str
@@ -208,6 +225,8 @@ class UpdateForm:
     revision: int
     patches: Tuple[PropertyPatch, ...]
     type: Literal["update_form"] = "update_form"
+    layout_patches: Tuple[LayoutPatch, ...] = ()
+    raise_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -478,6 +497,7 @@ ERROR_CODES = (
     "custom_widget_failed",
     "user_code_error",
     "bad_request",
+    "unsupported_patch",
     "busy",
     "internal",
     "timeout",

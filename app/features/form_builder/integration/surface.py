@@ -1056,6 +1056,7 @@ class FormSurface(QWidget):
         self._order_focus()
         self._attach_tab_watch()
         self._arm_window_prewarm()
+        self._arm_preview_prewarm()
 
     def _arm_window_prewarm(self) -> None:
         if self._released or getattr(self, "_cbcs_window_prewarmed", False):
@@ -1072,6 +1073,40 @@ class FormSurface(QWidget):
         from app.features.form_builder.integration.handlers_code import prewarm_window_read
 
         prewarm_window_read(self)
+
+    def _arm_preview_prewarm(self) -> None:
+        if self._released or getattr(self, "_cbcs_preview_prewarm_armed", False):
+            return
+        if os.environ.get("CBCS_DISABLE_BACKGROUND_RUNTIME") == "1":
+            return
+        if os.environ.get("QT_QPA_PLATFORM", "").lower() == "offscreen":
+            return
+        from app.features.form_builder.engine.ipc.timing import prewarm_from_environ
+
+        if not prewarm_from_environ(os.environ):
+            return
+        self._cbcs_preview_prewarm_armed = True
+        QTimer.singleShot(250, self._run_preview_prewarm)
+
+    def _run_preview_prewarm(self) -> None:
+        self._cbcs_preview_prewarm_armed = False
+        if self._released or not self.isVisible():
+            return
+        window = self.window()
+        service = getattr(window, "_settings_service", None)
+        load_global = getattr(service, "load_global", None)
+        if callable(load_global):
+            try:
+                payload = load_global()
+                if isinstance(payload, dict):
+                    section = payload.get("form_builder")
+                    if isinstance(section, dict) and section.get("preview_prewarm") is False:
+                        return
+            except Exception:
+                pass
+        from app.features.form_builder.qtside.preview.pool import PreviewPool
+
+        PreviewPool.shared().note_form_opened()
 
     def focusInEvent(self, event: object) -> None:  # noqa: N802
         super().focusInEvent(event)  # type: ignore[arg-type]

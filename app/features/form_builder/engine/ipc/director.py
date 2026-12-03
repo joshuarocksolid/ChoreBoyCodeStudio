@@ -373,6 +373,33 @@ class PreviewDirector:
             view.desired = message
         effects: List[Effect] = []
         if view.pending is not None:
+            if isinstance(view.pending, UpdateForm) and isinstance(message, UpdateForm):
+                if message.base_revision == view.pending.revision:
+                    # Coalesce consecutive UpdateForms without dropping intermediate patches.
+                    merged_props = _merge_property_patches(view.pending.patches, message.patches)
+                    merged_layouts = _merge_layout_patches(view.pending.layout_patches, message.layout_patches)
+                    effects.append(
+                        Deliver(
+                            Response(
+                                request_id=view.pending.request_id,
+                                ok=True,
+                                result={"coalesced": True},
+                            )
+                        )
+                    )
+                    view.pending = replace(
+                        message,
+                        base_revision=view.pending.base_revision,
+                        patches=merged_props,
+                        layout_patches=merged_layouts,
+                        raise_window=view.pending.raise_window or message.raise_window,
+                    )
+                    return effects
+            elif isinstance(view.pending, LoadForm) and isinstance(message, UpdateForm):
+                # Do not overwrite an unsent LoadForm with an incremental patch; let the host reload.
+                return [
+                    self._response(message, ok=False, error="stale", detail="load pending"),
+                ]
             effects.append(
                 Deliver(
                     Response(
@@ -526,10 +553,12 @@ class PreviewDirector:
         if sent.kind == "mutation":
             view = self._views.get(sent.view_id or "")
             if view is not None and view.inflight_id == response.request_id:
-                if response.ok and isinstance(view.inflight, LoadForm):
-                    view.revision = view.inflight.revision
-                    view.desired = view.inflight
                 if response.ok:
+                    if isinstance(view.inflight, LoadForm):
+                        view.revision = view.inflight.revision
+                        view.desired = view.inflight
+                    elif isinstance(view.inflight, UpdateForm):
+                        view.revision = view.inflight.revision
                     self._load_seconds = self._now - sent.sent_at
                     effects.append(NoteLoad(self._load_seconds))
                 view.inflight_id = None
@@ -639,3 +668,54 @@ class PreviewDirector:
                 detail=detail,
             )
         )
+
+
+def _merge_property_patches(
+    first: Sequence[object], second: Sequence[object]
+) -> Tuple[object, ...]:
+    """Merge consecutive PropertyPatch sequences; later patch for same (object_name, name) wins."""
+    merged: Dict[Tuple[str, str], object] = {}
+    for patch in first:
+        key = (getattr(patch, "object_name", ""), getattr(patch, "name", ""))
+        merged[key] = patch
+    for patch in second:
+        key = (getattr(patch, "object_name", ""), getattr(patch, "name", ""))
+        if key in merged:
+            del merged[key]
+        merged[key] = patch
+    return tuple(merged.values())
+
+
+def _merge_layout_patches(
+    first: Sequence[object], second: Sequence[object]
+) -> Tuple[object, ...]:
+    """Merge consecutive LayoutPatch sequences, preserving margin reset ordering."""
+    result: List[object] = list(first)
+    for patch in second:
+        obj = getattr(patch, "object_name", "")
+        kind = getattr(patch, "kind", "")
+        name = getattr(patch, "name", "")
+        if kind == "property" and name == "__reset_margins__":
+            result = [
+                p
+                for p in result
+                if not (
+                    getattr(p, "object_name", "") == obj
+                    and getattr(p, "kind", "") == "property"
+                    and getattr(p, "name", "")
+                    in {"__reset_margins__", "margin", "leftMargin", "topMargin", "rightMargin", "bottomMargin"}
+                )
+            ]
+            result.append(patch)
+            continue
+        result = [
+            p
+            for p in result
+            if not (
+                getattr(p, "object_name", "") == obj
+                and getattr(p, "kind", "") == kind
+                and getattr(p, "name", "") == name
+            )
+        ]
+        result.append(patch)
+    return tuple(result)
