@@ -7,7 +7,7 @@
 ## Loading invoice.ui with QUiLoader gives the layout without the behaviour.
 ## cbcs-codegen: 1
 ## cbcs-source-sha256: b8cd346e4f118b4532706c944619ae721d9f15fb0c083e14cce6c4529cd69b07
-## cbcs-body-sha256: 609f31d825c0c0ff23f8d721a92c5b37e4e03dec4637ec1f44ab6fd07e7f8aac
+## cbcs-body-sha256: 7b05e2e4da6d34d7c6ed7accc82fd956528240758549d8c8dcc81c8605b096e2
 ################################################################################
 from PySide6.QtCore import (QEvent, QMetaObject, QObject, Qt)
 from PySide6.QtWidgets import (
@@ -34,10 +34,14 @@ class Ui_Invoice(object):
     def cbcs_open(self, key=None):
         # record
         import cbcs_connections
-        with cbcs_connections.work(u"shop") as _conn:
-            _cursor = _conn.cursor()
-            _cursor.execute(u"SELECT \"id\" FROM \"invoices\" ORDER BY \"id\" ASC")
-            self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]
+        try:
+            with cbcs_connections.work(u"shop") as _conn:
+                _cursor = _conn.cursor()
+                _cursor.execute(u"SELECT \"id\" FROM \"invoices\" ORDER BY \"id\" ASC")
+                self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]
+        except Exception as _error:
+            self._cbcs_show_db_error(_error)
+            return
         self._cbcs_filtered = False
         self._cbcs_find_note(None)
         if key is not None and key in self._cbcs_keys:
@@ -129,10 +133,6 @@ class Ui_Invoice(object):
             self.notesEdit.blockSignals(True)
             try:
                 _value = _row.get(u"notes") if _row else None
-                if _value is None:
-                    self.notesEdit.setText(u"")
-                else:
-                    self.notesEdit.setText(str(_value))
                 self.notesEdit.setText(u"" if _value is None else str(_value))
             finally:
                 self.notesEdit.blockSignals(False)
@@ -305,6 +305,8 @@ class Ui_Invoice(object):
             _mapped = u"%s is required." % _label
         elif _label and _state == u"23503":
             _mapped = u"%s must be one of the %s records." % (_label, _table or u"related")
+        elif _state == u"23503" or u"FOREIGN KEY constraint failed" in _text:
+            _mapped = u"FOREIGN KEY check failed: this invoice refers to a related record that doesn't exist, or is still used by another record."
         if _mapped:
             _widget = _widgets.get(_column)
             _mark = _marks.get(_column)
@@ -462,10 +464,13 @@ class Ui_Invoice(object):
         self._cbcs_ready = True
         self._cbcs_new = False
         if _inserted or not self._cbcs_filtered:
-            with cbcs_connections.work(u"shop") as _conn:
-                _cursor = _conn.cursor()
-                _cursor.execute(u"SELECT \"id\" FROM \"invoices\" ORDER BY \"id\" ASC")
-                self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]
+            try:
+                with cbcs_connections.work(u"shop") as _conn:
+                    _cursor = _conn.cursor()
+                    _cursor.execute(u"SELECT \"id\" FROM \"invoices\" ORDER BY \"id\" ASC")
+                    self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]
+            except Exception as _error:
+                self._cbcs_show_db_error(_error)
             if _inserted:
                 self._cbcs_filtered = False
         if self._cbcs_key in self._cbcs_keys:
@@ -595,6 +600,8 @@ class Ui_Invoice(object):
             self.cbcs_write_fields({})
             self._cbcs_saved_fields = self.cbcs_read_fields()
             self._cbcs_ready = True
+            if hasattr(self, u"cbcs_refresh") and not getattr(self, u"_cbcs_refreshing", False):
+                self.cbcs_refresh()
 
     def cbcs_show_all(self):
         # record

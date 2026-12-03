@@ -125,13 +125,13 @@ def suggest_lookup(column: object, tables: Sequence[object]) -> Optional[Lookup]
 
 
 def _record(doc: UiDocument):
-    from app.features.form_builder.engine.data.source import RecordSource
+    from app.features.form_builder.engine.data.source import ListSource, RecordSource
 
     text = _text(getattr(doc, "root", None), "cbcsData")
     if not text:
         return None
     found = read_data(text).value
-    if isinstance(found, RecordSource):
+    if isinstance(found, (RecordSource, ListSource)):
         return found
     return None
 

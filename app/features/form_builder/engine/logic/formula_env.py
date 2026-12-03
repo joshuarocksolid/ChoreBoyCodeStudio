@@ -40,7 +40,7 @@ _TEXT = (StringValue, CStringValue)
 _ENV: "weakref.WeakKeyDictionary[UiDocument, Tuple[object, FormulaEnv, Dict[str, str]]]" = (
     weakref.WeakKeyDictionary()
 )
-_LOCAL_FACE = frozenset({"cbcsKind", "decimals", "prefix", "tristate", "specialValueText"})
+_LOCAL_FACE = frozenset({"cbcsKind", "cbcsFormat", "decimals", "prefix", "tristate", "specialValueText"})
 
 
 def env_for(doc: UiDocument, window_facts: Optional[WindowFacts], catalog: QtClassTable) -> FormulaEnv:
@@ -347,6 +347,12 @@ def _facts(doc: UiDocument, node: WidgetNode, buddy_label: str) -> WidgetFacts:
     class_name = (node.class_name or "").rsplit(".", 1)[-1]
     own = _text(node, "text")
     kind = _text(node, "cbcsKind")
+    if not kind and class_name == "QLabel":
+        fmt = _text(node, "cbcsFormat").strip().lower()
+        if fmt in ("money", "percent", "number") or fmt.startswith(("number:", "percent:")):
+            kind = fmt
+        elif fmt.startswith("date"):
+            kind = "date"
     decimals = _whole(node, "decimals")
     if decimals is None:
         decimals = 2 if class_name == "QDoubleSpinBox" else 0

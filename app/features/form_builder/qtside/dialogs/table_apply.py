@@ -24,7 +24,13 @@ from app.features.form_builder.engine.project.table_form import four_digit_year_
 from app.features.form_builder.engine.session import FormSession
 from app.features.form_builder.engine.ui4.nodes import WidgetNode
 from app.features.form_builder.engine.ui4.spec import Fragment, NodeSpec, PropertyEntry
-from app.features.form_builder.engine.ui4.values import NumberValue, SizePolicyValue, StringValue
+from app.features.form_builder.engine.ui4.values import (
+    BoolValue,
+    DoubleValue,
+    NumberValue,
+    SizePolicyValue,
+    StringValue,
+)
 from app.features.form_builder.engine.ui4.writer import write_ui
 from app.features.form_builder.qtside.data_panel.edits import (
     connect_form,
@@ -134,11 +140,23 @@ def _face(txn: object, session: FormSession, field_id: object, label: str, shows
             txn.execute(SetProperty(labels[0], "text", StringValue(label)))
     if shows_as == "QLineEdit":
         txn.execute(SetLogic(field_id, "cbcsLookup", None))
+    if isinstance(node, WidgetNode) and node.class_name == "QSpinBox":
+        if node.prop("minimum") is None:
+            txn.execute(SetProperty(node.id, "minimum", NumberValue(-2147483647)))
+        if node.prop("maximum") is None:
+            txn.execute(SetProperty(node.id, "maximum", NumberValue(2147483647)))
+    elif isinstance(node, WidgetNode) and node.class_name == "QDoubleSpinBox":
+        if node.prop("minimum") is None:
+            txn.execute(SetProperty(node.id, "minimum", DoubleValue(-1e12)))
+        if node.prop("maximum") is None:
+            txn.execute(SetProperty(node.id, "maximum", DoubleValue(1e12)))
     if isinstance(node, WidgetNode) and node.class_name in _DATE_WIDGETS:
         pattern = four_digit_year_format(date_format)
         if node.class_name == "QDateTimeEdit" and "h" not in pattern.lower():
             pattern = pattern + " hh:mm"
         txn.execute(SetProperty(node.id, "displayFormat", StringValue(pattern)))
+        if node.prop("calendarPopup") is None:
+            txn.execute(SetProperty(node.id, "calendarPopup", BoolValue(True)))
 
 
 def _buddy_label(document: object, field_name: str) -> list:

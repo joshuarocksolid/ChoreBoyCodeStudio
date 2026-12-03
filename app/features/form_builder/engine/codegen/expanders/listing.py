@@ -77,8 +77,8 @@ class ListingExpander:
         methods = [
             _method("cbcs_refresh_list", _refresh_body(made, source.connection, source.limit)),
             _method("cbcs_open_record", _open_body(open_stem), "which"),
-            _method("_cbcs_arm_list", _arm_body(ctx, source, table, filters, _open_record_buttons(doc))),
-            _method("_cbcs_list_params", _params_body(ctx, source, search, filters)),
+            _method("_cbcs_arm_list", _arm_body(doc, ctx, source, table, filters, _open_record_buttons(doc))),
+            _method("_cbcs_list_params", _params_body(doc, ctx, source, search, filters)),
             _method("_cbcs_fill_list", _fill_body(made.columns, made.key, source.limit, table), "_fetched, _names, _count, _keep"),
             _method("_cbcs_selected_key", _selected_body(table)),
             _method("_cbcs_reselect", _reselect_body(table), "_key"),
@@ -251,7 +251,7 @@ def _refuse_body(message: str) -> List[str]:
     ]
 
 
-def _params_body(ctx: CodegenContext, source: ListSource, search: Sequence[str], filters: Sequence[str]) -> List[str]:
+def _params_body(doc: UiDocument, ctx: CodegenContext, source: ListSource, search: Sequence[str], filters: Sequence[str]) -> List[str]:
     lines = ["_values = []"]
     widget = source.search_field
     if search and widget and compat.is_name(widget):
@@ -271,7 +271,8 @@ def _params_body(ctx: CodegenContext, source: ListSource, search: Sequence[str],
         lines.append("_values.append(_any)")
     fields = {item.column: item.field for item in source.filters}
     for column in filters:
-        lines.append("_raw = %s" % _value_expr(fields.get(column, ""), _class(ctx, fields.get(column, ""))))
+        field_name = fields.get(column, "")
+        lines.append("_raw = %s" % _value_expr(field_name, _class(ctx, field_name), _uses_combo_data(doc, field_name)))
         lines.append("_blank = _raw is None or _raw == %s" % py_string(""))
         lines.append("_values.append(None if _blank else _raw)")
         lines.append("_values.append(1 if _blank else 0)")
@@ -310,7 +311,9 @@ def _fill_body(columns: Sequence[str], key: str, limit: Optional[int], table: st
         "    _items = []",
         "    for _column in _shown:",
         "        _value = _mapped.get(_column)",
-        "        _items.append(QStandardItem(%s if _value is None else str(_value)))" % py_string(""),
+        "        _cell = QStandardItem(%s if _value is None else str(_value))" % py_string(""),
+        "        _cell.setEditable(False)",
+        "        _items.append(_cell)",
         "    if not _items:",
         "        continue",
     ]
@@ -435,6 +438,7 @@ def _failed_body(table: str) -> List[str]:
 
 
 def _arm_body(
+    doc: UiDocument,
     ctx: CodegenContext,
     source: ListSource,
     table: str,
@@ -459,7 +463,8 @@ def _arm_body(
     fields = {item.column: item.field for item in source.filters}
     for column in filters:
         widget = fields.get(column, "")
-        signal = FILTER_SIGNAL.get(_class(ctx, widget), "")
+        cls = _class(ctx, widget)
+        signal = "currentIndexChanged" if cls == "QComboBox" and _uses_combo_data(doc, widget) else FILTER_SIGNAL.get(cls, "")
         if widget and signal and compat.is_name(widget):
             lines.append("if hasattr(self, %s):" % py_string(widget))
             lines.append("    self.%s.%s.connect(lambda *_args: self._cbcs_list_timer.start())" % (widget, signal))
@@ -469,6 +474,7 @@ def _arm_body(
             [
                 "_table = getattr(self, %s, None)" % py_string(table),
                 "if _table is not None:",
+                "    _table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)",
                 "    _table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)",
                 "    _table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)",
                 "    _table.doubleClicked.connect(lambda *_args: self.cbcs_open_record(%s))" % py_string("selected"),
@@ -615,9 +621,23 @@ def _usable(ctx: CodegenContext, source: ListSource) -> Tuple[Tuple[str, ...], T
     return tuple(search), tuple(filters)
 
 
-def _value_expr(widget: str, class_name: str) -> str:
+def _uses_combo_data(doc: UiDocument, widget: str) -> bool:
+    if not widget:
+        return False
+    ids = doc.by_name(widget)
+    if not ids:
+        return False
+    node = doc.node(ids[0])
+    entry = node.prop("cbcsLookup") if hasattr(node, "prop") else None
+    text = getattr(getattr(entry, "value", None), "text", "")
+    return isinstance(text, str) and bool(text.strip())
+
+
+def _value_expr(widget: str, class_name: str, use_data: bool = False) -> str:
     if not widget or not compat.is_name(widget):
         return py_string("")
+    if class_name == "QComboBox" and use_data:
+        return "self.%s.currentData() if hasattr(self, %s) else None" % (widget, py_string(widget))
     found = VALUE_READ.get(class_name)
     if found is None:
         return py_string("")

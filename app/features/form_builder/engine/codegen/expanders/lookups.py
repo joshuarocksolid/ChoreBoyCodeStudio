@@ -34,13 +34,13 @@ class LookupsExpander:
                     methods=(Method("cbcs_load_lookups", body, "cbcsLookup", params="fields=None"),)
                 )
             return Contribution()
-        from app.features.form_builder.engine.codegen.expanders.record import _engine
+        from app.features.form_builder.engine.codegen.expanders.record import _engine, _source as _record_source
 
-        engine, _problem = _engine(ctx, plans[0].connection)
-        if engine is None:
-            return Contribution()
         ready = []
         for plan in plans:
+            engine, _problem = _engine(ctx, plan.connection)
+            if engine is None:
+                continue
             try:
                 statement = select_lookup(
                     engine,
@@ -109,7 +109,10 @@ class LookupsExpander:
         ]
         if any(plan.editable for plan, _sql, _show_at, _index in ready):
             methods.append(Method("_cbcs_lookup_keep", "\n".join(_keep_body()), "cbcsLookup", params="combo"))
-        return Contribution(imports=tuple(imports), methods=tuple(methods))
+        ordered_setup: Tuple[Tuple[int, str], ...] = ()
+        if _record_source(doc) is None:
+            ordered_setup = ((890, "self.cbcs_load_lookups()"),)
+        return Contribution(imports=tuple(imports), methods=tuple(methods), ordered_setup=ordered_setup)
 
 
 EXPANDER = LookupsExpander()
@@ -193,10 +196,18 @@ def _one_lookup(plan: LookupPlan, sql: str, show_at: int, indexes: Sequence[Tupl
         "if fields is None or %s in fields:" % py_string(plan.widget),
         "    _combo = self.%s" % plan.widget,
         "    _current = _combo.currentData()",
-        "    with cbcs_connections.work(%s) as _conn:" % py_string(plan.connection),
-        "        _cursor = _conn.cursor()",
-        "        _cursor.execute(%s)" % py_string(sql),
-        "        _rows = _cursor.fetchall()",
+        "    try:",
+        "        with cbcs_connections.work(%s) as _conn:" % py_string(plan.connection),
+        "            _cursor = _conn.cursor()",
+        "            _cursor.execute(%s)" % py_string(sql),
+        "            _rows = _cursor.fetchall()",
+        "    except Exception as _exc:",
+        "        _err = getattr(self, %s, None) or getattr(self, %s, None)"
+        % (py_string("_cbcs_show_db_error"), py_string("_cbcs_list_failed")),
+        "        if _err is not None:",
+        "            _err(_exc)",
+        "        return",
+        "    _from = getattr(self, %s, None)" % py_string("_cbcs_from"),
         "    _combo.blockSignals(True)",
         "    try:",
         "        _combo.clear()",
@@ -213,8 +224,11 @@ def _one_lookup(plan: LookupPlan, sql: str, show_at: int, indexes: Sequence[Tupl
     )
     for name, index in indexes:
         lines.append(
-            "            _extra[%s] = self._cbcs_from(%s, _row[%d] if len(_row) > %d else None)"
-            % (py_string(name), py_string(name), index, index)
+            "            _raw_extra = _row[%d] if len(_row) > %d else None" % (index, index)
+        )
+        lines.append(
+            "            _extra[%s] = _from(%s, _raw_extra) if _from is not None else _raw_extra"
+            % (py_string(name), py_string(name))
         )
     if indexes:
         lines.append("            _combo.setItemData(_combo.count() - 1, _extra, _CBCS_ALSO_ROLE)")

@@ -16,7 +16,13 @@ from app.features.form_builder.engine.logic.codec import Step
 from app.features.form_builder.engine.logic.events_codec import EventStep
 from app.features.form_builder.engine.ui4.nodes import LayoutNode, WidgetNode
 from app.features.form_builder.engine.ui4.spec import Fragment, NodeSpec, PropertyEntry
-from app.features.form_builder.engine.ui4.values import NumberValue, SizePolicyValue, StringValue
+from app.features.form_builder.engine.ui4.values import (
+    BoolValue,
+    DoubleValue,
+    NumberValue,
+    SizePolicyValue,
+    StringValue,
+)
 from app.features.form_builder.qtside.data_panel.model import (
     HOOK_ROWS,
     bind_text,
@@ -32,6 +38,9 @@ _BUTTONS = frozenset(
 )
 _OWN_TEXT = frozenset({"QCheckBox", "QRadioButton", "QPushButton", "QToolButton", "QCommandLinkButton"})
 _MARGINS = ("leftMargin", "topMargin", "rightMargin", "bottomMargin")
+_INT_MIN = -2147483647
+_INT_MAX = 2147483647
+_DOUBLE_SPAN = 1e12
 
 _BAR = (
     ("firstButton", "QPushButton", "First", "Ctrl+Home", "form.position > 1", "first"),
@@ -113,6 +122,7 @@ def insert_column_field(session: object, column: object) -> object:
         name,
         text=caption[:-1] if own_text and caption.endswith(":") else None,
         max_length=getattr(kind, "max_length", None),
+        decimals=getattr(kind, "decimals", None),
     )
     from app.features.form_builder.qtside.data_panel.column_insert_hooks import after_insert, insert_label
 
@@ -298,13 +308,30 @@ def _field_classes():
     return FIELD_CLASSES
 
 
-def _field_spec(class_name: str, object_name: str, text: Optional[str], max_length: Optional[int]) -> NodeSpec:
+def _field_spec(
+    class_name: str,
+    object_name: str,
+    text: Optional[str],
+    max_length: Optional[int],
+    decimals: Optional[int] = None,
+) -> NodeSpec:
     props = []
     if text:
         props.append(PropertyEntry("property", "text", StringValue(text)))
     props.append(PropertyEntry("property", "sizePolicy", SizePolicyValue("Expanding", "Fixed")))
     if max_length and class_name == "QLineEdit":
         props.append(PropertyEntry("property", "maxLength", NumberValue(int(max_length))))
+    if class_name == "QSpinBox":
+        props.append(PropertyEntry("property", "minimum", NumberValue(_INT_MIN)))
+        props.append(PropertyEntry("property", "maximum", NumberValue(_INT_MAX)))
+    elif class_name == "QDoubleSpinBox":
+        props.append(PropertyEntry("property", "minimum", DoubleValue(-_DOUBLE_SPAN)))
+        props.append(PropertyEntry("property", "maximum", DoubleValue(_DOUBLE_SPAN)))
+        if decimals is not None:
+            clamped = max(0, min(8, int(decimals)))
+            props.append(PropertyEntry("property", "decimals", NumberValue(clamped)))
+    elif class_name in ("QDateEdit", "QDateTimeEdit"):
+        props.append(PropertyEntry("property", "calendarPopup", BoolValue(True)))
     return NodeSpec(
         "widget",
         None,

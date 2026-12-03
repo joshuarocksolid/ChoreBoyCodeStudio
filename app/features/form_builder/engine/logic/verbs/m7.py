@@ -755,12 +755,51 @@ def _emit_open(step: Any, ctx: Any) -> Tuple[str, ...]:
             "%s = %s(self._form)" % (local, class_name),
         )
     )
+    if mode != "dialog":
+        lines.extend(
+            (
+                "if hasattr(%s, %s):" % (local, _quote("setWindowFlag")),
+                "    from PySide6.QtCore import Qt as _CbcsQt",
+                "    %s.setWindowFlag(_CbcsQt.WindowType.Window, True)" % local,
+                "_opened = getattr(self, %s, None)" % _quote("_cbcs_open_windows"),
+                "if _opened is None:",
+                "    self._cbcs_open_windows = {}",
+                "    _opened = self._cbcs_open_windows",
+                "_opened[%s] = %s" % (_quote(stem), local),
+            )
+        )
     key = _text(step, "key")
     if key and _present(ctx, key):
         lines.append("%s.ui.cbcs_open(%s)" % (local, _key_expr(ctx, key)))
-    lines.append("%s.exec()" % local if mode == "dialog" else "%s.show()" % local)
-    if _text(step, "then") == "refreshLookups":
-        lines.append("self.cbcs_load_lookups()")
+    if mode == "dialog":
+        lines.append("%s.exec()" % local)
+        if _text(step, "then") == "refreshLookups":
+            lines.append("self.cbcs_load_lookups()")
+    else:
+        if _text(step, "then") == "refreshLookups":
+            lines.extend(
+                (
+                    "if hasattr(%s, %s):" % (local, _quote("installEventFilter")),
+                    "    from PySide6.QtCore import QEvent as _CbcsEv, QObject as _CbcsObj, QTimer as _CbcsTmr",
+                    "    _owner = self",
+                    "    class _CbcsOpenWatch(_CbcsObj):",
+                    "        def eventFilter(_self, _watched, _event):",
+                    "            if _event.type() == _CbcsEv.Type.Close:",
+                    "                _CbcsTmr.singleShot(0, lambda _o=_owner: getattr(_o, %s, lambda: None)())" % _quote("cbcs_load_lookups"),
+                    "            return False",
+                    "    %s._cbcs_open_watch = _CbcsOpenWatch(%s)" % (local, local),
+                    "    %s.installEventFilter(%s._cbcs_open_watch)" % (local, local),
+                )
+            )
+        lines.append("%s.show()" % local)
+        lines.extend(
+            (
+                "if hasattr(%s, %s):" % (local, _quote("raise_")),
+                "    %s.raise_()" % local,
+                "if hasattr(%s, %s):" % (local, _quote("activateWindow")),
+                "    %s.activateWindow()" % local,
+            )
+        )
     return tuple(lines)
 
 

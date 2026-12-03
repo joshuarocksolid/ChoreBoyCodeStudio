@@ -127,6 +127,7 @@ class RecordExpander:
         hooks = source.hooks or Hooks()
         rowid = _uses_rowid(engine, _schema_table(doc, source), source.key, fields)
         has_lines = _has_lines(doc)
+        has_defaults = _has_defaults(doc)
         prelude = []
         for fn in _OPEN_HOOKS:
             extra = fn(doc, ctx)
@@ -135,7 +136,7 @@ class RecordExpander:
         also = _also_families(doc, ctx, engine)
         methods = _methods(
             source, fields, engine, record_word, order, search, check, hooks, allow_keep, rowid, has_lines, prelude, also,
-            _form_handlers(doc),
+            _form_handlers(doc), has_defaults,
         )
         imports = _imports(fields, not _closing_generates(doc), also)
         setup: List[str] = []
@@ -175,7 +176,23 @@ class RecordExpander:
         )
 
 
-def _methods(source, fields, engine, record_word, order, search, check, hooks, allow_keep, rowid, has_lines: bool = False, prelude=(), also=(), events=None) -> List[Method]:
+def _methods(
+    source,
+    fields,
+    engine,
+    record_word,
+    order,
+    search,
+    check,
+    hooks,
+    allow_keep,
+    rowid,
+    has_lines: bool = False,
+    prelude=(),
+    also=(),
+    events=None,
+    has_defaults: bool = False,
+) -> List[Method]:
     noun = record_word
     table = source.table
     key = source.key
@@ -190,7 +207,7 @@ def _methods(source, fields, engine, record_word, order, search, check, hooks, a
     bodies = {
         "cbcs_open": ("key=None", _open_body(pieces, connection, prelude)),
         "_cbcs_show": ("_index", _show_body(pieces, connection, fields, hooks, events, has_lines)),
-        "_cbcs_start_new": ("", _new_body(fields, hooks, has_lines, events)),
+        "_cbcs_start_new": ("", _new_body(fields, hooks, has_lines, events, has_defaults)),
         "cbcs_read_fields": ("", _read_body(fields)),
         "cbcs_write_fields": ("_row", _write_body(fields)),
         "_cbcs_snapshot": ("", ["return getattr(self, %s, {})" % _q("_cbcs_saved_fields")]),
@@ -198,7 +215,7 @@ def _methods(source, fields, engine, record_word, order, search, check, hooks, a
         "_cbcs_bind": ("_column, _value", _bind_body(fields, engine)),
         "_cbcs_from": ("_column, _value", _from_body(fields, also)),
         "_cbcs_fill_record": ("_raw", _fill_body(load_columns)),
-        "_cbcs_confirm_leave": ("", _confirm_body(noun)),
+        "_cbcs_confirm_leave": ("", _confirm_body(noun, has_lines)),
         "cbcs_confirm_leave": ("", ["return self._cbcs_confirm_leave()"]),
         "cbcs_is_dirty": ("", ["return self._cbcs_is_dirty()"]),
         "cbcs_current_key": ("", ["return getattr(self, %s, None)" % _q("_cbcs_key")]),
@@ -210,8 +227,8 @@ def _methods(source, fields, engine, record_word, order, search, check, hooks, a
         "_cbcs_clear_errors": ("", _clear_errors_body(fields)),
         "_cbcs_show_field": ("_widget, _label, _message", _show_field_body()),
         "_cbcs_conflict": ("", _conflict_body(noun, allow_keep)),
-        "cbcs_save": ("", _save_body(hooks, events)),
-        "_cbcs_write": ("_overwrite", _write_sql_body(pieces, connection, fields, writable, check, hooks, events)),
+        "cbcs_save": ("", _save_body(hooks, events, has_lines)),
+        "_cbcs_write": ("_overwrite", _write_sql_body(pieces, connection, fields, writable, check, hooks, events, has_lines)),
         "cbcs_delete": ("", _delete_body(pieces, connection, hooks, has_lines and source.delete_lines is not False, events)),
         "cbcs_new": ("", _verb_new()),
         "cbcs_revert": ("", _revert_body()),
@@ -220,7 +237,7 @@ def _methods(source, fields, engine, record_word, order, search, check, hooks, a
         "cbcs_previous": ("", _move_body("previous")),
         "cbcs_next": ("", _move_body("next")),
         "cbcs_last": ("", _move_body("last")),
-        "cbcs_find": ("", _find_body(pieces, connection, fields)),
+        "cbcs_find": ("", _find_body(pieces, connection, fields, has_lines)),
         "cbcs_show_all": ("", _show_all_body()),
         "_cbcs_form_position": ("", _position_body()),
         "_cbcs_form_count": ("", ["return len(getattr(self, %s, ()) or ())" % _q("_cbcs_keys")]),
@@ -272,10 +289,14 @@ def _sql(engine, table, key, noun, order, search, load_columns, insert_columns, 
 def _open_body(pieces, connection, prelude=()) -> List[str]:
     lines = [
         "import cbcs_connections",
-        "with cbcs_connections.work(%s) as _conn:" % _q(connection),
-        "    _cursor = _conn.cursor()",
-        "    _cursor.execute(%s)" % _q(pieces["keys"]),
-        "    self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]",
+        "try:",
+        "    with cbcs_connections.work(%s) as _conn:" % _q(connection),
+        "        _cursor = _conn.cursor()",
+        "        _cursor.execute(%s)" % _q(pieces["keys"]),
+        "        self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]",
+        "except Exception as _error:",
+        "    self._cbcs_show_db_error(_error)",
+        "    return",
         "self._cbcs_filtered = False",
         "self._cbcs_find_note(None)",
     ]
@@ -380,7 +401,7 @@ def _show_body(pieces, connection, fields, hooks, events=None, has_lines: bool =
     return lines
 
 
-def _new_body(fields, hooks, clear_lines: bool = False, events=None) -> List[str]:
+def _new_body(fields, hooks, clear_lines: bool = False, events=None, has_defaults: bool = False) -> List[str]:
     lines = [
         "self._cbcs_new = True",
         "self._cbcs_key = None",
@@ -389,9 +410,26 @@ def _new_body(fields, hooks, clear_lines: bool = False, events=None) -> List[str
         "self._cbcs_record = {}",
         "self._cbcs_clear_errors()",
         "self.cbcs_write_fields({})",
-        "self._cbcs_saved_fields = self.cbcs_read_fields()",
-        *_cleared_reset(fields),
     ]
+    if has_defaults:
+        lines.extend(
+            [
+                "_apply_defaults = getattr(self, %s, None)" % _q("_cbcs_apply_defaults"),
+                "if _apply_defaults is not None:",
+                "    _was = getattr(self, %s, False)" % _q("_cbcs_refreshing"),
+                "    self._cbcs_refreshing = True",
+                "    try:",
+                "        _apply_defaults()",
+                "    finally:",
+                "        self._cbcs_refreshing = _was",
+            ]
+        )
+    lines.extend(
+        [
+            "self._cbcs_saved_fields = self.cbcs_read_fields()",
+            *_cleared_reset(fields),
+        ]
+    )
     if clear_lines:
         lines.extend(
             [
@@ -544,20 +582,13 @@ def _write_field(field: _Field) -> List[str]:
         "    _value = _row.get(%s) if _row else None" % _q(field.column),
     ]
     if field.io == "text":
-        lines.extend(["    if _value is None:", "        %s.setText(%s)" % (widget, _q("")), "    else:", "        %s.setText(str(_value))" % widget])
+        lines.append("    %s.setText(%s if _value is None else str(_value))" % (widget, _q("")))
     elif field.io == "plain":
-        lines.extend(
-            [
-                "    if _value is None:",
-                "        %s.setPlainText(%s)" % (widget, _q("")),
-                "    else:",
-                "        %s.setPlainText(str(_value))" % widget,
-            ]
-        )
-    if field.io == "int":
+        lines.append("    %s.setPlainText(%s if _value is None else str(_value))" % (widget, _q("")))
+    elif field.io == "int":
         lines.extend(_write_number(widget, "int(_value)", field.nullable))
     elif field.io == "decimal":
-        lines.extend(_write_number(widget, "float(_value)", field.nullable))
+        lines.extend(_write_number(widget, "float(self._cbcs_from(%s, _value))" % _q(field.column), field.nullable))
     elif field.io == "bool":
         lines.extend(_write_bool(widget, field.nullable))
     elif field.io == "date":
@@ -743,6 +774,17 @@ def _time_clear_class() -> List[str]:
     ]
 
 
+def _iso_dt_norm_lines(indent: str) -> List[str]:
+    """Normalize trailing 'Z' and 2-digit PG tz offsets (+00) for Python 3.9."""
+    return [
+        "%s_s = str(_value).strip().replace(%s, %s)" % (indent, _q("T"), _q(" ")),
+        "%sif _s.endswith(%s) or _s.endswith(%s):" % (indent, _q("Z"), _q("z")),
+        "%s    _s = _s[:-1] + %s" % (indent, _q("+00:00")),
+        "%selif len(_s) >= 3 and _s[-3] in (%s, %s) and _s[-2:].isdigit():" % (indent, _q("+"), _q("-")),
+        "%s    _s = _s + %s" % (indent, _q(":00")),
+    ]
+
+
 def _write_datetime(widget: str, nullable: bool, column: str) -> List[str]:
     blank = (
         "        %s.setDateTime(%s.minimumDateTime())" % (widget, widget)
@@ -759,7 +801,8 @@ def _write_datetime(widget: str, nullable: bool, column: str) -> List[str]:
         "            elif isinstance(_value, date):",
         "                _stamp = datetime(_value.year, _value.month, _value.day)",
         "            else:",
-        "                _stamp = datetime.fromisoformat(str(_value).replace(%s, %s))" % (_q("T"), _q(" ")),
+        *_iso_dt_norm_lines("                "),
+        "                _stamp = datetime.fromisoformat(_s)",
         "        except ValueError:",
         "            _note = getattr(self, %s, None)" % _q("_cbcs_note_unparsed"),
         "            if _note is not None:",
@@ -882,7 +925,9 @@ def _bind_family(field: _Field, engine: str) -> List[str]:
             "if _value is None or _value == %s:" % _q(""),
             "    return None",
             "if not isinstance(_value, Decimal):",
-            "    _value = Decimal(str(_value))",
+            "    _raw_dec = str(_value).strip().replace(%s, %s).replace(%s, %s).replace(%s, %s)"
+            % (_q(","), _q(""), _q("$"), _q(""), _q("%"), _q("")),
+            "    _value = Decimal(_raw_dec)",
         ]
         if engine == "postgres":
             lines.append("return _value")
@@ -944,7 +989,8 @@ def _bind_clock(engine: str, family: str) -> List[str]:
             "elif isinstance(_value, date):",
             "    _stamp = datetime(_value.year, _value.month, _value.day)",
             "else:",
-            "    _stamp = datetime.fromisoformat(str(_value).replace(%s, %s))" % (_q("T"), _q(" ")),
+            *_iso_dt_norm_lines("    "),
+            "    _stamp = datetime.fromisoformat(_s)",
         ]
     )
     if engine == "postgres":
@@ -1044,7 +1090,12 @@ def _from_family(family: str, column: str = "") -> List[str]:
         return [
             "if _value is None or _value == %s:" % _q(""),
             "    return None",
-            "return _value if isinstance(_value, Decimal) else Decimal(str(_value))",
+            "if isinstance(_value, Decimal):",
+            "    return _value",
+            "_raw_dec = str(_value).strip().replace(%s, %s)" % (_q(","), _q("")),
+            "if _raw_dec.startswith(%s):" % _q("$"),
+            "    _raw_dec = _raw_dec[1:].strip()",
+            "return Decimal(_raw_dec)",
         ]
     if family == "bool":
         return [
@@ -1076,7 +1127,8 @@ def _from_family(family: str, column: str = "") -> List[str]:
             "    return _value",
             "if isinstance(_value, date):",
             "    return datetime(_value.year, _value.month, _value.day)",
-            "return datetime.fromisoformat(str(_value).replace(%s, %s))" % (_q("T"), _q(" ")),
+            *_iso_dt_norm_lines(""),
+            "return datetime.fromisoformat(_s)",
         ])
     return [
         "if _value is None:",
@@ -1094,22 +1146,34 @@ def _fill_body(columns: Sequence[str]) -> List[str]:
     return lines
 
 
-def _confirm_body(noun: str) -> List[str]:
-    return [
-        "if not self._cbcs_is_dirty():",
-        "    return True",
-        "_answer = QMessageBox.question(",
-        "    self._form,",
-        "    %s," % _q("Unsaved changes"),
-        "    %s," % _q("Save changes to this %s?" % noun),
-        "    QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,",
-        ")",
-        "if _answer == QMessageBox.StandardButton.Save:",
-        "    return self.cbcs_save() is True",
-        "if _answer == QMessageBox.StandardButton.Discard:",
-        "    return True",
-        "return False",
-    ]
+def _confirm_body(noun: str, has_lines: bool = False) -> List[str]:
+    lines: List[str] = []
+    if has_lines:
+        lines.extend(
+            [
+                "_commit_line = getattr(self, %s, None)" % _q("_cbcs_commit_line_editor"),
+                "if _commit_line is not None:",
+                "    _commit_line()",
+            ]
+        )
+    lines.extend(
+        [
+            "if not self._cbcs_is_dirty():",
+            "    return True",
+            "_answer = QMessageBox.question(",
+            "    self._form,",
+            "    %s," % _q("Unsaved changes"),
+            "    %s," % _q("Save changes to this %s?" % noun),
+            "    QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,",
+            ")",
+            "if _answer == QMessageBox.StandardButton.Save:",
+            "    return self.cbcs_save() is True",
+            "if _answer == QMessageBox.StandardButton.Discard:",
+            "    return True",
+            "return False",
+        ]
+    )
+    return lines
 
 
 def _pattern_body() -> List[str]:
@@ -1152,6 +1216,8 @@ def _error_body(noun: str, fields: Sequence[_Field]) -> List[str]:
         "    _mapped = %s %% _label" % _q(required),
         "elif _label and _state == %s:" % _q("23503"),
         "    _mapped = %s %% (_label, _table or %s)" % (_q(points_to), _q("related")),
+        "elif _state == %s or %s in _text:" % (_q("23503"), _q("FOREIGN KEY constraint failed")),
+        "    _mapped = %s" % _q("FOREIGN KEY check failed: this %s refers to a related record that doesn't exist, or is still used by another record." % noun),
         "if _mapped:",
         "    _widget = _widgets.get(_column)",
         "    _mark = _marks.get(_column)",
@@ -1354,21 +1420,32 @@ def _conflict_body(noun: str, allow_overwrite: bool) -> List[str]:
     return lines
 
 
-def _save_body(hooks: Hooks, events=None) -> List[str]:
-    lines = [
-        "if not self._cbcs_new and not self._cbcs_is_dirty():",
-        "    return True",
-        "_validate = getattr(self, %s, None)" % _q("cbcs_validate"),
-        "if _validate is not None and _validate() is False:",
-        "    return False",
-    ]
+def _save_body(hooks: Hooks, events=None, has_lines: bool = False) -> List[str]:
+    lines: List[str] = []
+    if has_lines:
+        lines.extend(
+            [
+                "_commit_line = getattr(self, %s, None)" % _q("_cbcs_commit_line_editor"),
+                "if _commit_line is not None:",
+                "    _commit_line()",
+            ]
+        )
+    lines.extend(
+        [
+            "if not self._cbcs_new and not self._cbcs_is_dirty():",
+            "    return True",
+            "_validate = getattr(self, %s, None)" % _q("cbcs_validate"),
+            "if _validate is not None and _validate() is False:",
+            "    return False",
+        ]
+    )
     lines.extend(_call_event("cbcsOnBeforeSave", True, events))
     lines.extend(_call_hook(hooks.before_save, True))
     lines.append("return self._cbcs_write(False)")
     return lines
 
 
-def _write_sql_body(pieces, connection, fields, writable, check, hooks, events=None) -> List[str]:
+def _write_sql_body(pieces, connection, fields, writable, check, hooks, events=None, has_lines: bool = False) -> List[str]:
     lines = [
         "import cbcs_connections",
         "_fields = self.cbcs_read_fields()",
@@ -1467,6 +1544,15 @@ def _write_sql_body(pieces, connection, fields, writable, check, hooks, events=N
                 "                            raise _CbcsStop(%s)" % _q("conflict"),
             ]
         )
+    if has_lines:
+        lines.extend(
+            [
+                "                else:",
+                "                    _cursor.execute(%s, (_key,))" % _q(pieces["exists"]),
+                "                    if _cursor.fetchone() is None:",
+                "                        raise _CbcsStop(%s)" % _q("deleted"),
+            ]
+        )
     lines.extend(
         [
             "            getattr(self, %s, lambda *a: None)(_conn, _key)" % _q("_cbcs_save_lines"),
@@ -1512,10 +1598,13 @@ def _write_sql_body(pieces, connection, fields, writable, check, hooks, events=N
         "self._cbcs_ready = True",
         "self._cbcs_new = False",
         "if _inserted or not self._cbcs_filtered:",
-        "    with cbcs_connections.work(%s) as _conn:" % _q(connection),
-        "        _cursor = _conn.cursor()",
-        "        _cursor.execute(%s)" % _q(pieces["keys"]),
-        "        self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]",
+        "    try:",
+        "        with cbcs_connections.work(%s) as _conn:" % _q(connection),
+        "            _cursor = _conn.cursor()",
+        "            _cursor.execute(%s)" % _q(pieces["keys"]),
+        "            self._cbcs_keys = [_item[0] for _item in _cursor.fetchall()]",
+        "    except Exception as _error:",
+        "        self._cbcs_show_db_error(_error)",
         "    if _inserted:",
         "        self._cbcs_filtered = False",
         "if self._cbcs_key in self._cbcs_keys:",
@@ -1645,7 +1734,7 @@ def _move_body(kind: str) -> List[str]:
     return lines
 
 
-def _find_body(pieces, connection, fields) -> List[str]:
+def _find_body(pieces, connection, fields, has_lines: bool = False) -> List[str]:
     count = len(pieces["search"])
     params = ", ".join(["_pattern"] * count) if count else ""
     lines = [
@@ -1687,8 +1776,21 @@ def _find_body(pieces, connection, fields) -> List[str]:
             "    self._cbcs_record = {}",
             "    self.cbcs_write_fields({})",
             "    self._cbcs_saved_fields = self.cbcs_read_fields()",
+        ]
+    )
+    if has_lines:
+        lines.extend(
+            [
+                "    _clear_lines = getattr(self, %s, None)" % _q("_cbcs_clear_lines"),
+                "    if _clear_lines is not None:",
+                "        _clear_lines()",
+            ]
+        )
+    lines.extend(
+        [
             *_cleared_reset(fields, "    "),
             "    self._cbcs_ready = True",
+            *["    " + line for line in _refresh_call()],
         ]
     )
     return lines
@@ -2148,9 +2250,7 @@ def _project_root(forms_dir: Optional[str]) -> Optional[str]:
     return forms_dir
 
 
-def _has_lines(doc: UiDocument) -> bool:
-    """True when a widget carries a lines grid. Delete and New stay quiet without one."""
-
+def _has_widget_prop(doc: UiDocument, prop_name: str) -> bool:
     walk = getattr(doc, "iter_widgets", None)
     if not callable(walk):
         return False
@@ -2162,12 +2262,22 @@ def _has_lines(doc: UiDocument) -> bool:
         prop = getattr(node, "prop", None)
         if not callable(prop):
             continue
-        entry = prop("cbcsRows")
+        entry = prop(prop_name)
         value = getattr(entry, "value", None)
         text = getattr(value, "text", "")
         if isinstance(text, str) and text.strip():
             return True
     return False
+
+
+def _has_lines(doc: UiDocument) -> bool:
+    """True when a widget carries a lines grid. Delete and New stay quiet without one."""
+    return _has_widget_prop(doc, "cbcsRows")
+
+
+def _has_defaults(doc: UiDocument) -> bool:
+    """True when any widget carries a ``cbcsDefault`` formula."""
+    return _has_widget_prop(doc, "cbcsDefault")
 
 
 def _source(doc: UiDocument) -> Optional[RecordSource]:

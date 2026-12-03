@@ -237,7 +237,7 @@ class LinesSheet(QDialog):
         _prefer(self._link, self._existing.link if self._existing is not None else (links[0].name if links else ""))
         order = self._existing.order if self._existing is not None else _guess_order(table)
         _prefer(self._order, order)
-        number = self._existing.position if self._existing is not None else order
+        number = self._existing.position if self._existing is not None else _guess_position(table)
         _prefer(self._number, number)
         engine = column_engine(self._session.document, self._source, self._session)
         shown = {}
@@ -275,7 +275,7 @@ class LinesSheet(QDialog):
         self._columns.setItem(row, 4, default)
         lookup = QTableWidgetItem()
         lookup.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
-        use_lookup = (existing is not None and existing.lookup is not None) or bool(ref and ref != parent)
+        use_lookup = (existing.lookup is not None) if existing is not None else bool(ref and ref != parent)
         lookup.setCheckState(Qt.CheckState.Checked if use_lookup else Qt.CheckState.Unchecked)
         self._columns.setItem(row, 5, lookup)
         locked = QTableWidgetItem()
@@ -331,6 +331,12 @@ class LinesSheet(QDialog):
         if table is None or not link:
             narrate(self, "Choose the table these lines come from.")
             return
+        existing_by_col = {}
+        if self._existing is not None:
+            for item in self._existing.columns:
+                if isinstance(item, DataColumn):
+                    existing_by_col[item.column] = item
+        schema = schema_for(self._session.document, getattr(self._source, "connection", ""))
         columns: List[object] = []
         for row in range(self._columns.rowCount()):
             include = self._columns.item(row, 0)
@@ -342,18 +348,21 @@ class LinesSheet(QDialog):
             lookup_item = self._columns.item(row, 5)
             locked_item = self._columns.item(row, 6)
             name = "" if name_item is None else name_item.text()
+            prev = existing_by_col.get(name)
             schema_column = _named(table, name)
             lookup = None
             if lookup_item is not None and lookup_item.checkState() == Qt.CheckState.Checked and schema_column is not None:
-                lookup = _lookup_for(schema_column)
+                lookup = prev.lookup if prev is not None and prev.lookup is not None else _lookup_for(schema_column, schema)
             columns.append(
                 DataColumn(
                     name,
                     "" if header_item is None else header_item.text(),
-                    "",
+                    prev.kind if prev is not None else "",
                     lookup,
                     "" if default_item is None else default_item.text(),
                     locked_item is not None and locked_item.checkState() == Qt.CheckState.Checked,
+                    prev.validate if prev is not None else (),
+                    prev.unknown if prev is not None else (),
                 )
             )
         columns.extend(self._calcs)
@@ -508,6 +517,14 @@ def _guess_order(table: object) -> str:
     return str(key or (names[0] if names else ""))
 
 
+def _guess_position(table: object) -> str:
+    names = [column.name for column in table.columns]
+    for candidate in ("line_no", "position", "sort"):
+        if candidate in names:
+            return candidate
+    return ""
+
+
 def _prefer(box: QComboBox, name: str) -> None:
     found = box.findData(name)
     if found >= 0:
@@ -525,10 +542,17 @@ def _named(table: object, name: str):
     return None
 
 
-def _lookup_for(column: object) -> Optional[Lookup]:
+def _lookup_for(column: object, schema: Optional[object] = None) -> Optional[Lookup]:
     ref = column.references
     if ref is None:
         return None
+    tables = getattr(schema, "tables", None) if schema is not None else None
+    if tables:
+        from app.features.form_builder.engine.codegen.lookup_plan import suggest_lookup
+
+        suggested = suggest_lookup(column, tables)
+        if suggested is not None:
+            return suggested
     show = "name"
     return Lookup(ref.table, ref.column or "id", show, show, ())
 
