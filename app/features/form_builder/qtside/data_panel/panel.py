@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from app.qt.QtCore import QTimer, Qt, Signal
-from app.qt.QtWidgets import QFrame, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
+from app.qt.QtCore import QTimer, Signal
+from app.qt.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
 
 from app.features.form_builder.engine.events import PRIORITY_VIEWS
 from app.features.form_builder.qtside.data_panel.chrome import chrome_qss
@@ -25,30 +25,10 @@ class DataPanel(QWidget):
         super().__init__(workbench)
         self.setObjectName("formBuilder.dataPanel")
         self.setAccessibleName("Data")
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
-        self.setMinimumHeight(180)
         self._workbench = workbench
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
-        self._scroll = QScrollArea(self)
-        self._scroll.setObjectName("formBuilder.dataPanel.scroll")
-        self._scroll.setWidgetResizable(True)
-        self._scroll.setFrameShape(getattr(getattr(QFrame, "Shape", QFrame), "NoFrame"))
-        self._scroll.setHorizontalScrollBarPolicy(
-            getattr(getattr(Qt, "ScrollBarPolicy", Qt), "ScrollBarAlwaysOff")
-        )
-        self._scroll.setFocusPolicy(getattr(getattr(Qt, "FocusPolicy", Qt), "NoFocus"))
-        viewport = self._scroll.viewport()
-        if viewport is not None:
-            viewport.setFocusPolicy(getattr(getattr(Qt, "FocusPolicy", Qt), "NoFocus"))
-        self._content = QWidget()
-        self._content.setObjectName("formBuilder.dataPanel.content")
-        self._layout = QVBoxLayout(self._content)
+        self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(12, 12, 12, 12)
         self._layout.setSpacing(8)
-        self._scroll.setWidget(self._content)
-        outer.addWidget(self._scroll, 1)
         self._built: Dict[str, QWidget] = {}
         self._tokens: object = None
         self._queued = False

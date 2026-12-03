@@ -232,3 +232,26 @@ def test_200_cycle_form_surface_open_edit_close_retention_soak(tmp_path: Path, q
     retained_sessions = sum(1 for ref in session_refs if ref() is not None)
     assert retained == 0, "Expected 0 retained FormSurface instances across 200 cycles, got %d" % retained
     assert retained_sessions == 0, "Expected 0 retained FormSession instances across 200 cycles, got %d" % retained_sessions
+
+
+def test_outline_pane_focus_in_after_session_dispose_does_not_raise(tmp_path: Path, qapp: QApplication) -> None:
+    from app.features.form_builder.integration.outline_pane import OutlinePane
+    from app.qt.QtGui import QFocusEvent
+
+    scope = _scope(tmp_path, "focus_dispose.ui")
+    session = FormSession.open(_BASE_UI, path=scope.ui_path, scope=scope)
+    host = QWidget()
+    pane = OutlinePane(lambda _node: None, lambda _collapsed: None, host)
+    try:
+        pane.attach(session, lambda _kind: None)
+        session.dispose()
+        ev_type = getattr(getattr(QEvent, "Type", QEvent), "FocusIn")
+        ev = QFocusEvent(ev_type)
+        assert pane.eventFilter(pane.tree, ev) is False
+        pane._drop_unasked_current()
+        qapp.processEvents()
+    finally:
+        pane.close()
+        host.close()
+        host.deleteLater()
+        qapp.processEvents()

@@ -436,7 +436,7 @@ class OutlinePane(QWidget):
                 self.tree.clearSelection()
             else:
                 command = getattr(QItemSelectionModel, "SelectionFlag", QItemSelectionModel)
-                ids = () if self._session is None else self._session.selection.state.ids
+                ids = () if (self._session is None or self._session.disposed) else self._session.selection.state.ids
                 if len(ids) > 1:
                     flags = getattr(command, "Current") | getattr(command, "Rows")
                     self.tree.setCurrentItem(item, 0, flags)
@@ -462,7 +462,7 @@ class OutlinePane(QWidget):
         """True when the tree lights exactly the selected rows, so no stale row stays lit."""
         if item is None:
             return True
-        ids = () if self._session is None else self._session.selection.state.ids
+        ids = () if (self._session is None or self._session.disposed) else self._session.selection.state.ids
         lit = self.tree.selectedItems()
         return len(lit) == max(len(ids), 1)
 
@@ -691,6 +691,8 @@ class OutlinePane(QWidget):
             return True
         if kind == "FocusIn" and watched is self.tree:
             session = self._session
+            if session is not None and session.disposed:
+                return False
             if session is None or not session.selection.state.ids:
                 # Qt marks the first row when a visible tree gains focus.
                 # Opening a form focuses this tree, and that row is not a choice.
@@ -796,7 +798,7 @@ class OutlinePane(QWidget):
     def _drop_unasked_current(self) -> None:
         self._quiet_focus = False
         session = self._session
-        if session is not None and session.selection.state.ids:
+        if session is not None and (session.disposed or session.selection.state.ids):
             return
         if self.tree.currentItem() is None:
             return

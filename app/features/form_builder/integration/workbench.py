@@ -787,9 +787,13 @@ class FormWorkbench(QWidget):
             for spec, widget in self._sections
             if spec.key in self._section_shown and spec.key != "data"
         ]
+        logic_present = self.section_widget("logic") is not None
         for spec, widget in self._sections:
             on_rail = spec.key in self._section_shown and spec.key != "data"
-            if spec.key == "data" or spec.key not in self._section_shown:
+            if spec.key == "data":
+                if not logic_present:
+                    self._park_section(widget)
+            elif spec.key not in self._section_shown:
                 self._park_section(widget)
             self._rail_button(spec.key).setVisible(on_rail)
         self._fill_left_tabs(shown)
@@ -945,16 +949,23 @@ class FormWorkbench(QWidget):
         open_connect_sheet(data)
 
     def _paint_connect(self, tokens: ShellThemeTokens) -> None:
+        chrome = chrome_for(tokens)
+        scroll = getattr(self, "_data_body_scroll", None)
+        if scroll is not None:
+            scroll.setStyleSheet(
+                "QScrollArea#formBuilder\\.dataPanel\\.scroll,"
+                " QScrollArea#formBuilder\\.dataPanel\\.scroll > QWidget {"
+                " background: %s; border: none; }" % chrome.panel
+            )
         button = self._connect_button
         if button is None:
             return
         from app.features.form_builder.qtside.theme.info_bar import secondary_button_qss
 
-        chrome = chrome_for(tokens)
         button.setStyleSheet(secondary_button_qss(chrome, "QPushButton#formBuilder\\.data\\.connect"))
 
     def _place_data_body(self) -> None:
-        """A connected form keeps its column list on Logic. The pane stays three tabs."""
+        """A connected form keeps its column list on Logic inside a vertical scroll area."""
         logic = self.section_widget("logic")
         data = self.section_widget("data")
         if logic is None or data is None:
@@ -965,16 +976,38 @@ class FormWorkbench(QWidget):
         document = self._session.document
         layout = logic.layout()
         connected = has_data_source(document) and ejected_method(document) is None
+        scroll = getattr(self, "_data_body_scroll", None)
         if not connected or layout is None:
-            if data.parent() is logic:
-                self._park_section(data)
+            self._park_section(data)
             return
-        if layout.indexOf(data) < 0:
-            data.setParent(logic)
+        if scroll is None:
+            scroll = QScrollArea(logic)
+            scroll.setObjectName("formBuilder.dataPanel.scroll")
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(getattr(getattr(QFrame, "Shape", QFrame), "NoFrame"))
+            scroll.setHorizontalScrollBarPolicy(
+                getattr(getattr(Qt, "ScrollBarPolicy", Qt), "ScrollBarAlwaysOff")
+            )
+            scroll.setFocusPolicy(getattr(getattr(Qt, "FocusPolicy", Qt), "NoFocus"))
+            scroll.setMinimumHeight(180)
+            viewport = scroll.viewport()
+            if viewport is not None:
+                viewport.setFocusPolicy(getattr(getattr(Qt, "FocusPolicy", Qt), "NoFocus"))
+            self._data_body_scroll = scroll
+        viewport = scroll.viewport()
+        if scroll.widget() is not data or (viewport is not None and data.parent() is not viewport):
+            if scroll.widget() is data:
+                scroll.takeWidget()
+            scroll.setWidget(data)
+        if layout.indexOf(scroll) < 0:
             if isinstance(layout, QVBoxLayout):
-                layout.addWidget(data, 2)
+                layout.addWidget(scroll, 2)
             else:
-                layout.addWidget(data)
+                layout.addWidget(scroll)
+        tokens = getattr(self, "_theme_tokens", None)
+        if tokens is not None:
+            self._paint_connect(tokens)
+        scroll.show()
         data.show()
 
     def _focus_connect(self) -> bool:
@@ -1010,6 +1043,10 @@ class FormWorkbench(QWidget):
         return True
 
     def _park_section(self, widget: QWidget) -> None:
+        scroll = getattr(self, "_data_body_scroll", None)
+        if scroll is not None and scroll.widget() is widget:
+            scroll.takeWidget()
+            scroll.hide()
         index = self._left_tabs.indexOf(widget)
         if index >= 0:
             self._left_tabs.removeTab(index)

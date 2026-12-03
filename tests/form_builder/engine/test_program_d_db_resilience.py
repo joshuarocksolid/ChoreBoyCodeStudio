@@ -315,6 +315,50 @@ def test_catalog_read_postgres_qualifies_non_public_schema_row_probe() -> None:
     assert '"mfg"."work_orders"' in probe_queries[0]
 
 
+@pytest.mark.unit
+def test_guard_sigpipe_ignores_sig_dfl_but_preserves_custom_handler(
+    tmp_path: Path, monkeypatch, connections_module
+) -> None:
+    import signal
+
+    sigpipe = getattr(signal, "SIGPIPE", None)
+    if sigpipe is None:
+        pytest.skip("SIGPIPE unavailable on this platform")
+    root = tmp_path / "app"
+    root.mkdir()
+    office = Connection(
+        "office",
+        "Office",
+        "postgres",
+        host="127.0.0.1",
+        database="shop",
+        user="clerk",
+        password="none",
+    )
+    module, _text = connections_module(root, ConnectionSet((office,)), "app")
+    state: dict[str, object] = {"handler": signal.SIG_DFL}
+
+    def fake_getsignal(sig):
+        assert sig == sigpipe
+        return state["handler"]
+
+    def fake_signal(sig, handler):
+        assert sig == sigpipe
+        state["handler"] = handler
+        return signal.SIG_DFL
+
+    monkeypatch.setattr(signal, "getsignal", fake_getsignal)
+    monkeypatch.setattr(signal, "signal", fake_signal)
+
+    module._guard_sigpipe()
+    assert state["handler"] == signal.SIG_IGN
+
+    custom = lambda _signum, _frame: None
+    state["handler"] = custom
+    module._guard_sigpipe()
+    assert state["handler"] is custom
+
+
 # ---------------------------------------------------------------------------
 # Live PostgreSQL resilience tests (run against PG 9.3.6 and PG 18.6 when DSN set)
 # ---------------------------------------------------------------------------

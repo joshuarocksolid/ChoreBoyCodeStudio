@@ -30,6 +30,7 @@ _HEAD = '''from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import socket
 import sqlite3
 import sys
@@ -239,7 +240,19 @@ def _sqlite_path(relative):
     return dest
 
 
+def _guard_sigpipe():
+    sigpipe = getattr(signal, "SIGPIPE", None)
+    if sigpipe is None:
+        return
+    try:
+        if signal.getsignal(sigpipe) == signal.SIG_DFL:
+            signal.signal(sigpipe, signal.SIG_IGN)
+    except (ValueError, OSError):
+        pass
+
+
 def _open_postgres(spec):
+    _guard_sigpipe()
     name = spec.get("name") or ""
     password, should_store = _password_with_policy(spec)
     host, port = _endpoint(spec)
