@@ -481,3 +481,34 @@ def test_ui_file_outline_text_follows_form_builder_availability(_ensure_qapp) ->
     else:
         assert text == "No outline for .ui files."
         assert not panel.is_collapsed()
+
+
+def test_hidden_outline_defers_tree_render_until_shown(_ensure_qapp) -> None:  # type: ignore[no-untyped-def]
+    from app.qt.QtWidgets import QVBoxLayout, QWidget
+
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    panel = OutlinePanel(host)
+    layout.addWidget(panel)
+    panel.hide()
+    host.show()
+    _ensure_qapp.processEvents()
+
+    renders = 0
+    orig_render = panel._render_tree
+
+    def counted_render(*args, **kwargs):  # type: ignore[no-untyped-def]
+        nonlocal renders
+        renders += 1
+        return orig_render(*args, **kwargs)
+
+    panel._render_tree = counted_render  # type: ignore[method-assign]
+    panel.set_outline(_class_with_two_methods(), "/project/thing.py")
+    assert renders == 0
+
+    panel.show()
+    _ensure_qapp.processEvents()
+    assert renders == 1
+    assert panel.tree_widget().topLevelItemCount() == 1
+    host.close()
+    host.deleteLater()

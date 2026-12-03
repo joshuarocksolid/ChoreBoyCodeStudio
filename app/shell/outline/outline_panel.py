@@ -142,8 +142,47 @@ class OutlinePanel(QWidget):
         self._pre_filter_expansion: Optional[set[str]] = None
         self._max_height_expanded = self.maximumHeight()
         self._theme_tokens: ShellThemeTokens | None = None
+        self._render_dirty = False
+        self._pending_preserve_expansion = False
+        self._pending_expanded_snapshot: set[str] = set()
+        self._pending_highlight_line: Optional[int] = None
+
+    def _should_defer_render(self) -> bool:
+        window = self.window()
+        if window is None or window is self or not window.isVisible():
+            return False
+        return (not self.isVisible()) or self._collapsed
+
+    def _ensure_rendered(self) -> None:
+        if not self._render_dirty:
+            return
+        self._render_dirty = False
+        preserve = self._pending_preserve_expansion
+        snapshot = self._pending_expanded_snapshot
+        self._pending_preserve_expansion = False
+        self._pending_expanded_snapshot = set()
+        pending_line = self._pending_highlight_line
+        self._pending_highlight_line = None
+        if not self._symbols:
+            self._tree.clear()
+            self._items_by_qualified_name.clear()
+            self._empty_label.setText("No symbols in this file.")
+            self._stack_layout.setCurrentWidget(self._empty_label)
+            return
+        self._render_tree(preserve_expansion=preserve, expanded_snapshot=snapshot)
+        self._stack_layout.setCurrentWidget(self._tree)
+        if self._filter_text:
+            self._apply_filter()
+        if pending_line is not None:
+            self.highlight_symbol_at_line(pending_line)
+
+    def showEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
+        super().showEvent(event)
+        if not self._collapsed:
+            self._ensure_rendered()
 
     def tree_widget(self) -> QTreeWidget:
+        self._ensure_rendered()
         return self._tree
 
     def empty_label(self) -> QLabel:
@@ -197,6 +236,8 @@ class OutlinePanel(QWidget):
             self.setMaximumHeight(16777215)
             self._stack_container.setVisible(True)
             self._filter_row.setVisible(self._filter_visible)
+            if self.isVisible():
+                self._ensure_rendered()
         if emit:
             self.collapsed_changed.emit(collapsed)
 
@@ -227,9 +268,15 @@ class OutlinePanel(QWidget):
         self._sort_mode = mode
         self._header.set_sort_mode(mode)
         if self._symbols:
-            self._render_tree(preserve_expansion=True)
-            if self._filter_text:
-                self._apply_filter()
+            if self._should_defer_render():
+                self._render_dirty = True
+                self._pending_preserve_expansion = False
+                self._pending_expanded_snapshot = set()
+            else:
+                self._render_dirty = False
+                self._render_tree(preserve_expansion=True)
+                if self._filter_text:
+                    self._apply_filter()
         self.sort_mode_changed.emit(mode)
 
     def set_filter_visible(self, visible: bool) -> None:
@@ -252,12 +299,15 @@ class OutlinePanel(QWidget):
             return
         self._filter_text = text
         self._filter_row.set_text(text)
-        self._apply_filter()
+        if not self._render_dirty:
+            self._apply_filter()
 
     def collapse_all(self) -> None:
+        self._ensure_rendered()
         self._tree.collapseAll()
 
     def expand_all(self) -> None:
+        self._ensure_rendered()
         self._tree.expandAll()
 
     def set_outline(self, symbols: Iterable[OutlineSymbol], file_path: str) -> None:
@@ -267,19 +317,28 @@ class OutlinePanel(QWidget):
         if same_file and symbol_tuple == self._symbols:
             return
         expanded_snapshot: set[str] = set()
-        if same_file:
+        if same_file and not self._render_dirty:
             expanded_snapshot = self._snapshot_expanded()
         self._current_file_path = file_path
         self._symbols = symbol_tuple
+        self._pending_highlight_line = None
         self._header.set_file_label(Path(file_path).name if file_path else "")
 
         if not symbol_tuple:
+            self._render_dirty = False
             self._tree.clear()
             self._items_by_qualified_name.clear()
             self._empty_label.setText("No symbols in this file.")
             self._stack_layout.setCurrentWidget(self._empty_label)
             return
 
+        if self._should_defer_render():
+            self._render_dirty = True
+            self._pending_preserve_expansion = same_file
+            self._pending_expanded_snapshot = expanded_snapshot
+            return
+
+        self._render_dirty = False
         self._render_tree(preserve_expansion=same_file, expanded_snapshot=expanded_snapshot)
         self._stack_layout.setCurrentWidget(self._tree)
         if self._filter_text:
@@ -287,6 +346,8 @@ class OutlinePanel(QWidget):
 
     def clear(self) -> None:
         self._release_ui_hold()
+        self._render_dirty = False
+        self._pending_highlight_line = None
         self._tree.clear()
         self._items_by_qualified_name.clear()
         self._symbols = ()
@@ -297,6 +358,8 @@ class OutlinePanel(QWidget):
         self._stack_layout.setCurrentWidget(self._empty_label)
 
     def set_unsupported_language(self, language: str) -> None:
+        self._render_dirty = False
+        self._pending_highlight_line = None
         self._tree.clear()
         self._items_by_qualified_name.clear()
         self._symbols = ()
@@ -338,6 +401,9 @@ class OutlinePanel(QWidget):
     def highlight_symbol_at_line(self, line_number: int) -> None:
         if not self._symbols:
             return
+        if self._render_dirty:
+            self._pending_highlight_line = line_number
+            return
         match = find_innermost_symbol(self._symbols, line_number)
         if match is None:
             self._tree.clearSelection()
@@ -358,7 +424,7 @@ class OutlinePanel(QWidget):
         self._theme_tokens = tokens
         self._header.apply_theme_colors(icon_color=icon_color, accent_color=accent_color)
         self._tree.set_chevron_color(icon_color)
-        if self._symbols:
+        if self._symbols and not self._render_dirty:
             self._refresh_symbol_icons()
 
     def _refresh_symbol_icons(self) -> None:
@@ -562,9 +628,15 @@ class OutlinePanel(QWidget):
             return
         self._sort_mode = mode
         if self._symbols:
-            self._render_tree(preserve_expansion=True)
-            if self._filter_text:
-                self._apply_filter()
+            if self._should_defer_render():
+                self._render_dirty = True
+                self._pending_preserve_expansion = False
+                self._pending_expanded_snapshot = set()
+            else:
+                self._render_dirty = False
+                self._render_tree(preserve_expansion=True)
+                if self._filter_text:
+                    self._apply_filter()
         self.sort_mode_changed.emit(mode)
 
     def _handle_filter_text_changed(self, text: str) -> None:

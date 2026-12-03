@@ -88,6 +88,10 @@ def _classify_line(line: str, in_traceback: bool) -> tuple[str, bool]:
     return "normal", False
 
 
+_MAX_LOG_BLOCKS = 5000
+_TRIM_HIGH_WATER_BLOCKS = 6000
+
+
 class RunLogPanel(QWidget):
     """Run Log panel with a metadata toolbar and rich-text output area."""
 
@@ -104,6 +108,10 @@ class RunLogPanel(QWidget):
         self._col_muted = "#ADB5BD"
         self._col_error = "#FF6B6B"
         self._col_success = "#3FB950"
+        self._fmt_normal = QTextCharFormat()
+        self._fmt_meta = QTextCharFormat()
+        self._fmt_error = QTextCharFormat()
+        self._rebuild_cached_formats()
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -179,6 +187,7 @@ class RunLogPanel(QWidget):
         self._col_muted = tokens.text_muted
         self._col_error = tokens.diag_error_color
         self._col_success = tokens.debug_running_color
+        self._rebuild_cached_formats()
 
         pal = self._text.palette()
         pal.setColor(QPalette.Base, QColor(tokens.editor_bg))
@@ -207,28 +216,66 @@ class RunLogPanel(QWidget):
         self._set_status("running")
 
     def append_live_line(self, text: str, *, stream: str = "stdout") -> None:
-        """Append a single output line with color classification and auto-scroll."""
+        """Append one or more output lines with color classification and auto-scroll."""
+        raw_lines = text.rstrip().splitlines()
+        if not raw_lines:
+            return
         prefix = ""
         if stream == "stderr":
             prefix = "[stderr] "
         elif stream == "system":
             prefix = "[system] "
 
-        fmt = self._format_for_category("normal")
-        for raw_line in text.rstrip().splitlines():
+        runs: list[tuple[QTextCharFormat, list[str]]] = []
+        has_link_resolver = _RUN_LINK_RESOLVER is not None
+        for raw_line in raw_lines:
             display = f"{prefix}{raw_line}" if prefix else raw_line
             category, self._in_traceback = _classify_line(display, self._in_traceback)
-            fmt = self._with_run_link(self._format_for_category(category, display), display)
-            if category == "noise" and _SPNAV_CONNECT_FAILED_RE.match(display):
-                self._saw_freecad_window_start = True
+            if category == "noise":
+                fmt = self._format_for_category("noise", display)
+                if _SPNAV_CONNECT_FAILED_RE.match(display):
+                    self._saw_freecad_window_start = True
+            elif category == "meta":
+                fmt = self._fmt_meta
+            elif category == "error":
+                fmt = self._fmt_error
+            else:
+                fmt = self._fmt_normal
+            if has_link_resolver:
+                fmt = self._with_run_link(fmt, display)
+            if runs and runs[-1][0] is fmt:
+                runs[-1][1].append(display)
+            else:
+                runs.append((fmt, [display]))
 
-            cursor = self._text.textCursor()
-            cursor.movePosition(QTextCursor.End)
-            if cursor.position() > 0:
-                cursor.insertText("\n")
-            cursor.insertText(display, fmt)
+        cursor = self._text.textCursor()
+        cursor.beginEditBlock()
+        cursor.movePosition(QTextCursor.End)
+        needs_leading_newline = cursor.position() > 0
+        for fmt, batch in runs:
+            chunk = "\n".join(batch)
+            if needs_leading_newline:
+                chunk = "\n" + chunk
+            else:
+                needs_leading_newline = True
+            cursor.insertText(chunk, fmt)
+        self._trim_excess_blocks(cursor)
+        cursor.endEditBlock()
 
         self._text.moveCursor(QTextCursor.End)
+
+    def _trim_excess_blocks(self, cursor: QTextCursor) -> None:
+        doc = self._text.document()
+        excess = doc.blockCount() - _TRIM_HIGH_WATER_BLOCKS
+        if excess <= 0:
+            return
+        drop_count = doc.blockCount() - _MAX_LOG_BLOCKS
+        cutoff_block = doc.findBlockByNumber(drop_count)
+        if not cutoff_block.isValid():
+            return
+        cursor.setPosition(0)
+        cursor.setPosition(cutoff_block.position(), QTextCursor.KeepAnchor)
+        cursor.removeSelectedText()
 
     def end_run(self, run_info: RunInfo | None = None, *, log_path: str | None = None) -> None:
         """Update toolbar status after a run finishes, keeping streamed content."""
@@ -269,6 +316,11 @@ class RunLogPanel(QWidget):
         self._text.clear()
 
     # -- internals ---------------------------------------------------------
+
+    def _rebuild_cached_formats(self) -> None:
+        self._fmt_normal = self._format_for_category("normal")
+        self._fmt_meta = self._format_for_category("meta")
+        self._fmt_error = self._format_for_category("error")
 
     def _format_for_category(self, category: str, line: str = "") -> QTextCharFormat:
         fmt = QTextCharFormat()
@@ -317,16 +369,14 @@ class RunLogPanel(QWidget):
         if not text:
             return
 
-        cursor = self._text.textCursor()
-        cursor.beginEditBlock()
-
-        fmt_normal = self._format_for_category("normal")
-        fmt_meta = self._format_for_category("meta")
-        fmt_error = self._format_for_category("error")
+        fmt_normal = self._fmt_normal
+        fmt_meta = self._fmt_meta
+        fmt_error = self._fmt_error
+        has_link_resolver = _RUN_LINK_RESOLVER is not None
 
         in_traceback = False
-        lines = text.splitlines()
-        for i, line in enumerate(lines):
+        runs: list[tuple[QTextCharFormat, list[str]]] = []
+        for line in text.splitlines():
             category, in_traceback = _classify_line(line, in_traceback)
             if category == "noise":
                 fmt = self._format_for_category("noise", line)
@@ -336,11 +386,22 @@ class RunLogPanel(QWidget):
                 fmt = fmt_error
             else:
                 fmt = fmt_normal
-            fmt = self._with_run_link(fmt, line)
-            if i > 0:
-                cursor.insertText("\n")
-            cursor.insertText(line, fmt)
+            if has_link_resolver:
+                fmt = self._with_run_link(fmt, line)
+            if runs and runs[-1][0] is fmt:
+                runs[-1][1].append(line)
+            else:
+                runs.append((fmt, [line]))
 
+        cursor = self._text.textCursor()
+        cursor.beginEditBlock()
+        first = True
+        for fmt, batch in runs:
+            chunk = "\n".join(batch)
+            if not first:
+                chunk = "\n" + chunk
+            first = False
+            cursor.insertText(chunk, fmt)
         cursor.endEditBlock()
         self._text.moveCursor(QTextCursor.Start)
 

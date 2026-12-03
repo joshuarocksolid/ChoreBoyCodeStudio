@@ -239,3 +239,45 @@ def test_form_code_uses_body_text_not_placeholder(_ensure_qapp) -> None:  # type
     placeholder = panel.tree_widget().palette().color(QPalette.PlaceholderText).name().lower()
     assert painted == QColor("#E9ECEF").name().lower()
     assert painted != placeholder
+
+
+def test_hidden_panel_defers_tree_rebuild_until_shown(qapp) -> None:  # type: ignore[no-untyped-def]
+    from app.qt.QtWidgets import QVBoxLayout, QWidget
+
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    panel = ProblemsPanel(host)
+    layout.addWidget(panel)
+    panel.hide()
+    host.show()
+    qapp.processEvents()
+
+    rebuilds = 0
+    orig_rebuild = panel._rebuild_diagnostics_tree
+
+    def counted_rebuild() -> None:
+        nonlocal rebuilds
+        rebuilds += 1
+        orig_rebuild()
+
+    panel._rebuild_diagnostics_tree = counted_rebuild  # type: ignore[method-assign]
+    panel.set_diagnostics(
+        [
+            CodeDiagnostic(
+                code="E100",
+                severity=DiagnosticSeverity.ERROR,
+                file_path="/project/a.py",
+                line_number=3,
+                message="broken",
+            )
+        ]
+    )
+    assert rebuilds == 0
+    assert panel.problem_count() == 1
+
+    panel.show()
+    qapp.processEvents()
+    assert rebuilds == 1
+    assert panel.tree_widget().topLevelItemCount() == 1
+    host.close()
+    host.deleteLater()

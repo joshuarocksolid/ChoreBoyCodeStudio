@@ -51,6 +51,9 @@ def _should_include_file(relative_path: str, options: SearchOptions) -> bool:
     return True
 
 
+_FAST_PREFILTER_MAX_BYTES = 2 * 1024 * 1024
+
+
 def find_in_files(
     project_root: str | Path,
     query: str,
@@ -69,6 +72,10 @@ def find_in_files(
     if pattern is None:
         return []
 
+    literal_needle: str | None = None
+    if not opts.regex:
+        literal_needle = query if opts.case_sensitive else query.lower()
+
     root = Path(project_root).expanduser().resolve()
     results: list[SearchMatch] = []
     effective = EffectiveExcludes.merge(exclude_patterns or ())
@@ -85,7 +92,35 @@ def find_in_files(
         if not _should_include_file(rel_path, opts):
             continue
 
+        resolved_abs: str | None = None
         try:
+            if literal_needle is not None and file_path.stat().st_size <= _FAST_PREFILTER_MAX_BYTES:
+                content = file_path.read_text(encoding="utf-8")
+                haystack = content if opts.case_sensitive else content.lower()
+                if literal_needle not in haystack:
+                    continue
+                for line_index, line in enumerate(content.splitlines(keepends=True), start=1):
+                    if cancel_event is not None and cancel_event.is_set():
+                        return results
+                    if len(line) > MAX_SEARCH_LINE_CHARS:
+                        continue
+                    for m in pattern.finditer(line):
+                        if resolved_abs is None:
+                            resolved_abs = str(file_path.resolve())
+                        results.append(
+                            SearchMatch(
+                                relative_path=rel_path,
+                                absolute_path=resolved_abs,
+                                line_number=line_index,
+                                line_text=line.rstrip("\n"),
+                                column=m.start(),
+                                match_length=m.end() - m.start(),
+                            )
+                        )
+                        if len(results) >= max_results:
+                            return results
+                continue
+
             with file_path.open("r", encoding="utf-8") as handle:
                 for line_index, line in enumerate(handle, start=1):
                     if cancel_event is not None and cancel_event.is_set():
@@ -93,10 +128,12 @@ def find_in_files(
                     if len(line) > MAX_SEARCH_LINE_CHARS:
                         continue
                     for m in pattern.finditer(line):
+                        if resolved_abs is None:
+                            resolved_abs = str(file_path.resolve())
                         results.append(
                             SearchMatch(
                                 relative_path=rel_path,
-                                absolute_path=str(file_path.resolve()),
+                                absolute_path=resolved_abs,
                                 line_number=line_index,
                                 line_text=line.rstrip("\n"),
                                 column=m.start(),

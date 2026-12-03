@@ -341,6 +341,7 @@ class ProblemsPanel(QWidget):
         self._diagnostics: list[CodeDiagnostic] = []
         self._runtime_problems: list[ProblemEntry] = []
         self._rendered_diagnostics = False
+        self._diagnostics_tree_dirty = False
         self._total_count = 0
         self._quick_fixes_enabled = False
         self._severity_colors = {
@@ -349,6 +350,23 @@ class ProblemsPanel(QWidget):
             DiagnosticSeverity.INFO: "#3366FF",
         }
         self._code_color = ""
+
+    def _should_defer_render(self) -> bool:
+        window = self.window()
+        if window is None or window is self or not window.isVisible():
+            return False
+        return not self.isVisible()
+
+    def _ensure_diagnostics_tree_rendered(self) -> None:
+        if not self._diagnostics_tree_dirty:
+            return
+        self._diagnostics_tree_dirty = False
+        if self._current_mode == "diagnostics":
+            self._rebuild_diagnostics_tree()
+
+    def showEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
+        super().showEvent(event)
+        self._ensure_diagnostics_tree_rendered()
 
     # -- public API --
 
@@ -361,7 +379,11 @@ class ProblemsPanel(QWidget):
             tokens.diag_info_color or tokens.accent,
         )
         if self._diagnostics or self._runtime_problems:
-            self._rebuild_diagnostics_tree()
+            if self._should_defer_render():
+                self._diagnostics_tree_dirty = True
+            else:
+                self._diagnostics_tree_dirty = False
+                self._rebuild_diagnostics_tree()
 
     def set_severity_colors(
         self,
@@ -398,6 +420,11 @@ class ProblemsPanel(QWidget):
         self._rendered_diagnostics = True
         self._source_label.setText("Problems")
         self._toolbar.setVisible(True)
+        if self._should_defer_render():
+            self._update_diagnostic_counts()
+            self._diagnostics_tree_dirty = True
+            return
+        self._diagnostics_tree_dirty = False
         self._rebuild_diagnostics_tree()
 
     def set_results(self, title: str, items: list[ResultItem]) -> None:
@@ -405,6 +432,7 @@ class ProblemsPanel(QWidget):
         self._diagnostics = []
         self._runtime_problems = []
         self._rendered_diagnostics = False
+        self._diagnostics_tree_dirty = False
         self._source_label.setText(title)
         self._toolbar.setVisible(True)
         self._error_toggle.setVisible(False)
@@ -416,6 +444,7 @@ class ProblemsPanel(QWidget):
         self._diagnostics = []
         self._runtime_problems = []
         self._rendered_diagnostics = False
+        self._diagnostics_tree_dirty = False
         self._total_count = 0
         self._tree.clear()
         self._error_toggle.set_count(0)
@@ -428,7 +457,23 @@ class ProblemsPanel(QWidget):
         return self._total_count
 
     def tree_widget(self) -> QTreeWidget:
+        self._ensure_diagnostics_tree_rendered()
         return self._tree
+
+    def _update_diagnostic_counts(self) -> None:
+        counts = {
+            DiagnosticSeverity.ERROR: len(self._runtime_problems),
+            DiagnosticSeverity.WARNING: 0,
+            DiagnosticSeverity.INFO: 0,
+        }
+        for d in self._diagnostics:
+            sev = d.severity
+            if sev in counts:
+                counts[sev] += 1
+        self._error_toggle.set_count(counts[DiagnosticSeverity.ERROR])
+        self._warning_toggle.set_count(counts[DiagnosticSeverity.WARNING])
+        self._info_toggle.set_count(counts[DiagnosticSeverity.INFO])
+        self._total_count = sum(counts.values())
 
     # -- internal rendering --
 

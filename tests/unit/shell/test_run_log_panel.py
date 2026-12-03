@@ -141,3 +141,17 @@ def test_startup_noise_stays_visible_dimmed_with_explanation(panel: RunLogPanel)
     assert panel.saw_freecad_window_start is True
     panel.begin_run()
     assert panel.saw_freecad_window_start is False
+
+
+def test_append_live_line_bounds_scrollback_and_keeps_newest_lines(panel: RunLogPanel) -> None:
+    panel.begin_run()
+    # Stream 6,500 lines in chunks; oldest lines are trimmed past the high-water cap.
+    for start in range(0, 6500, 100):
+        chunk = "\n".join(f"line-{i}" for i in range(start, start + 100)) + "\n"
+        panel.append_live_line(chunk, stream="stdout")
+
+    blocks = panel._text.document().blockCount()
+    assert 5000 <= blocks <= 6000
+    text = panel._text.toPlainText()
+    assert "line-6499" in text
+    assert "line-0\n" not in text
