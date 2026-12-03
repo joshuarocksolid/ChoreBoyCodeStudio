@@ -99,6 +99,28 @@ def _withhold_generated(scope: FormScope, fs: OsFileSystem, diagnostics: Tuple[F
     )
 
 
+def project_codegen_options(
+    scope: FormScope,
+    options: Optional[CodegenOptions] = None,
+) -> CodegenOptions:
+    """Resolve resource import paths relative to ``project_root`` for project forms."""
+    base = options if options is not None else CodegenOptions()
+    if (
+        scope.kind == "project"
+        and scope.project_root
+        and base.import_style == "plain"
+        and not base.rc_prefix
+        and not base.python_paths
+    ):
+        return CodegenOptions(
+            import_style=base.import_style,
+            rc_prefix=base.rc_prefix,
+            python_paths=(scope.project_root,),
+            postfix=base.postfix,
+        )
+    return base
+
+
 def write_generated(
     scope: FormScope,
     doc: UiDocument,
@@ -122,7 +144,12 @@ def write_generated(
             files=(),
             text_written=False,
         )
-    result = generate_form_module(doc, scope=scope, source_bytes=ui_bytes, options=options)
+    result = generate_form_module(
+        doc,
+        scope=scope,
+        source_bytes=ui_bytes,
+        options=project_codegen_options(scope, options),
+    )
     if result.text is None:
         if _data_expanders_dropped(result.diagnostics, ""):
             return _withhold_generated(scope, fs, result.diagnostics)
@@ -390,7 +417,12 @@ def rewrite_resource_modules(
             document = read_ui(ui_bytes.decode("utf-8"), allocator=IdAllocator()).document
         except (OSError, UnicodeError, UiReadError):
             continue
-        result = generate_form_module(document, scope=scope, source_bytes=ui_bytes)
+        result = generate_form_module(
+            document,
+            scope=scope,
+            source_bytes=ui_bytes,
+            options=project_codegen_options(scope),
+        )
         for path, data in _resource_writes(scope, document, result.resource_modules, files, diagnostics):
             planned.setdefault(path, data)
     outside = [path for path in planned if not inside_project(path, root)]

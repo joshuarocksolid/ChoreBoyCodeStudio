@@ -113,7 +113,10 @@ EXPANDER = StepsExpander()
 
 def _owner_name(node: Node) -> Optional[str]:
     for field in ("object_name", "name"):
-        value = node.field(field)
+        try:
+            value = node.field(field)
+        except KeyError:
+            continue
         if isinstance(value, str) and value:
             return value
     return None

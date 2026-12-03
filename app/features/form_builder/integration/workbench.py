@@ -971,7 +971,10 @@ class FormWorkbench(QWidget):
             return
         if layout.indexOf(data) < 0:
             data.setParent(logic)
-            layout.addWidget(data)
+            if isinstance(layout, QVBoxLayout):
+                layout.addWidget(data, 2)
+            else:
+                layout.addWidget(data)
         data.show()
 
     def _focus_connect(self) -> bool:

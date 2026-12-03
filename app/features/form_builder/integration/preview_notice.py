@@ -179,7 +179,15 @@ def build_try_start(
     root = project_root_of(session)
     if not root or not getattr(scope, "generates", False):
         return None
-    made = generate_form_module(document, scope=scope, source_bytes=None, trace=True)
+    from app.features.form_builder.engine.project.save import project_codegen_options
+
+    made = generate_form_module(
+        document,
+        scope=scope,
+        source_bytes=None,
+        options=project_codegen_options(scope),
+        trace=True,
+    )
     if not made.text:
         return None
     specs = window_method_specs(document, scope)
@@ -251,7 +259,14 @@ def build_load_form(
     source: Optional[str] = None
     module_name = "ui_preview"
     if root and scope.generates:
-        made = generate_form_module(document, scope=scope, source_bytes=None)
+        from app.features.form_builder.engine.project.save import project_codegen_options
+
+        made = generate_form_module(
+            document,
+            scope=scope,
+            source_bytes=None,
+            options=project_codegen_options(scope),
+        )
         if made.text is not None:
             source = made.text
             module_name = scope.module_name or module_name

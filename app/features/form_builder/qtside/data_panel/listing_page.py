@@ -222,7 +222,7 @@ class ListingPage(QWidget):
         self._open_key = QComboBox(open_row)
         self._open_key.setObjectName("formBuilder.data.listOpenKey")
         open_layout.addWidget(self._open_form, 1)
-        open_layout.addWidget(QLabel("in a dialog, keyed by", open_row))
+        open_layout.addWidget(QLabel("keyed by", open_row))
         open_layout.addWidget(self._open_key, 1)
         form.addRow("Opens", open_row)
         self._filter_fields: tuple = ()

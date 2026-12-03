@@ -89,7 +89,14 @@ def generate_view(session: Any, form_path: str) -> Tuple[Optional[str], str]:
     if not ui_basename_ok(basename):
         stem_note = 'The file name "%s" can\'t be a Python module.' % basename
         return None, stem_note
-    made = generate_form_module(session.document, scope=scope, source_bytes=None)
+    from app.features.form_builder.engine.project.save import project_codegen_options
+
+    made = generate_form_module(
+        session.document,
+        scope=scope,
+        source_bytes=None,
+        options=project_codegen_options(scope),
+    )
     if made.text is not None:
         return made.text, ""
     for diagnostic in made.diagnostics:

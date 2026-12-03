@@ -78,11 +78,11 @@ def _cover_tabs(order: Tuple[TabId, ...]) -> Tuple[TabId, ...]:
 TAB_ORDER: Tuple[TabId, ...] = _cover_tabs((TabId.PROPERTIES, TabId.BEHAVIOR, TabId.DATA))
 
 
-def _behavior_scroll(page: QWidget, parent: QWidget) -> QScrollArea:
-    """The Behavior tab scrolls vertically. A short page must not crush the builder."""
+def _behavior_scroll(page: QWidget, parent: QWidget, object_name: str = "formBuilder.behaviorScroll") -> QScrollArea:
+    """Inspector pages scroll vertically. A short viewport must not crush controls."""
 
     scroll = QScrollArea(parent)
-    scroll.setObjectName("formBuilder.behaviorScroll")
+    scroll.setObjectName(object_name)
     scroll.setWidgetResizable(True)
     scroll.setFocusPolicy(getattr(getattr(Qt, "FocusPolicy", Qt), "NoFocus"))
     scroll.setFrameShape(getattr(getattr(QFrame, "Shape", QFrame), "NoFrame"))
@@ -144,6 +144,7 @@ class InspectorPane(QWidget):
         self.behavior.set_refresh(self._refresh_now)
         self._behavior_scroll = _behavior_scroll(self.behavior, self.tabs)
         self.data: Optional[QWidget] = None
+        self._data_scroll: Optional[QScrollArea] = None
         self._tab_index: Dict[TabId, int] = {}
         for tab in TAB_ORDER:
             if tab is TabId.DATA and not data_tab:
@@ -156,7 +157,8 @@ class InspectorPane(QWidget):
                 from app.features.form_builder.qtside.inspector.data_page import DataPage
 
                 self.data = DataPage(self.tabs)
-                page = self.data
+                self._data_scroll = _behavior_scroll(self.data, self.tabs, "formBuilder.dataScroll")
+                page = self._data_scroll
             self.tabs.addTab(page, tab.value.capitalize())
             self._tab_index[tab] = self.tabs.count() - 1
         self.tabs.currentChanged.connect(self._on_tab_changed)
@@ -241,6 +243,16 @@ class InspectorPane(QWidget):
         viewport_palette = viewport.palette()
         viewport_palette.setColor(QPalette.ColorRole.Window, QColor(chrome.panel))
         viewport.setPalette(viewport_palette)
+        if self._data_scroll is not None:
+            self._data_scroll.setStyleSheet(
+                "QScrollArea#formBuilder\\.dataScroll { background: %s; border: none; }"
+                % chrome.panel
+            )
+            data_viewport = self._data_scroll.viewport()
+            data_viewport.setAutoFillBackground(True)
+            data_palette = data_viewport.palette()
+            data_palette.setColor(QPalette.ColorRole.Window, QColor(chrome.panel))
+            data_viewport.setPalette(data_palette)
         data = self.data
         if data is not None and hasattr(data, "apply_colors"):
             data.apply_colors(

@@ -100,10 +100,14 @@ def insert_fragment(
     pair = _form_pair_indexes(fragment.nodes) if isinstance(placement, InFormRow) else None
     if isinstance(placement, InFormRow) and pair is None:
         role = _lone_form_role(fragment.nodes)
-        if role is not None:
-            # Keep the caller's insert_row. Forcing a new row here split a
-            # form-row insert: the field shifted the label onto the next row.
-            placement = InFormRow(placement.layout, placement.row, role, placement.insert_row)
+        if role is not None and role != placement.role:
+            can_override = placement.insert_row or not _form_conflict(
+                doc, placement.layout, {(placement.row, role)}, ()
+            )
+            if can_override:
+                # Keep the caller's insert_row. Forcing a new row here split a
+                # form-row insert: the field shifted the label onto the next row.
+                placement = InFormRow(placement.layout, placement.row, role, placement.insert_row)
     incoming = 1 if pair is not None else len(fragment.nodes)
     if pair is not None and isinstance(placement, InFormRow):
         dest = _form_pair_dest(doc, ctx, placement)

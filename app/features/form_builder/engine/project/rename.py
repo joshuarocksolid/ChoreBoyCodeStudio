@@ -147,11 +147,14 @@ def plan_rename(project_root: str, old_ui: str, new_ui: str, fs: OsFileSystem) -
     new_scope = classify_form(new_abs, project_root=root, adopted=new_list)
     if not new_scope.generates or not new_scope.generated_path:
         return _refused(root, "The new location is outside the project.")
+    from app.features.form_builder.engine.project.save import project_codegen_options
+
     with remember_open_target(new_stem, document):
         generated = generate_form_module(
             document,
             scope=new_scope,
             source_bytes=ui_bytes,
+            options=project_codegen_options(new_scope),
             known_stems=(new_stem,) if old_stem != new_stem else (),
         )
     if generated.text is None:
@@ -298,11 +301,14 @@ def _retarget_other_forms(
         try:
             document = read_ui(updated, allocator=IdAllocator()).document
             target = read_ui(fs.read_text(old_abs), allocator=IdAllocator()).document
+            from app.features.form_builder.engine.project.save import project_codegen_options
+
             with remember_open_target(new_stem, target):
                 result = generate_form_module(
                     document,
                     scope=scope,
                     source_bytes=updated.encode("utf-8"),
+                    options=project_codegen_options(scope),
                     known_stems=(new_stem,),
                 )
         except (OSError, UnicodeError, UiReadError) as exc:
@@ -346,7 +352,14 @@ def open_form_problems(
         try:
             try:
                 document = read_ui(text, allocator=IdAllocator()).document
-                result = generate_form_module(document, scope=scope, source_bytes=text.encode("utf-8"))
+                from app.features.form_builder.engine.project.save import project_codegen_options
+
+                result = generate_form_module(
+                    document,
+                    scope=scope,
+                    source_bytes=text.encode("utf-8"),
+                    options=project_codegen_options(scope),
+                )
             except (OSError, UnicodeError, UiReadError):
                 continue
         finally:

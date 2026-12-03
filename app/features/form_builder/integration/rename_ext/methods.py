@@ -362,7 +362,14 @@ def _generated_items(
             document = read_ui(edit.text, allocator=IdAllocator()).document
         except (UnicodeError, UiReadError):
             return None
-        result = generate_form_module(document, scope=scope, source_bytes=edit.text.encode("utf-8"))
+        from app.features.form_builder.engine.project.save import project_codegen_options
+
+        result = generate_form_module(
+            document,
+            scope=scope,
+            source_bytes=edit.text.encode("utf-8"),
+            options=project_codegen_options(scope),
+        )
         if not result.text:
             return None
         items.append((path, bytes_for(path, result.text), _window_bytes(path)))

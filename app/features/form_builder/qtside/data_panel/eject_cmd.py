@@ -304,7 +304,14 @@ def _unit(
     generated = str(getattr(scope, "generated_path", "") or "")
     if not generated:
         return tuple(files)
-    result = generate_form_module(document, scope=scope, source_bytes=ui_text.encode("utf-8"))
+    from app.features.form_builder.engine.project.save import project_codegen_options
+
+    result = generate_form_module(
+        document,
+        scope=scope,
+        source_bytes=ui_text.encode("utf-8"),
+        options=project_codegen_options(scope),
+    )
     if not result.text:
         message = result.diagnostics[0].message if result.diagnostics else "Couldn't write the generated file."
         return message

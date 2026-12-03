@@ -168,7 +168,14 @@ def _rows_for_form(
         ], False
     rows = [_module_row(scope, ui_bytes, ui_rel, ui_name, fs)]
     mentions = _mentions_connections(scope, fs)
-    result = generate_form_module(document, scope=scope, source_bytes=ui_bytes)
+    from app.features.form_builder.engine.project.save import project_codegen_options
+
+    result = generate_form_module(
+        document,
+        scope=scope,
+        source_bytes=ui_bytes,
+        options=project_codegen_options(scope),
+    )
     rows.extend(
         _resource_rows(
             root,
