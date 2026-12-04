@@ -20,7 +20,7 @@ def test_open_forms_shut_down_cleanly(tmp_path: Path, scenario: str) -> None:
         "tests.form_builder.qtside.tools.form_shutdown_probe",
         [scenario, str(tmp_path), str(log_path)],
     )
-    assert result.returncode == 0, result.stderr[-2000:]
+    assert result.returncode == 0, "rc=%s\n%s" % (result.returncode, result.stderr[-2000:])
     released = log_path.read_text(encoding="utf-8") if log_path.exists() else ""
     assert "one.ui" in released
     if scenario == "discard":

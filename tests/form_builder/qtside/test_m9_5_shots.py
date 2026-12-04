@@ -78,6 +78,8 @@ from tests.form_builder.qtside.test_m7_2b1_shots import (  # noqa: E402
 )
 from tests.form_builder.qtside.test_m8_3d_shots import _select  # noqa: E402
 
+from tests.form_builder.qtside.support import pytest_child_command
+
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(900)]
 
 _LIGHT = constants.UI_THEME_MODE_LIGHT
@@ -1446,11 +1448,7 @@ def _spawn_child(folder: Path) -> str:
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     env = _with_pytest_path(env)
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
@@ -1459,8 +1457,7 @@ def _spawn_child(folder: Path) -> str:
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m9_5_tour",
-        ],
+            "test_m9_5_tour"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

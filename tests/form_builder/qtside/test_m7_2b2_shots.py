@@ -15,6 +15,8 @@ from app.core import constants
 from app.qt.QtCore import QPoint, QRect
 from app.qt.QtWidgets import QApplication, QWidget
 
+from tests.form_builder.qtside.support import pytest_child_command
+
 pytestmark = pytest.mark.unit
 
 _MODES = (
@@ -393,19 +395,14 @@ def test_m7_2b2_shots(qapp: QApplication) -> None:
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     _with_pytest_path(env)
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m7_2b2_shots",
-        ],
+            "test_m7_2b2_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

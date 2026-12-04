@@ -341,7 +341,7 @@ def _close_modal() -> None:
 def _cache(folder: Path) -> None:
     path = folder / "cbcs" / "schema" / "office.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(write_schema(_SCHEMA), encoding="utf-8", newline="\n")
+    path.write_bytes(write_schema(_SCHEMA).encode("utf-8"))  # write_text(newline=) is 3.10+
 
 
 def _open(text: str, folder: Path):

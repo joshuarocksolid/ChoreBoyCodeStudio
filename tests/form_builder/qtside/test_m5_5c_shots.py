@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -26,6 +25,8 @@ from app.qt.QtWidgets import QApplication, QWidget
 from app.shell.settings_dialog import SettingsDialog
 from app.shell.settings_models import EditorSettingsSnapshot
 from app.shell.theme_tokens import tokens_from_palette
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = [pytest.mark.usefixtures("qapp"), pytest.mark.unit]
 
@@ -59,8 +60,8 @@ def test_m5_5c_screenshots(qapp: QApplication, tmp_path: Path) -> None:
     env.setdefault("PYTHONNOUSERSITE", "1")
     env.setdefault("CBCS_DISABLE_BACKGROUND_RUNTIME", "1")
     completed = subprocess.run(
-        [sys.executable, "-s", "-m", "pytest", "-p", "no:cacheprovider", "--import-mode=importlib", "--timeout", "0",
-         "-q", str(Path(__file__).resolve()), "-k", "test_m5_5c_screenshots"],
+        pytest_child_command(env, [ "-p", "no:cacheprovider", "--import-mode=importlib", "--timeout", "0",
+         "-q", str(Path(__file__).resolve()), "-k", "test_m5_5c_screenshots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Tuple
@@ -20,7 +19,7 @@ from app.features.form_builder.qtside.inspector.api import GroupId
 from app.features.form_builder.qtside.inspector.pane import InspectorPane
 from app.qt.QtCore import QPoint, QRect
 from app.qt.QtWidgets import QApplication, QLineEdit, QPushButton, QVBoxLayout, QWidget
-from tests.form_builder.qtside.support import form, opened
+from tests.form_builder.qtside.support import form, opened, pytest_child_command
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("qapp")]
 
@@ -249,19 +248,14 @@ def test_calculated_row_and_verb_formula_do_not_overlap() -> None:
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     _with_pytest_path(env)
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_calculated_row_and_verb_formula_do_not_overlap",
-        ],
+            "test_calculated_row_and_verb_formula_do_not_overlap"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

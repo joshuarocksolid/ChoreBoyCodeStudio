@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -25,6 +24,8 @@ from app.qt.QtCore import QPoint, QPointF
 from app.qt.QtWidgets import QApplication, QGraphicsProxyWidget, QVBoxLayout, QWidget
 from app.shell.theme_tokens import tokens_from_palette
 from tests.unit.features.form_builder.test_workbench import _open
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = pytest.mark.unit
 
@@ -82,19 +83,14 @@ def test_m6_1c_shots(qapp: QApplication, tmp_path: Path) -> None:
     env["PYTHONUNBUFFERED"] = "1"
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m6_1c_shots",
-        ],
+            "test_m6_1c_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

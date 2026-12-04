@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -25,6 +24,8 @@ from tests.form_builder.qtside.test_m43d_text import (
     _select,
     _settle,
 )
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = pytest.mark.unit
 
@@ -90,19 +91,14 @@ def test_m43d_shots(qapp: QApplication) -> None:
     env["CBCS_FB_SCREENSHOT_DIR"] = str(folder)
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     completed = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m43d_shots",
-        ],
+            "test_m43d_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

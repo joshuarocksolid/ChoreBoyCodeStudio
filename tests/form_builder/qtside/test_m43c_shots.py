@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -27,6 +26,8 @@ from tests.form_builder.inspector.test_m43c_pictures import (
     _seed,
     _select,
 )
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = pytest.mark.unit
 
@@ -71,11 +72,7 @@ def test_m43c_shots(qapp: QApplication, tmp_path: Path) -> None:
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     env.setdefault("CBCS_DISABLE_BACKGROUND_RUNTIME", "1")
     completed = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
@@ -84,8 +81,7 @@ def test_m43c_shots(qapp: QApplication, tmp_path: Path) -> None:
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m43c_shots",
-        ],
+            "test_m43c_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,
