@@ -15,31 +15,34 @@ import sys
 import time
 from pathlib import Path
 
+# Paths are baked into the program text, never passed after ``-c``: under
+# AppRun ``sys.executable`` is the FreeCAD binary, which treats a trailing
+# argument as a document to open and never runs the ``-c`` code.
 _CHILD = (
-    "import sys, time\n"
+    "import time\n"
     "while True:\n"
     "    print('child-tick', flush=True)\n"
-    "    with open(sys.argv[1], 'a') as beat:\n"
+    "    with open(BEAT, 'a') as beat:\n"
     "        beat.write('x')\n"
     "    time.sleep(0.05)\n"
 )
 
 _PARENT = (
     "import os, subprocess, sys, time\n"
-    "beats = sys.argv[1]\n"
-    "subprocess.Popen([sys.executable, '-c', CHILD, os.path.join(beats, 'child')])\n"
+    "child_program = 'BEAT = %r\\n' % os.path.join(BEATS, 'child') + CHILD\n"
+    "subprocess.Popen([sys.executable, '-c', child_program])\n"
     "while True:\n"
     "    print('parent-tick', flush=True)\n"
     "    print('parent-err', file=sys.stderr, flush=True)\n"
-    "    with open(os.path.join(beats, 'parent'), 'a') as beat:\n"
+    "    with open(os.path.join(BEATS, 'parent'), 'a') as beat:\n"
     "        beat.write('x')\n"
     "    time.sleep(0.05)\n"
 )
 
 
 def heartbeat_command(beat_dir: Path) -> list[str]:
-    program = "CHILD = %r\n%s" % (_CHILD, _PARENT)
-    return [sys.executable, "-c", program, str(beat_dir)]
+    program = "CHILD = %r\nBEATS = %r\n%s" % (_CHILD, str(beat_dir), _PARENT)
+    return [sys.executable, "-c", program]
 
 
 def _size(path: Path) -> int:
