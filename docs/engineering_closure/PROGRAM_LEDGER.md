@@ -14,7 +14,7 @@ The history is linear. Programs A and B interleave between `2d75547c` and `1015b
 | B | `dfeba919` | startup/perf deferrals, speed-harness rows | 4962 |
 | C | `7f87654f` | permanent ChoreBoy production validation, perf convergence | 4974 |
 | D | `596f97aa` | data codegen, DB recovery, Data UI panels, adversarial suite | 5017 |
-| D+ | see "Final verification" | engineering closure (this ledger) | see below |
+| D+ | `9c8847e6` | engineering closure (this ledger) | 5025 |
 
 ## Program D+ objectives and outcomes
 
@@ -52,4 +52,63 @@ The history is linear. Programs A and B interleave between `2d75547c` and `1015b
 | Lint dedup: plain tab switch after creating a file outside a refresh trigger | Shell owner | Narrow residual; refresh triggers cover project open, probe, external reload |
 | Calculated `percent` columns show the raw value | Program E2 | Display decision |
 
-<!-- LANE-RESULTS-PENDING: native_crashes, py39_unit_failures, final verification -->
+## Defects found during closure (beyond the ten objectives)
+
+| Defect | Class | Fix | Regression test |
+|---|---|---|---|
+| Qt resource data freed while still registered (preview child drops/replaces `*_rc` modules without `qCleanupResources`) → native SIGSEGV/SIGBUS on the next icon lookup. Also the source of D's lost 318 tests. | product use-after-free | `6ac0434f` | `test_m5_4_child.py::test_a_purged_resource_module_unregisters_its_pictures` |
+| `DataPanel._pin_footer` scanned with `QLayout.itemAt()`. PySide6 6.8 keeps those wrappers alive with the layout, so a garbage-collected panel tree freed a layout item twice. | product double free | `20472c53` | subprocess probe `collected_data_panel.py` (exit −10 before, 0 after) |
+| Queued `QTimer.singleShot` in `repair_refs.attach` ran against a disposed session after the form closed | product lifecycle | `c71d55e4` | `test_m7_2b2_repair.py::test_a_form_closed_before_the_rename_check_runs_is_left_alone` |
+| Queued focus timer reached a deleted InspectorPane | product lifecycle | `e9b3e84b` | — (guard) |
+| Child-process output decoded by locale codec (ASCII under the 3.9 AppRun) → `UnicodeDecodeError` from gsettings, runner, pytest and probe readers on any non-ASCII output | product robustness | `80f94a59` (10 call sites) | `test_shell_theme_workflow.py::test_non_ascii_gsettings_output_does_not_depend_on_locale_codec` (fails before, passes after) |
+| Test teardown never ran `DeferredDelete` (deleteLater + processEvents outside an event loop), so widget trees were left for the garbage collector | test isolation | `94d41c5c` | autouse `run_pending_deletes()` |
+| 19 py39 unit failures: 3.10-only `write_text(newline=)`, `freecadcmd` rejecting `-s -m pytest` child launches, and `sys.exit()` abort under macOS freecadcmd | test defects / macOS runtime | `ccb9af4c` | per-file runs |
+| `vendor_pgtest` psycopg 3.3.4 (≥3.10) shadowed the 3.9 runtime's own psycopg 3.2.13 | test environment | `faad5f4c` | pg93 runs on both runtimes |
+
+## Final verification (eng/program-d-plus @ `9c8847e6`)
+
+Local Mac (Apple Silicon, shared with other sessions, load 6–47):
+
+| Check | Result |
+|---|---|
+| unit-py311 (`--workers 2`; earlier also `--workers 1`, 884 s) | **pass**: 4968 passed, 54 skipped, 3 xfailed; no native crash |
+| unit-py39-pyside6 | **pass**: 4969 passed, 53 skipped, 3 xfailed; no native crash |
+| oracle / syntax-py39 / dune | **pass**: 395 passed / 639 files + 453 generated / ok |
+| pyright gate | **pass**: 0 errors. Main config 36 errors, same as D; tests config 3, down from 5 at D |
+| pg93 (md5-only, server-side rejection check) | **pass**: 96 passed, 0 skipped |
+| soak `test_gate_run_holds_the_invariants` (5000 seeds) | **pass** (716 s) |
+| fast shard | **pass**: 3075 + 73 passed, 61 skipped (3209 selected; floor raised) |
+| perf gate | **timeout**: pre-existing. The 30 s whole-gate wall limit (`PERF_GATE_TIMEOUT_SECONDS`, since `87d088a0`) can't fit the 25-test perf marker (~119 s direct). It times out identically at Program C. **Not changed; owner decision.** |
+| integration shard | 5 failures, **identical at Program C** (`--manifest` rejected by macOS freecadcmd; child heartbeat never seen). Mac-environment. |
+| runtime_parity shard | Mac: 17/18 skip (no `/opt/freecad/AppRun`). **Linux exp VM: 18 passed.** |
+
+Live ChoreBoy production validation (`testing/run_production_validation.py`, cbfarm solo `ecv7` + exp `e9u3`, both released). It recorded git `9c8847e6`, dirty=False, and **passed, exit 0**:
+
+| Gate | Result |
+|---|---|
+| local dune / syntax / pyright, cp39 package build + verify | pass (9.25 MB, 11 ELF64 bindings) |
+| solo V6.5 (Python 3.9.2, PySide2): install, native deps, feature gating, IDE e2e smoke | pass (startup 885 ms); Form Builder `not_applicable` by design |
+| exp FreeCAD 1.1.1: install, native deps, feature gating, IDE e2e smoke, form builder + generated app | pass |
+| exp form_builder_speed | pass: 174 rows, none over cap. **open/raw ratio 1.17** against the 1.50 cap |
+
+The first production-validation attempt exited 1. Two causes: a busy-farm push timeout to solo, and the exp speed gate contending with ad-hoc shard runs on the same lease. Neither was a product failure. The clean rerun is the result of record.
+
+## Release-candidate readiness
+
+**Verdict: engineering checkpoint ready, conditional on two confirmations that need Joshua.**
+
+Satisfied on evidence:
+- All ten objectives are resolved, reconciled, or precisely classified.
+- Fourteen product defects are fixed, eleven of them with regression tests that fail before the fix.
+- Every unit gate on both runtimes completes with no native crash. D's lost tests are recovered, and floors now catch silent loss.
+- The permanent production validation passes on live V6.5 and FreeCAD 1.1.1 ChoreBoys.
+- Real PostgreSQL 9.3.6 auth was proven.
+- No budget or test was weakened.
+
+Not yet verified (each is explicit, none is assumed):
+1. **Physical USB-boot ChoreBoy**: procedure in `physical_choreboy_acceptance.md`.
+2. **Integration shard on its supported Linux lane** (Cursor cloud). It needs the branch pushed and the parked cloud runner, which needs approval. The ad-hoc exp-VM run was non-standard (FreeCAD 1.1.1 rejects `run_tests.py`'s long `-c` payload) and is not evidence either way.
+3. **Perf gate**: the whole-gate 30 s wall limit cannot pass on any recorded host since before Program C; the owner chooses the limit.
+
+Release blockers found: none in product code. Program E can start from this branch.
+
