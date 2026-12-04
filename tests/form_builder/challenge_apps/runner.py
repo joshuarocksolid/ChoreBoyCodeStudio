@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, List, Optional, Tuple
 
 from app.features.form_builder.engine.project.packaging import inspect_forms
+from app.features.form_builder.qtside.preview.child.modules import release_resources
 from app.qt.QtCore import QDate, Qt
 from app.qt.QtWidgets import QAbstractItemView, QApplication, QMessageBox, QWidget
 
@@ -48,7 +49,8 @@ def isolated_app_imports(project_root: Path) -> Iterator[None]:
                 pass
         for mod_name in list(sys.modules):
             if mod_name in prefixes or any(mod_name.startswith(p + ".") for p in prefixes):
-                sys.modules.pop(mod_name, None)
+                # A dropped *_rc module must unregister first, or Qt keeps reading its freed bytes.
+                release_resources(sys.modules.pop(mod_name, None))
         sys.modules.update(saved_modules)
         sys.path[:] = saved_path
         importlib.invalidate_caches()
