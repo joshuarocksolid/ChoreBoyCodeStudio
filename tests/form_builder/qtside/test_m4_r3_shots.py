@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 from typing import Callable, Tuple
 
@@ -27,7 +26,7 @@ from app.features.form_builder.qtside.inspector.api import GROUP_ORDER, GroupId
 from app.features.form_builder.qtside.realize.api import Realizer
 from app.qt.QtWidgets import QApplication, QScrollArea, QWidget
 from app.shell.theme_tokens import ShellThemeTokens, tokens_from_palette
-from tests.form_builder.qtside.support import form, opened
+from tests.form_builder.qtside.support import form, opened, pytest_child_command
 from tests.form_builder.qtside.test_m4_empty_pages import EMPTY
 from tests.form_builder.qtside.test_m4_mdi import MDI
 from tests.form_builder.qtside.test_m4_pages_canvas import _Host
@@ -141,11 +140,7 @@ def test_m4_r3_screenshots(qapp: QApplication) -> None:
     env.setdefault("PYTHONNOUSERSITE", "1")
     env.setdefault("CBCS_DISABLE_BACKGROUND_RUNTIME", "1")
     completed = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
@@ -154,8 +149,7 @@ def test_m4_r3_screenshots(qapp: QApplication) -> None:
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m4_r3_screenshots",
-        ],
+            "test_m4_r3_screenshots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

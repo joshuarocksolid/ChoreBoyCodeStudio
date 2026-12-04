@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -24,6 +23,8 @@ from app.shell.theme_tokens import tokens_from_palette
 from tests.form_builder.inspector.m5_5b_support import close, free_form, open_pane
 from tests.form_builder.inspector.test_m43c_pictures import _fit_row
 from tests.form_builder.qtside.test_m5_5b_canvas import _open_big
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = pytest.mark.unit
 
@@ -58,8 +59,8 @@ def test_m5_5b_shots(qapp: QApplication, tmp_path: Path) -> None:
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     env.setdefault("CBCS_DISABLE_BACKGROUND_RUNTIME", "1")
     completed = subprocess.run(
-        [sys.executable, "-s", "-m", "pytest", "-p", "no:cacheprovider", "--import-mode=importlib", "--timeout", "600", "-q",
-         str(Path(__file__).resolve()), "-k", "test_m5_5b_shots"],
+        pytest_child_command(env, [ "-p", "no:cacheprovider", "--import-mode=importlib", "--timeout", "600", "-q",
+         str(Path(__file__).resolve()), "-k", "test_m5_5b_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

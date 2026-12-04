@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +16,8 @@ from app.qt.QtWidgets import QApplication, QWidget  # noqa: E402
 from tests.form_builder.qtside.test_m3_keyboard_scripts import _close  # noqa: E402
 from tests.form_builder.qtside.test_m7_2b1_shots import _pump, _with_pytest_path  # noqa: E402
 from tests.form_builder.qtside.test_m7_8a_panel import open_invoice  # noqa: E402
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(180)]
 
@@ -105,19 +106,14 @@ def test_read_as_text_paragraphs_do_not_overlap(qapp: QApplication, tmp_path: Pa
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     _with_pytest_path(env)
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_read_as_text_paragraphs_do_not_overlap",
-        ],
+            "test_read_as_text_paragraphs_do_not_overlap"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

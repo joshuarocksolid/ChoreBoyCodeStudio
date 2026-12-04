@@ -99,7 +99,7 @@ def test_a_failure_keeps_the_previous_day_and_the_reason(qapp, tmp_path: Path) -
     )
     cache = tmp_path / "cbcs" / "schema" / "office.json"
     cache.parent.mkdir(parents=True)
-    cache.write_text(write_schema(previous), encoding="utf-8", newline="\n")
+    cache.write_bytes(write_schema(previous).encode("utf-8"))  # write_text(newline=) is 3.10+
     panel = _panel(tmp_path)
     set_schema_runner(_Fail())
     try:
@@ -149,7 +149,7 @@ def test_the_stale_label_uses_the_warning_token(qapp, tmp_path: Path) -> None:
     )
     cache = tmp_path / "cbcs" / "schema" / "office.json"
     cache.parent.mkdir(parents=True)
-    cache.write_text(write_schema(previous), encoding="utf-8", newline="\n")
+    cache.write_bytes(write_schema(previous).encode("utf-8"))  # write_text(newline=) is 3.10+
     panel = _panel(tmp_path)
     panel.window().show()
     stale = panel.findChild(QLabel, "formBuilder.data.stale")

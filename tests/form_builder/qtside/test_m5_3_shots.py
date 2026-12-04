@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +19,8 @@ from app.qt.QtWidgets import QApplication, QMenu, QScrollArea, QWidget
 from app.shell.theme_tokens import tokens_from_palette
 from tests.form_builder.inspector.test_inspector_round2 import _close, _pane, _select
 from tests.unit.features.form_builder.test_workbench import _open
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = pytest.mark.unit
 
@@ -84,8 +85,8 @@ def test_m5_3_shots(qapp: QApplication, tmp_path: Path) -> None:
     env["CBCS_FB_SHOT_CHILD"] = "1"
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     completed = subprocess.run(
-        [sys.executable, "-s", "-m", "pytest", "-p", "no:cacheprovider", "--import-mode=importlib", "-q",
-         str(Path(__file__).resolve()), "-k", "test_m5_3_shots"],
+        pytest_child_command(env, [ "-p", "no:cacheprovider", "--import-mode=importlib", "-q",
+         str(Path(__file__).resolve()), "-k", "test_m5_3_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

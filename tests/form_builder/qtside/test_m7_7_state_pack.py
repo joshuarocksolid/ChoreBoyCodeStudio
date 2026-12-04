@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,8 @@ import pytest
 from app.qt.QtCore import QPoint
 from app.qt.QtWidgets import QApplication, QWidget
 from tests.form_builder.qtside.test_m7_2b1_shots import _pump, _with_pytest_path
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = [pytest.mark.unit]
 
@@ -94,19 +95,14 @@ def test_state_rows_stay_packed_after_the_builder_closes(qapp: QApplication, tmp
     env["CBCS_QT_API"] = "pyside6"
     _with_pytest_path(env)
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_state_rows_stay_packed_after_the_builder_closes",
-        ],
+            "test_state_rows_stay_packed_after_the_builder_closes"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

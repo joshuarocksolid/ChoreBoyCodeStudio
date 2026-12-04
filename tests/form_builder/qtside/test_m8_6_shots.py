@@ -128,7 +128,7 @@ def _cache(tmp_path: Path, read_at: str) -> None:
     )
     path = tmp_path / "cbcs" / "schema" / "office.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(write_schema(schema), encoding="utf-8", newline="\n")
+    path.write_bytes(write_schema(schema).encode("utf-8"))  # write_text(newline=) is 3.10+
 
 
 def _grab(widget: QWidget, mode: str, qapp: QApplication, path: Path) -> None:

@@ -30,6 +30,8 @@ from tests.form_builder.qtside.test_m7_6_try import (
     _window_text,
 )
 
+from tests.form_builder.qtside.support import pytest_child_command
+
 pytestmark = pytest.mark.unit
 
 _MODES = (
@@ -234,19 +236,14 @@ def test_m7_6_preview_shots(qapp: QApplication, tmp_path: Path) -> None:
     env["PYTHONUNBUFFERED"] = "1"
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m7_6_preview_shots",
-        ],
+            "test_m7_6_preview_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 from typing import cast
@@ -16,6 +15,8 @@ from app.qt.QtWidgets import QApplication, QWidget
 from app.shell.theme_tokens import tokens_from_palette
 from tests.form_builder.qtside.test_m7_2b1_shots import _MODES, _grab, _pump, _with_pytest_path
 from tests.form_builder.qtside.test_m7_8a_panel import open_invoice
+
+from tests.form_builder.qtside.support import pytest_child_command
 
 pytestmark = pytest.mark.unit
 
@@ -89,19 +90,14 @@ def test_m7_8a_shots(qapp: QApplication) -> None:
     env["CBCS_DISABLE_BACKGROUND_RUNTIME"] = "1"
     _with_pytest_path(env)
     done = subprocess.run(
-        [
-            sys.executable,
-            "-s",
-            "-m",
-            "pytest",
+        pytest_child_command(env, [
             "-p",
             "no:cacheprovider",
             "--import-mode=importlib",
             "-q",
             str(Path(__file__).resolve()),
             "-k",
-            "test_m7_8a_shots",
-        ],
+            "test_m7_8a_shots"]),
         cwd=str(Path(__file__).resolve().parents[3]),
         env=env,
         capture_output=True,

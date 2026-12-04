@@ -134,4 +134,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # The macOS FreeCAD 3.9 freecadcmd aborts (libc++ recursive_mutex) when
+    # SystemExit unwinds a process that still holds Qt state, even after a clean
+    # shutdown. Falling off the end takes the normal interpreter exit instead,
+    # so the parent still sees status 0 and any failure still exits non-zero.
+    _status = main()
+    if _status:
+        sys.exit(_status)
