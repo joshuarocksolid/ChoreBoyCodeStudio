@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Optional, Tuple, cast
 
 from app.qt.QtCore import QTimer
 from app.qt.QtWidgets import QPlainTextEdit, QWidget
+from app.qt.qt_compat import wrapper_is_valid
 
 if TYPE_CHECKING:
     from app.features.form_builder.engine.ids import NodeId
@@ -174,7 +175,12 @@ class _Controller:
         QTimer.singleShot(0, self._focus_row)
 
     def _focus_row(self) -> None:
+        # Queued by _closed. The form may have closed before it runs.
+        if not wrapper_is_valid(self._workbench):
+            return
         inspector = getattr(self._workbench, "inspector", None)
+        if not wrapper_is_valid(inspector):
+            inspector = None
         button = inspector.findChild(QWidget, "formBuilder.styleEdit") if inspector is not None else None
         if button is not None and button.isVisible():
             button.setFocus()
