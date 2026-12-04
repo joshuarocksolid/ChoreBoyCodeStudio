@@ -382,10 +382,12 @@ class record_window:
             host.hide()
             host.deleteLater()
             from app.qt import QtWidgets
+            from tests.support.qt_wait import run_pending_deletes
 
             app = getattr(QtWidgets, "QApplication").instance()
             if app is not None:
                 app.processEvents()
+            run_pending_deletes()
         if self._restore is not None:
             self._restore()
 

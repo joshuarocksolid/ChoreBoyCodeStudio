@@ -112,6 +112,15 @@ def qapp():  # type: ignore[no-untyped-def]
         clipboard.clear()
 
 
+@pytest.fixture(autouse=True)
+def _run_pending_deletes():  # type: ignore[no-untyped-def]
+    """Qt, not the cyclic collector, deletes what a test passed to ``deleteLater``."""
+    from tests.support.qt_wait import run_pending_deletes
+
+    yield
+    run_pending_deletes()
+
+
 @pytest.fixture
 def connections_module():
     """Load a rendered ``cbcs_connections`` module and close its databases afterwards.
