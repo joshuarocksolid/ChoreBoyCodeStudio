@@ -117,7 +117,7 @@ def probe_runtime_modules(runtime_path: str) -> RuntimeModuleProbeResult:
         version_proc = subprocess.run(
             [runtime_path, "-c", version_script],
             capture_output=True,
-            text=True,
+            encoding="utf-8", errors="replace",
             check=False,
             timeout=PROBE_TIMEOUT_SECONDS,
         )
@@ -129,7 +129,7 @@ def probe_runtime_modules(runtime_path: str) -> RuntimeModuleProbeResult:
         completed = subprocess.run(
             [runtime_path, "-c", PROBE_SCRIPT],
             capture_output=True,
-            text=True,
+            encoding="utf-8", errors="replace",
             check=False,
             timeout=PROBE_TIMEOUT_SECONDS,
         )

@@ -63,7 +63,7 @@ def _probe_top_level_import(top_level: str, runtime_path: str) -> tuple[bool, st
         completed = subprocess.run(
             [runtime_path, "-c", probe_script],
             capture_output=True,
-            text=True,
+            encoding="utf-8", errors="replace",
             check=False,
             timeout=RUNTIME_IMPORT_PROBE_TIMEOUT_SECONDS,
         )

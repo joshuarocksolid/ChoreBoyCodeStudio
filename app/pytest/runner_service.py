@@ -135,7 +135,7 @@ def _run_pytest_command(project_root: str, command: list[str], *, timeout_second
         completed = subprocess.run(
             command,
             cwd=project_root,
-            text=True,
+            encoding="utf-8", errors="replace",
             capture_output=True,
             check=False,
             timeout=timeout_seconds,

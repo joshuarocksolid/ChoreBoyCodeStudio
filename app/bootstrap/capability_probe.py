@@ -410,7 +410,7 @@ def _check_module_import_with_command(
         completed = subprocess.run(
             command,
             capture_output=True,
-            text=True,
+            encoding="utf-8", errors="replace",
             check=False,
             timeout=MODULE_IMPORT_PROBE_TIMEOUT_SECONDS,
         )

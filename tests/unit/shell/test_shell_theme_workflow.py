@@ -186,6 +186,21 @@ class TestResolveThemeTokens:
         assert second.is_dark is True
         assert len(calls) == 1
 
+    def test_non_ascii_gsettings_output_does_not_depend_on_locale_codec(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+    ) -> None:
+        # Real child process: gsettings prints UTF-8 curly quotes in its messages.
+        # Under the 3.9 AppRun the locale codec is ASCII, which used to raise
+        # UnicodeDecodeError out of system_prefers_dark_theme.
+        fake = tmp_path / "gsettings"
+        # \377 is invalid UTF-8 too, so strict locale decoding fails on any host.
+        fake.write_bytes(b"#!/bin/sh\nprintf '\\342\\200\\234prefer-dark\\342\\200\\235 \\377\\n'\n")
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", str(tmp_path))
+        host = _build_host(theme_mode=constants.UI_THEME_MODE_SYSTEM)
+
+        assert ShellThemeWorkflow(host).system_prefers_dark_theme() is True
+
 
 @pytest.mark.usefixtures("qapp")
 class TestApplyThemeStyles:

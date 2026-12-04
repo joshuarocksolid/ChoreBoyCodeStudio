@@ -211,7 +211,7 @@ def download_tree_sitter_wheel(pin: TreeSitterWheelPin, cache_dir: Path) -> Path
     cache_dir.mkdir(parents=True, exist_ok=True)
     command = _pip_download_command(pin, cache_dir)
     try:
-        result = subprocess.run(command, capture_output=True, text=True)
+        result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
     except FileNotFoundError as exc:
         raise RuntimeError(
             "pip is not available to download the "

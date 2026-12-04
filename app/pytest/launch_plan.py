@@ -176,7 +176,7 @@ def _runtime_supports_pytest(runtime_executable: str) -> bool:
     try:
         completed = subprocess.run(
             command,
-            text=True,
+            encoding="utf-8", errors="replace",
             capture_output=True,
             check=False,
             timeout=8,

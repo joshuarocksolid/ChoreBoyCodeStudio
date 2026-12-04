@@ -83,7 +83,7 @@ def discover_tests(project_root: str, *, timeout_seconds: int = 30) -> Discovery
             command,
             cwd=normalized_root,
             capture_output=True,
-            text=True,
+            encoding="utf-8", errors="replace",
             timeout=timeout_seconds,
             env=build_pytest_subprocess_env(),
         )

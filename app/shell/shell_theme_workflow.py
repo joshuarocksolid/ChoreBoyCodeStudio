@@ -275,7 +275,10 @@ class ShellThemeWorkflow:
                 ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
                 check=False,
                 capture_output=True,
-                text=True,
+                # gsettings prints UTF-8 (curly quotes in its error text); the
+                # locale's codec may be ASCII under AppRun, so never decode by locale.
+                encoding="utf-8",
+                errors="replace",
             )
         except OSError:
             host.system_dark_theme_preference = False
