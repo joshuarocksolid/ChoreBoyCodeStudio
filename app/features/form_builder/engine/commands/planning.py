@@ -101,6 +101,9 @@ def insert_fragment(
     if isinstance(placement, InFormRow) and pair is None:
         role = _lone_form_role(fragment.nodes)
         if role is not None and role != placement.role:
+            # The conflict check reads the layout's items. Refuse a layout that
+            # is gone or is not a form first, as _destination would.
+            _require_cell_layout(doc, placement)
             can_override = placement.insert_row or not _form_conflict(
                 doc, placement.layout, {(placement.row, role)}, ()
             )

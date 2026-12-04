@@ -249,6 +249,22 @@ def test_a_replaced_shared_cell_accepts_a_later_insert(monkeypatch: pytest.Monke
     assert cell_of(doc, "go") == (5, 1)
 
 
+def test_a_form_row_insert_into_a_layout_replaced_earlier_in_the_transaction_is_refused() -> None:
+    # Gate seed 702: the lone button wants the field column, the caller asked
+    # for "spanning", and the role check read the gone layout before refusing.
+    log = open_log(FORM)
+    doc = log.document
+    gone = nid(doc, "formLayout")
+    before = doc.fingerprint()
+    with pytest.raises(CommandRejected, match="That object is no longer in the form") as caught:
+        with log.transaction("T") as tx:
+            tx.execute(ReplaceDocument(FREE))
+            tx.execute(InsertFragment(InFormRow(gone, 0, "spanning"), Fragment(nodes=(button_spec("go"),))))
+    assert caught.value.code != "FB999"
+    assert doc.fingerprint() == before
+    assert not log.can_undo()
+
+
 def test_an_edit_beside_an_old_shared_cell_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CBCS_FB_VALIDATE", "1")
     log = open_log(SHARED_CELL)
