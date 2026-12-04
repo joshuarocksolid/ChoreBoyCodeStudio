@@ -393,38 +393,6 @@ def test_list_settings_are_one_undo_step(tmp_path: Path, qapp) -> None:
     assert _read(session).limit == 500
 
 
-_COLLECTED_PANEL = """
-import gc, sys
-from pathlib import Path
-from app.qt.QtWidgets import QApplication, QWidget
-app = QApplication.instance() or QApplication([])
-from app.features.form_builder.engine.project.forms import FormScope
-from app.features.form_builder.engine.session import FormSession
-from app.features.form_builder.qtside.data_panel.panel import DataPanel
-from tests.form_builder.engine.test_m8_3c_list import _source, _widgets, _xml
-text = _xml(_source(500), _widgets())
-for round in range(6):
-    forms = Path(sys.argv[1]) / str(round) / "forms"
-    forms.mkdir(parents=True)
-    ui_path = forms / "customers.ui"
-    ui_path.write_text(text, encoding="utf-8")
-    scope = FormScope(
-        kind="project",
-        ui_path=str(ui_path),
-        project_root=str(forms.parent),
-        generated_path=str(forms / "ui_customers.py"),
-        window_path=str(forms / "customers_window.py"),
-        module_name="forms.ui_customers",
-    )
-    host = QWidget()
-    host.session = FormSession.open(text, path=str(ui_path), scope=scope)
-    DataPanel(host).show()
-    del host
-    gc.collect()
-print("collected", flush=True)
-"""
-
-
 def test_a_data_panel_freed_by_the_garbage_collector_does_not_crash(tmp_path: Path) -> None:
     """A parentless host and its Data panel form a cycle only the collector frees.
 
@@ -432,21 +400,9 @@ def test_a_data_panel_freed_by_the_garbage_collector_does_not_crash(tmp_path: Pa
     asked its layout for ``itemAt`` wrappers. A subprocess, so a crash fails this
     test instead of killing the runner.
     """
-    import os
-    import subprocess
-    import sys
+    from tests.form_builder.qtside.support import run_module
 
-    env = os.environ.copy()
-    env["PYTHONPATH"] = os.pathsep.join(sys.path)
-    env["QT_QPA_PLATFORM"] = "offscreen"
-    completed = subprocess.run(
-        [sys.executable, "-c", _COLLECTED_PANEL, str(tmp_path)],
-        capture_output=True,
-        text=True,
-        env=env,
-        check=False,
-        timeout=120,
-    )
+    completed = run_module("tests.form_builder.qtside.tools.collected_data_panel", [str(tmp_path)])
     assert completed.returncode == 0 and "collected" in completed.stdout, (
         "exit %s\n%s" % (completed.returncode, completed.stderr[-2000:])
     )
