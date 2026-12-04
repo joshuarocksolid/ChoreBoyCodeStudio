@@ -25,8 +25,12 @@ pytestmark = pytest.mark.pg93
 _SKIP = "set CBCS_PG93_DSN to run PostgreSQL 9.3 tests"
 
 
-def test_invoice_story_on_postgres(tmp_path: Path) -> None:
-    dsn, connect = _driver()
+DRIVERS = ("psycopg", "pg8000")
+
+
+@pytest.mark.parametrize("driver", DRIVERS)
+def test_invoice_story_on_postgres(tmp_path: Path, driver: str) -> None:
+    dsn, connect = _driver(driver)
     fields = _fields(dsn)
     root = tmp_path / "proj"
     forms = root / "forms"
@@ -38,6 +42,7 @@ def test_invoice_story_on_postgres(tmp_path: Path) -> None:
     save_connections(str(root), value)
     (root / "cbcs_connections.py").write_text(render_connections_module(value, project_slug="m82"), encoding="utf-8")
     module = _load_module(root / "cbcs_connections.py", "cbcs_connections_pg93")
+    module._CBCS_DRIVERS = (driver,)
     module.set_password("shop", fields["password"])
     side = connect(dsn, fields)
     try:
@@ -96,9 +101,10 @@ def test_invoice_story_on_postgres(tmp_path: Path) -> None:
 
 
 @pytest.mark.logic("L-safe-sql")
-def test_statements_execute_on_postgres(tmp_path: Path) -> None:
+@pytest.mark.parametrize("driver", DRIVERS)
+def test_statements_execute_on_postgres(tmp_path: Path, driver: str) -> None:
     del tmp_path
-    _dsn, connect = _driver()
+    _dsn, connect = _driver(driver)
     fields = _fields(os.environ["CBCS_PG93_DSN"])
     side = connect(os.environ["CBCS_PG93_DSN"], fields)
     name = "m82_sql"
@@ -113,7 +119,7 @@ def test_statements_execute_on_postgres(tmp_path: Path) -> None:
         side.commit()
         loaded = load_one("postgres", name, ("invoice_no", "notes"), "id", "row")
         cursor.execute(loaded.text, (new_id,))
-        assert cursor.fetchone() == ("INV-PG", "hello")
+        assert tuple(cursor.fetchone()) == ("INV-PG", "hello")
         changed = update_changed("postgres", name, "id", ("notes",), ("invoice_no", "notes"), True)
         cursor.execute(changed.text, ("mine", new_id, "INV-PG", "nope"))
         assert cursor.rowcount == 0
@@ -256,33 +262,32 @@ def _connection(fields: dict) -> ConnectionSet:
     )
 
 
-def _driver() -> Tuple[str, Any]:
+def _driver(driver: str) -> Tuple[str, Any]:
+    """The DSN and an opener for the test's side connection, on ``driver`` only.
+
+    Each caller is parametrized over both drivers, so pg8000 runs even where
+    psycopg imports (contract: both drivers run the pg93 suite).
+    """
+
     raw = os.environ.get("CBCS_PG93_DSN", "").strip()
     if not raw:
         pytest.skip(_SKIP)
-    try:
+    if driver == "psycopg":
         import psycopg  # type: ignore[import]
-    except ImportError:
-        psycopg = None
-    if psycopg is not None:
+
         def open_psycopg(dsn: str, _fields: dict) -> Any:
-            connection = psycopg.connect(dsn)
+            # ChoreBoy's 9.3.6 databases are SQL_ASCII; libpq then hands psycopg
+            # bytes. The generated module sets UTF8 the same way (``_prepare``).
+            connection = psycopg.connect(dsn, client_encoding="UTF8")
             connection.autocommit = False
             return connection
 
         return raw, open_psycopg
-    try:
-        import pg8000.dbapi as pg8000  # type: ignore[import]
-    except ImportError:
-        pg8000 = None
-    if pg8000 is None:
-        pytest.skip("neither psycopg nor pg8000 is installed")
-        raise RuntimeError("neither psycopg nor pg8000 is installed")
-    driver = pg8000
+    import pg8000.dbapi as pg8000  # type: ignore[import]
 
     def open_pg8000(_dsn: str, found: dict) -> Any:
         port = int(found.get("port") or "5432")
-        return driver.connect(
+        return pg8000.connect(
             user=found["user"],
             password=found["password"],
             host=found.get("host") or "127.0.0.1",

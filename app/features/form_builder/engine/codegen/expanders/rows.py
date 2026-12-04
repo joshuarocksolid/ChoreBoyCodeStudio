@@ -17,7 +17,14 @@ from app.features.form_builder.engine.codegen.expanders.record import _bind_cloc
 from app.features.form_builder.engine.codegen.literals import py_string
 from app.features.form_builder.engine.codegen.logic_hooks import CodegenContext, Contribution, Method
 from app.features.form_builder.engine.codegen.lookup_plan import also_indexes, select_columns
-from app.features.form_builder.engine.data.lines import compile_line_formula, link_position_unique, type_for_kind
+from app.features.form_builder.engine.data.lines import (
+    calc_formula_kind,
+    calc_input_kind,
+    calc_places,
+    compile_line_formula,
+    link_position_unique,
+    type_for_kind,
+)
 from app.features.form_builder.engine.data.schema import schema_for
 from app.features.form_builder.engine.data.source import (
     CalcColumn,
@@ -60,6 +67,8 @@ class _Col:
     default: str
     lookup: Optional[Lookup]
     scale: int = -1
+    #: A calculated column's cbcsKind token (``money``, ``number:3``). Blank otherwise.
+    declared: str = ""
 
 
 class RowsExpander:
@@ -178,6 +187,7 @@ def _contribution(
     families_used = set(families.values())
     if "decimal" in families_used or any(column.scale >= 0 or column.kind == "decimal" for column in columns):
         imports.append(("decimal", "Decimal"))
+        imports.append(("decimal", "ROUND_HALF_UP"))
     if families_used.intersection(("date", "time", "datetime")) or any(column.kind in ("date", "time", "datetime") for column in columns):
         imports.extend((("datetime", "date"), ("datetime", "datetime"), ("datetime", "time")))
     if any(column.kind == "time" and column.nullable for column in columns):
@@ -831,7 +841,7 @@ def _recompute_body(view: str, columns: Sequence[_Col], attrs: Optional[Mapping[
         if not column.calculated:
             continue
         emitted = True
-        compiled = _compiled(column.formula, columns, _type_kind(column), attrs)
+        compiled = _compiled(column.formula, columns, calc_formula_kind(column.declared), attrs)
         expr = compiled[0] or "None"
         lines.extend(
             [
@@ -1312,6 +1322,7 @@ def _columns(doc: UiDocument, source: RecordSource, rows: Rows, engine: str) -> 
                     column.formula,
                     "",
                     None,
+                    declared=column.kind,
                 )
             )
             continue
@@ -1351,10 +1362,11 @@ def _columns(doc: UiDocument, source: RecordSource, rows: Rows, engine: str) -> 
             )
         )
     number_scales = [item.scale for item in found if item.scale > 0]
+    widest = max(number_scales) if number_scales else 0
     finished = []
     for item in found:
-        if item.calculated and item.family == "decimal":
-            finished.append(replace(item, scale=max(number_scales) if number_scales else 2))
+        if item.calculated:
+            finished.append(replace(item, scale=calc_places(item.declared, widest)))
         else:
             finished.append(item)
     return tuple(finished)
@@ -1465,7 +1477,7 @@ def _schema_column(table, name: str):
 
 def _type_kind(column: _Col) -> str:
     if column.calculated:
-        return "money" if column.scale >= 0 else "text"
+        return calc_input_kind(column.declared)
     if column.kind == "int":
         return "whole"
     if column.kind == "decimal":
@@ -1488,7 +1500,8 @@ def _formulas(columns: Sequence[_Col], attrs: Optional[Mapping[str, Mapping[str,
     for column in columns:
         text = column.formula or column.default
         if text:
-            found.append((column, _compiled(text, columns, _type_kind(column), attrs)))
+            target = calc_formula_kind(column.declared) if column.calculated else _type_kind(column)
+            found.append((column, _compiled(text, columns, target, attrs)))
     return found
 
 
@@ -1509,7 +1522,7 @@ def _show_body() -> List[str]:
         "    return str(int(_value))",
         "_number = _value if isinstance(_value, Decimal) else Decimal(str(_value))",
         "_places = Decimal('1').scaleb(-_scale)",
-        "return format(_number.quantize(_places), 'f')",
+        "return format(_number.quantize(_places, rounding=ROUND_HALF_UP), 'f')",
     ]
 
 

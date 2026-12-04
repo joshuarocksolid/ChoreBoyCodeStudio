@@ -322,7 +322,7 @@ class ExternalFileChangeWorkflow:
         self._host.refresh_conflict_presentation(path)
         self._host.update_editor_status_for_path(path)
         if path.lower().endswith(".py"):
-            self._host.render_lint_diagnostics_for_file(path, trigger="tab_change")
+            self._host.render_lint_diagnostics_for_file(path, trigger="refresh")
         return ExternalFileChangeOutcome.RELOADED
 
     def check_and_handle(self, file_path: str, *, force: bool = False) -> ExternalFileChangeOutcome:
@@ -448,7 +448,7 @@ class ExternalFileChangeWorkflow:
         self._host.refresh_save_action_states()
         self._host.update_editor_status_for_path(file_path)
         if file_path.lower().endswith(".py"):
-            self._host.render_lint_diagnostics_for_file(file_path, trigger="tab_change")
+            self._host.render_lint_diagnostics_for_file(file_path, trigger="refresh")
         return ExternalFileChangeOutcome.RELOADED
 
     def _resolve_sourced_dirty_reload(
@@ -612,7 +612,7 @@ class ExternalFileChangeWorkflow:
         self._host.refresh_save_action_states()
         self._host.update_editor_status_for_path(file_path)
         if file_path.lower().endswith(".py"):
-            self._host.render_lint_diagnostics_for_file(file_path, trigger="tab_change")
+            self._host.render_lint_diagnostics_for_file(file_path, trigger="refresh")
         return True
 
     def compare_with_disk(self, file_path: str) -> None:

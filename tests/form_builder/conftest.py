@@ -76,6 +76,26 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip)
 
 
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Fail a pg93 psycopg case whose psycopg cannot load here, naming the cause.
+
+    This is a failure, not a skip: a vendored wheel that excludes this Python
+    shadowing the runtime's own driver is a broken run, not a missing feature.
+    """
+
+    if item.get_closest_marker("pg93") is None:
+        return
+    callspec = getattr(item, "callspec", None)
+    driver = callspec.params.get("driver") if callspec is not None else None
+    if not isinstance(driver, str):
+        return
+    from tests.form_builder.engine.pg93_support import driver_shadow_failure
+
+    failure = driver_shadow_failure(driver)
+    if failure is not None:
+        pytest.fail(failure, pytrace=False)
+
+
 @pytest.fixture(scope="session")
 def qapp():  # type: ignore[no-untyped-def]
     """Offscreen ``QApplication`` for form-builder tests on PySide6."""

@@ -20,6 +20,7 @@ from app.features.form_builder.engine.data.schema_cache import (
     refresh,
     set_schema_runner,
 )
+from app.features.form_builder.qtside.preview.launch import current_runtime_python
 from app.features.form_builder.qtside.schema_runner import (
     register_schema_runner,
     set_helper_command,
@@ -191,7 +192,7 @@ def test_single_column_keys_and_references_come_from_the_catalog() -> None:
 @pytest.mark.logic("L-schema-cache")
 def test_a_slow_helper_is_unreachable_and_the_tester_uses_the_host_sentence(tmp_path: Path, monkeypatch) -> None:
     script = _script(tmp_path)
-    command = [sys.executable, script, "sleep"]
+    command = [current_runtime_python(), script, "sleep"]
     pids = _spy(monkeypatch)
     set_helper_command(command)
     set_helper_timeouts(0.3, 0.3)
@@ -215,7 +216,7 @@ def test_a_slow_helper_is_unreachable_and_the_tester_uses_the_host_sentence(tmp_
 def test_cancel_stops_the_helper(tmp_path: Path, monkeypatch) -> None:
     script = _script(tmp_path)
     pids = _spy(monkeypatch)
-    set_helper_command([sys.executable, script, "sleep"])
+    set_helper_command([current_runtime_python(), script, "sleep"])
     set_helper_timeouts(5, 5)
     register_schema_runner()
     box = {}
@@ -245,7 +246,7 @@ def test_cancel_stops_the_helper(tmp_path: Path, monkeypatch) -> None:
 def test_a_new_refresh_cancels_the_one_in_flight(tmp_path: Path, monkeypatch) -> None:
     script = _script(tmp_path)
     pids = _spy(monkeypatch)
-    set_helper_command([sys.executable, script, "sleep"])
+    set_helper_command([current_runtime_python(), script, "sleep"])
     set_helper_timeouts(0.4, 0.4)
     register_schema_runner()
     box = {}
@@ -282,7 +283,7 @@ def test_the_password_is_not_in_the_helper_command_or_environment(tmp_path: Path
         return pid
 
     monkeypatch.setattr(ProcessSupervisor, "start", spy)
-    set_helper_command([sys.executable, script, "secret", str(side)])
+    set_helper_command([current_runtime_python(), script, "secret", str(side)])
     set_helper_timeouts(2, 2)
     register_schema_runner()
     connection = _connection()
@@ -303,7 +304,7 @@ def test_the_editor_does_not_import_a_postgres_driver(tmp_path: Path, monkeypatc
     assert "pg8000" not in sys.modules
     script = _script(tmp_path)
     pids = _spy(monkeypatch)
-    set_helper_command([sys.executable, script, "ok"])
+    set_helper_command([current_runtime_python(), script, "ok"])
     set_helper_timeouts(2, 2)
     register_schema_runner()
     install_schema_reader(str(tmp_path))
@@ -334,10 +335,12 @@ def test_a_bad_schema_payload_keeps_the_previous_file(tmp_path: Path, monkeypatc
     cache = tmp_path / "cbcs" / "schema" / "office.json"
     cache.parent.mkdir(parents=True)
     text = write_schema(previous)
-    cache.write_text(text, encoding="utf-8", newline="\n")
+    # Path.write_text(newline=...) is Python 3.10+; the 3.9 AppRun runs this file too.
+    with open(str(cache), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
     script = _script(tmp_path)
     pids = _spy(monkeypatch)
-    set_helper_command([sys.executable, script, "bad"])
+    set_helper_command([current_runtime_python(), script, "bad"])
     set_helper_timeouts(2, 2)
     register_schema_runner()
     try:

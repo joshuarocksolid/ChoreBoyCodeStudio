@@ -50,8 +50,8 @@ def test_relint_open_python_files_lints_all_py_files() -> None:
     orchestrator.relint_open_python_files()
 
     assert sorted(relinted) == [
-        "/project/main.py:tab_change",
-        "/project/utils.py:tab_change",
+        "/project/main.py:refresh",
+        "/project/utils.py:refresh",
     ]
     assert merged == [True]
 

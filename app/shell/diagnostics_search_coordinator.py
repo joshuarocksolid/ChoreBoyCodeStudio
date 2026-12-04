@@ -70,7 +70,7 @@ class DiagnosticsOrchestrator:
         else:
             ordered = py_paths
         for file_path in ordered:
-            self._render_lint_for_file(file_path, trigger="tab_change")
+            self._render_lint_for_file(file_path, trigger="refresh")
         self._render_merged_problems_panel()
 
     def start_runtime_module_probe(self, *, user_initiated: bool = False) -> None:

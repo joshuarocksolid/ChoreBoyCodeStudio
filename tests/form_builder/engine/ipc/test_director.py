@@ -22,6 +22,7 @@ from app.features.form_builder.engine.ipc.protocol import (
     LoadForm,
     Ready,
     Response,
+    UpdateForm,
     decode_line,
     encode_frame,
 )
@@ -326,6 +327,29 @@ def test_crash_reloads_the_last_successful_load():
     assert len(again) == 1
     assert again[0].view_id == "view"
     assert again[0].request_id != "a"
+
+
+@pytest.mark.unit
+def test_restart_after_update_form_does_not_replay_the_stale_load():
+    director = PreviewDirector(
+        host_pid=1,
+        config=DirectorConfig(prewarm=False, handshake_timeout=30, request_timeout=30),
+    )
+    spawned = director.request(0, replace(_form("a", "view"), revision=5))
+    ready = _handshake(director, spawned, 1)
+    sent = next(item for item in _written(ready) if isinstance(item, LoadForm))
+    director.on_stdout(1, encode_frame(Response(request_id=sent.request_id, ok=True, result={})))
+    update = UpdateForm(request_id="u", view_id="view", base_revision=5, revision=8, patches=())
+    effects = director.request(2, update)
+    assert [i for i in _written(effects) if isinstance(i, UpdateForm)]
+    director.on_stdout(2, encode_frame(Response(request_id="u", ok=True, result={})))
+    died = director.on_exit(3, -11)
+    assert "FB601" in _codes(died)
+    # The host answers FB601 with a fresh LoadForm at the current revision.
+    director.request(3, replace(_form("fresh", "view"), revision=8))
+    reloaded = _handshake(director, died, 4)
+    loads = [item for item in _written(reloaded) if isinstance(item, LoadForm)]
+    assert [item.revision for item in loads] == [8]
 
 
 @pytest.mark.unit

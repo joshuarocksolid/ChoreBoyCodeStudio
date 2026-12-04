@@ -17,7 +17,7 @@ from app.features.form_builder.engine.data.connections import Connection, Connec
 from app.features.form_builder.engine.data.connections_module import render_connections_module
 from app.features.form_builder.engine.data.source import Lookup, RecordSource, write_data, write_lookup
 from app.features.form_builder.engine.data.sql import select_lookup
-from tests.form_builder.engine.test_m8_2_pg93 import _driver, _fields
+from tests.form_builder.engine.test_m8_2_pg93 import DRIVERS, _driver, _fields
 from tests.form_builder.engine.test_m8_2_scenario import _generate, _install_boxes, _load_module, _ui_class
 
 pytestmark = pytest.mark.pg93
@@ -26,8 +26,9 @@ _PEOPLE = "m83a_people"
 _JOBS = "m83a_jobs"
 
 
-def test_lookup_story_on_postgres(tmp_path: Path) -> None:
-    dsn, connect = _driver()
+@pytest.mark.parametrize("driver", DRIVERS)
+def test_lookup_story_on_postgres(tmp_path: Path, driver: str) -> None:
+    dsn, connect = _driver(driver)
     fields = _fields(dsn)
     root = tmp_path / "proj"
     forms = root / "forms"
@@ -39,6 +40,7 @@ def test_lookup_story_on_postgres(tmp_path: Path) -> None:
     save_connections(str(root), value)
     (root / "cbcs_connections.py").write_text(render_connections_module(value, project_slug="m83a"), encoding="utf-8")
     module = _load_module(root / "cbcs_connections.py", "cbcs_connections_m83a")
+    module._CBCS_DRIVERS = (driver,)
     module.set_password("shop", fields["password"])
     side = connect(dsn, fields)
     try:
@@ -97,7 +99,7 @@ def test_lookup_story_on_postgres(tmp_path: Path) -> None:
             assert ui.cbcs_save() is True
             cursor = side.cursor()
             cursor.execute("SELECT person_code, title FROM %s WHERE id = 3" % _JOBS)
-            assert cursor.fetchone() == ("gone", "Still old")
+            assert tuple(cursor.fetchone()) == ("gone", "Still old")
             side.commit()
             host.close()
             host.deleteLater()
@@ -196,7 +198,8 @@ def _drop(side: object) -> None:
     return None
 
 
-def test_also_date_and_money_convert_on_postgres(tmp_path: Path) -> None:
+@pytest.mark.parametrize("driver", DRIVERS)
+def test_also_date_and_money_convert_on_postgres(tmp_path: Path, driver: str) -> None:
     from datetime import date
     from decimal import Decimal
 
@@ -204,7 +207,7 @@ def test_also_date_and_money_convert_on_postgres(tmp_path: Path) -> None:
     from app.features.form_builder.engine.data.schema_cache import install_schema_reader
     from app.features.form_builder.engine.data.source import Lookup, RecordSource, write_lookup
 
-    dsn, connect = _driver()
+    dsn, connect = _driver(driver)
     fields = _fields(dsn)
     root = tmp_path / "proj"
     forms = root / "forms"
@@ -274,6 +277,7 @@ def test_also_date_and_money_convert_on_postgres(tmp_path: Path) -> None:
     save_connections(str(root), value)
     (root / "cbcs_connections.py").write_text(render_connections_module(value, project_slug="m83a"), encoding="utf-8")
     module = _load_module(root / "cbcs_connections.py", "cbcs_connections_m83a_also")
+    module._CBCS_DRIVERS = (driver,)
     module.set_password("shop", fields["password"])
     side = connect(dsn, fields)
     try:

@@ -13,7 +13,12 @@ from typing import Iterable, Optional
 
 from app.features.form_builder.engine.data.check import DataCheck
 from app.features.form_builder.engine.data.schema import schema_for
-from app.features.form_builder.engine.data.lines import compile_line_formula, type_for_kind
+from app.features.form_builder.engine.data.lines import (
+    calc_formula_kind,
+    calc_input_kind,
+    compile_line_formula,
+    type_for_kind,
+)
 from app.features.form_builder.engine.data.types import describe
 from app.features.form_builder.engine.data.source import CalcColumn, DataColumn, read_data, read_rows
 from app.features.form_builder.engine.data.sql import name_usable
@@ -202,9 +207,8 @@ def _formulas(doc: object, connections: object, schema: object) -> Iterable[Form
                 if column.default:
                     pending.append((column.default, kind))
             elif isinstance(column, CalcColumn):
-                kind = column.kind or "any"
-                pairs.append((column.name, kind if kind != "any" else "number"))
-                pending.append((column.formula, kind))
+                pairs.append((column.name, calc_input_kind(column.kind)))
+                pending.append((column.formula, calc_formula_kind(column.kind)))
         for text, kind in pending:
             if not text:
                 continue

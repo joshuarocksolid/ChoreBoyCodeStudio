@@ -1,0 +1,822 @@
+{
+ "label": "dplus_r1",
+ "root": "/home/default/FreeCAD/ratio/dplus",
+ "pairs": 40,
+ "warmup": 8,
+ "cold_first_open_cpu_wall_ms": [
+  1863.2002230000003,
+  1875.7117030000074
+ ],
+ "cold_first_raw_cpu_wall_ms": [
+  24.468172999999815,
+  24.9567319999926
+ ],
+ "python": "3.11.14",
+ "nproc": 2,
+ "load_err": "[Errno 13] Permission denied: '/proc/loadavg'",
+ "cpu": {
+  "open_p50": 40.8429555000005,
+  "open_p95": 46.51243994999952,
+  "raw_p50": 27.700045499999824,
+  "raw_p95": 32.514066649999315,
+  "ratio_p95_of_p95": 1.4305328352398052,
+  "ratio_p95_ci95": [
+   1.3604014286517507,
+   1.4650062877948746
+  ],
+  "ratio_p50_of_p50": 1.4744725058303878,
+  "ratio_p50_ci95": [
+   1.3402037837348741,
+   1.6288153872353706
+  ],
+  "paired_ratio_median": 1.512949514671282,
+  "paired_ratio_p95": 1.7761343790517115,
+  "paired_ratio_max": 2.0918423633418715,
+  "paired_over_1.5_count": 20
+ },
+ "wall": {
+  "open_p50": 40.84301900000753,
+  "open_p95": 46.512887400001546,
+  "raw_p50": 32.15764349999972,
+  "raw_p95": 37.92142374998946,
+  "ratio_p95_of_p95": 1.2265596277886184,
+  "ratio_p95_ci95": [
+   0.9476322850408881,
+   1.2858652295080424
+  ],
+  "ratio_p50_of_p50": 1.2700874365998829,
+  "ratio_p50_ci95": [
+   1.1726998246392442,
+   1.4131979918969615
+  ],
+  "paired_ratio_median": 1.2805650528649437,
+  "paired_ratio_p95": 1.5888538416409255,
+  "paired_ratio_max": 2.0478679624377962,
+  "paired_over_1.5_count": 6
+ },
+ "rows": [
+  {
+   "i": 0,
+   "open_first": true,
+   "open_cpu": 41.308053000000285,
+   "open_wall": 41.30914800001051,
+   "raw_cpu": 31.14752300000001,
+   "raw_wall": 48.830180999999584
+  },
+  {
+   "i": 1,
+   "open_first": false,
+   "open_cpu": 39.55197699999991,
+   "open_wall": 39.55210000000875,
+   "raw_cpu": 24.841083000000097,
+   "raw_wall": 28.863868999991382
+  },
+  {
+   "i": 2,
+   "open_first": true,
+   "open_cpu": 40.78254900000022,
+   "open_wall": 40.7827559999987,
+   "raw_cpu": 26.074538000000036,
+   "raw_wall": 31.98886100000209
+  },
+  {
+   "i": 3,
+   "open_first": false,
+   "open_cpu": 39.977079000000245,
+   "open_wall": 39.99551200001861,
+   "raw_cpu": 24.15351500000007,
+   "raw_wall": 28.583722999997008
+  },
+  {
+   "i": 4,
+   "open_first": true,
+   "open_cpu": 40.317651999999704,
+   "open_wall": 40.31722499999546,
+   "raw_cpu": 28.59609900000004,
+   "raw_wall": 32.326425999997355
+  },
+  {
+   "i": 5,
+   "open_first": false,
+   "open_cpu": 39.87017900000023,
+   "open_wall": 39.870543000006364,
+   "raw_cpu": 23.0421289999998,
+   "raw_wall": 26.364592000021503
+  },
+  {
+   "i": 6,
+   "open_first": true,
+   "open_cpu": 44.60486600000024,
+   "open_wall": 44.614179999996395,
+   "raw_cpu": 31.101001999999767,
+   "raw_wall": 35.28529600001207
+  },
+  {
+   "i": 7,
+   "open_first": false,
+   "open_cpu": 41.559284999999946,
+   "open_wall": 41.559780000000046,
+   "raw_cpu": 25.516284999999694,
+   "raw_wall": 28.84373800000617
+  },
+  {
+   "i": 8,
+   "open_first": true,
+   "open_cpu": 48.16942699999993,
+   "open_wall": 48.169037000008075,
+   "raw_cpu": 33.23648900000009,
+   "raw_wall": 38.2977520000054
+  },
+  {
+   "i": 9,
+   "open_first": false,
+   "open_cpu": 42.933337000000016,
+   "open_wall": 42.94536899999457,
+   "raw_cpu": 25.89759700000016,
+   "raw_wall": 30.22117000000435
+  },
+  {
+   "i": 10,
+   "open_first": true,
+   "open_cpu": 40.018979000000066,
+   "open_wall": 40.018744000008155,
+   "raw_cpu": 30.201368000000173,
+   "raw_wall": 33.9569479999966
+  },
+  {
+   "i": 11,
+   "open_first": false,
+   "open_cpu": 42.230898999999766,
+   "open_wall": 42.23214900000016,
+   "raw_cpu": 24.91699000000036,
+   "raw_wall": 28.20258899998862
+  },
+  {
+   "i": 12,
+   "open_first": true,
+   "open_cpu": 40.59220099999994,
+   "open_wall": 40.59204600000044,
+   "raw_cpu": 32.25452800000017,
+   "raw_wall": 36.34890499998278
+  },
+  {
+   "i": 13,
+   "open_first": false,
+   "open_cpu": 40.45251100000069,
+   "open_wall": 40.45340600001168,
+   "raw_cpu": 24.709724000000044,
+   "raw_wall": 28.085838000009744
+  },
+  {
+   "i": 14,
+   "open_first": true,
+   "open_cpu": 40.813749000000676,
+   "open_wall": 40.81454399999984,
+   "raw_cpu": 30.41200500000052,
+   "raw_wall": 34.71839599998816
+  },
+  {
+   "i": 15,
+   "open_first": false,
+   "open_cpu": 41.61373799999968,
+   "open_wall": 41.6143610000006,
+   "raw_cpu": 24.353903999999815,
+   "raw_wall": 29.338342000016837
+  },
+  {
+   "i": 16,
+   "open_first": true,
+   "open_cpu": 40.792967999999874,
+   "open_wall": 40.79256099998929,
+   "raw_cpu": 31.98605199999971,
+   "raw_wall": 36.02517600000965
+  },
+  {
+   "i": 17,
+   "open_first": false,
+   "open_cpu": 46.23737500000047,
+   "open_wall": 46.273055999989765,
+   "raw_cpu": 22.897307000000033,
+   "raw_wall": 26.200157999994644
+  },
+  {
+   "i": 18,
+   "open_first": true,
+   "open_cpu": 42.49242599999992,
+   "open_wall": 42.492615000014666,
+   "raw_cpu": 30.692036000000478,
+   "raw_wall": 34.9570099999994
+  },
+  {
+   "i": 19,
+   "open_first": false,
+   "open_cpu": 42.41033999999999,
+   "open_wall": 42.41063799997846,
+   "raw_cpu": 24.051220000000484,
+   "raw_wall": 27.66811300000427
+  },
+  {
+   "i": 20,
+   "open_first": true,
+   "open_cpu": 40.87216200000032,
+   "open_wall": 40.87149400001522,
+   "raw_cpu": 32.5109329999993,
+   "raw_wall": 36.678335000004836
+  },
+  {
+   "i": 21,
+   "open_first": false,
+   "open_cpu": 39.84400399999988,
+   "open_wall": 39.84424099999728,
+   "raw_cpu": 24.508467999999617,
+   "raw_wall": 27.90969800000198
+  },
+  {
+   "i": 22,
+   "open_first": true,
+   "open_cpu": 43.77791799999997,
+   "open_wall": 44.00720600000341,
+   "raw_cpu": 20.92792400000043,
+   "raw_wall": 21.489279000007855
+  },
+  {
+   "i": 23,
+   "open_first": false,
+   "open_cpu": 41.36112700000005,
+   "open_wall": 41.36199200002011,
+   "raw_cpu": 32.26028599999964,
+   "raw_wall": 35.99580499999888
+  },
+  {
+   "i": 24,
+   "open_first": true,
+   "open_cpu": 46.49213599999946,
+   "open_wall": 46.492575000002034,
+   "raw_cpu": 31.8042080000005,
+   "raw_wall": 36.146527999989075
+  },
+  {
+   "i": 25,
+   "open_first": false,
+   "open_cpu": 46.898215000000576,
+   "open_wall": 46.89882299999226,
+   "raw_cpu": 26.80399199999961,
+   "raw_wall": 29.69176000001994
+  },
+  {
+   "i": 26,
+   "open_first": true,
+   "open_cpu": 44.30796099999945,
+   "open_wall": 44.307404999983646,
+   "raw_cpu": 31.004401999999764,
+   "raw_wall": 37.90161699998862
+  },
+  {
+   "i": 27,
+   "open_first": false,
+   "open_cpu": 40.3911370000003,
+   "open_wall": 40.393256000015754,
+   "raw_cpu": 24.081791999999602,
+   "raw_wall": 28.41147699999169
+  },
+  {
+   "i": 28,
+   "open_first": true,
+   "open_cpu": 44.223707000000445,
+   "open_wall": 44.22336299998619,
+   "raw_cpu": 32.5736059999997,
+   "raw_wall": 36.478812000012795
+  },
+  {
+   "i": 29,
+   "open_first": false,
+   "open_cpu": 41.27553100000014,
+   "open_wall": 41.283772000014096,
+   "raw_cpu": 26.08934500000082,
+   "raw_wall": 30.45138199999542
+  },
+  {
+   "i": 30,
+   "open_first": true,
+   "open_cpu": 40.16538499999989,
+   "open_wall": 40.16496700000971,
+   "raw_cpu": 30.08795000000042,
+   "raw_wall": 34.58257200000503
+  },
+  {
+   "i": 31,
+   "open_first": false,
+   "open_cpu": 40.155612000000396,
+   "open_wall": 40.17467999997848,
+   "raw_cpu": 23.146278000000464,
+   "raw_wall": 26.564661000008982
+  },
+  {
+   "i": 32,
+   "open_first": true,
+   "open_cpu": 40.337105999999956,
+   "open_wall": 40.337289000007104,
+   "raw_cpu": 30.47793799999976,
+   "raw_wall": 34.84864899999707
+  },
+  {
+   "i": 33,
+   "open_first": false,
+   "open_cpu": 40.03871399999959,
+   "open_wall": 40.038902999981474,
+   "raw_cpu": 24.474224999999628,
+   "raw_wall": 27.826897000011286
+  },
+  {
+   "i": 34,
+   "open_first": true,
+   "open_cpu": 40.79118300000051,
+   "open_wall": 40.79080500000032,
+   "raw_cpu": 30.959003999999624,
+   "raw_wall": 35.53438000000142
+  },
+  {
+   "i": 35,
+   "open_first": false,
+   "open_cpu": 39.98560000000051,
+   "open_wall": 39.984960000026604,
+   "raw_cpu": 24.9843460000001,
+   "raw_wall": 28.47596099999805
+  },
+  {
+   "i": 36,
+   "open_first": true,
+   "open_cpu": 40.778462999999654,
+   "open_wall": 40.778189999997494,
+   "raw_cpu": 31.252244999999235,
+   "raw_wall": 35.36471799998253
+  },
+  {
+   "i": 37,
+   "open_first": false,
+   "open_cpu": 41.58747800000029,
+   "open_wall": 41.587937999992164,
+   "raw_cpu": 25.43791599999956,
+   "raw_wall": 29.280191999987437
+  },
+  {
+   "i": 38,
+   "open_first": true,
+   "open_cpu": 42.02122399999997,
+   "open_wall": 42.02105199999551,
+   "raw_cpu": 31.38253300000038,
+   "raw_wall": 35.3608759999986
+  },
+  {
+   "i": 39,
+   "open_first": false,
+   "open_cpu": 40.69095599999972,
+   "open_wall": 40.69099699998446,
+   "raw_cpu": 28.653525999999374,
+   "raw_wall": 34.721687999990536
+  }
+ ],
+ "profile_runs": 8,
+ "profile_top_cum_ms_per_open": [
+  {
+   "fn": "open_ratio_probe.py:81(open_once)",
+   "cum_ms": 109.81586850000001,
+   "tot_ms": 0.018573375000000003,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/api.py:185(build)",
+   "cum_ms": 57.51864112500001,
+   "tot_ms": 0.016147500000000002,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/session.py:76(open)",
+   "cum_ms": 52.238590125,
+   "tot_ms": 0.01800625,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:254(_create_widget)",
+   "cum_ms": 46.203008375,
+   "tot_ms": 0.32313762500000004,
+   "calls": 300.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:295(_fill_widget)",
+   "cum_ms": 45.863915625000004,
+   "tot_ms": 0.9085887500000001,
+   "calls": 300.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:469(_fill_main_window)",
+   "cum_ms": 45.01959025000001,
+   "tot_ms": 0.02919625,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:266(_obtain_widget)",
+   "cum_ms": 43.9706585,
+   "tot_ms": 0.598021,
+   "calls": 299.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/slots.py:218(_fill_layout)",
+   "cum_ms": 43.067942625,
+   "tot_ms": 0.058344375000000004,
+   "calls": 5.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/slots.py:310(_diff_layout)",
+   "cum_ms": 43.022842375,
+   "tot_ms": 0.411449375,
+   "calls": 5.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/slots.py:371(_place)",
+   "cum_ms": 42.988813625000006,
+   "tot_ms": 0.8803115,
+   "calls": 290.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:341(_fill_pages)",
+   "cum_ms": 42.55484575,
+   "tot_ms": 0.02316525,
+   "calls": 2.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:394(_sync_stack_pages)",
+   "cum_ms": 42.55104925,
+   "tot_ms": 0.026452625000000004,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:536(read_ui)",
+   "cum_ms": 40.866086375,
+   "tot_ms": 0.038510125000000006,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:337(_fill_loose)",
+   "cum_ms": 33.805403125,
+   "tot_ms": 0.11601525000000001,
+   "calls": 290.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:207(_construct)",
+   "cum_ms": 28.141102875,
+   "tot_ms": 11.611687875,
+   "calls": 300.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:855(_lower_ui)",
+   "cum_ms": 16.801911750000002,
+   "tot_ms": 0.022868125,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:899(_place_ui_child)",
+   "cum_ms": 16.753562625000004,
+   "tot_ms": 0.009612125000000001,
+   "calls": 4.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1007(_lower_widget)",
+   "cum_ms": 16.726078875000002,
+   "tot_ms": 0.002550375,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1011(_lower_box)",
+   "cum_ms": 16.7235285,
+   "tot_ms": 0.37895225000000005,
+   "calls": 608.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1178(_place_box_child)",
+   "cum_ms": 16.590224375000002,
+   "tot_ms": 0.025947375,
+   "calls": 27.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1101(_lower_item_layout)",
+   "cum_ms": 16.282346750000002,
+   "tot_ms": 0.20435987500000002,
+   "calls": 5.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1118(<listcomp>)",
+   "cum_ms": 16.270054875000003,
+   "tot_ms": 0.08171562500000001,
+   "calls": 5.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1123(_lower_single_content_item)",
+   "cum_ms": 16.266828875,
+   "tot_ms": 0.8432017500000001,
+   "calls": 290.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:694(_parse_tree)",
+   "cum_ms": 12.688170875,
+   "tot_ms": 0.014013375,
+   "calls": 1.0
+  },
+  {
+   "fn": "~:0(<method 'Parse' of 'pyexpat.xmlparser' objects>)",
+   "cum_ms": 12.667555125,
+   "tot_ms": 2.5116547500000004,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1069(_lower_property_widget)",
+   "cum_ms": 12.039110375,
+   "tot_ms": 1.6589705000000001,
+   "calls": 300.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:1504(_apply_node_properties)",
+   "cum_ms": 10.343137500000001,
+   "tot_ms": 1.3215181249999999,
+   "calls": 309.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1327(_parse_property)",
+   "cum_ms": 8.54323325,
+   "tot_ms": 1.3991817500000001,
+   "calls": 714.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:1494(_apply_entry)",
+   "cum_ms": 8.221767125000001,
+   "tot_ms": 0.465341,
+   "calls": 712.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/props.py:96(apply_entry)",
+   "cum_ms": 7.768626375,
+   "tot_ms": 1.6321942500000002,
+   "calls": 713.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/session.py:41(__init__)",
+   "cum_ms": 7.605122625,
+   "tot_ms": 0.015672875000000003,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/query/ref_index.py:231(rebuild)",
+   "cum_ms": 7.5604415000000005,
+   "tot_ms": 0.246021875,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:742(end)",
+   "cum_ms": 6.3393236250000005,
+   "tot_ms": 3.4304407500000003,
+   "calls": 2298.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/query/ref_index.py:216(_edges)",
+   "cum_ms": 6.269990000000001,
+   "tot_ms": 2.0581132500000003,
+   "calls": 609.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/api.py:205(_silence_shortcuts)",
+   "cum_ms": 5.894799125,
+   "tot_ms": 0.014211375,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/theme/runtime.py:133(silence_design_shortcuts)",
+   "cum_ms": 5.867546625,
+   "tot_ms": 0.7390338750000001,
+   "calls": 1.0
+  },
+  {
+   "fn": "~:0(<built-in method builtins.getattr>)",
+   "cum_ms": 5.164431,
+   "tot_ms": 5.1290895,
+   "calls": 5380.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/document.py:337(iter_preorder)",
+   "cum_ms": 4.88158125,
+   "tot_ms": 3.4547778750000004,
+   "calls": 3660.0
+  },
+  {
+   "fn": "~:0(<method 'get' of 'dict' objects>)",
+   "cum_ms": 4.57151025,
+   "tot_ms": 3.061451375,
+   "calls": 29002.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/api.py:709(_index_buddies)",
+   "cum_ms": 3.9267995000000004,
+   "tot_ms": 0.30347050000000003,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:488(_share)",
+   "cum_ms": 3.805766,
+   "tot_ms": 0.9321486250000001,
+   "calls": 1428.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:2322(_to_node)",
+   "cum_ms": 3.7427363750000002,
+   "tot_ms": 1.442139125,
+   "calls": 609.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:2360(<genexpr>)",
+   "cum_ms": 3.7296470000000004,
+   "tot_ms": 0.308088875,
+   "calls": 918.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/session.py:211(_publish_behavior)",
+   "cum_ms": 3.7123665,
+   "tot_ms": 0.0359005,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/diagnostic_codes/fb40x_events.py:27(event_diagnostics)",
+   "cum_ms": 3.609640375,
+   "tot_ms": 0.025522125000000003,
+   "calls": 1.0
+  }
+ ],
+ "profile_top_tottime_ms_per_open": [
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:207(_construct)",
+   "tot_ms": 11.611687875,
+   "calls": 300.0
+  },
+  {
+   "fn": "~:0(<built-in method builtins.getattr>)",
+   "tot_ms": 5.1290895,
+   "calls": 5380.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/document.py:337(iter_preorder)",
+   "tot_ms": 3.4547778750000004,
+   "calls": 3660.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:742(end)",
+   "tot_ms": 3.4304407500000003,
+   "calls": 2298.0
+  },
+  {
+   "fn": "~:0(<built-in method builtins.isinstance>)",
+   "tot_ms": 3.2517976250000005,
+   "calls": 36150.0
+  },
+  {
+   "fn": "~:0(<method 'get' of 'dict' objects>)",
+   "tot_ms": 3.061451375,
+   "calls": 29002.0
+  },
+  {
+   "fn": "~:0(<method 'Parse' of 'pyexpat.xmlparser' objects>)",
+   "tot_ms": 2.5116547500000004,
+   "calls": 1.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/query/ref_index.py:216(_edges)",
+   "tot_ms": 2.0581132500000003,
+   "calls": 609.0
+  },
+  {
+   "fn": "~:0(<method 'addWidget' of 'PySide6.QtWidgets.QSplitter' objects>)",
+   "tot_ms": 2.0158396250000004,
+   "calls": 2.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:724(start)",
+   "tot_ms": 1.8775290000000002,
+   "calls": 2298.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1069(_lower_property_widget)",
+   "tot_ms": 1.6589705000000001,
+   "calls": 300.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/props.py:96(apply_entry)",
+   "tot_ms": 1.6321942500000002,
+   "calls": 713.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:2322(_to_node)",
+   "tot_ms": 1.442139125,
+   "calls": 609.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:1327(_parse_property)",
+   "tot_ms": 1.3991817500000001,
+   "calls": 714.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:377(release_xnodes)",
+   "tot_ms": 1.390221375,
+   "calls": 2.0
+  },
+  {
+   "fn": "~:0(<method 'append' of 'list' objects>)",
+   "tot_ms": 1.36420625,
+   "calls": 19850.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:1504(_apply_node_properties)",
+   "tot_ms": 1.3215181249999999,
+   "calls": 309.0
+  },
+  {
+   "fn": "~:0(<built-in method builtins.hasattr>)",
+   "tot_ms": 1.2576507500000003,
+   "calls": 377.0
+  },
+  {
+   "fn": "~:0(<built-in method builtins.len>)",
+   "tot_ms": 1.179341125,
+   "calls": 16972.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:810(_coalesce)",
+   "tot_ms": 1.106136,
+   "calls": 2298.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/document.py:608(_index_tree)",
+   "tot_ms": 1.09337025,
+   "calls": 609.0
+  },
+  {
+   "fn": "~:0(<method 'setProperty' of 'PySide6.QtCore.QObject' objects>)",
+   "tot_ms": 0.973230875,
+   "calls": 309.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:175(_qt_class_name)",
+   "tot_ms": 0.9659730000000001,
+   "calls": 918.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:360(take_built)",
+   "tot_ms": 0.950436375,
+   "calls": 609.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/reader.py:488(_share)",
+   "tot_ms": 0.9321486250000001,
+   "calls": 1428.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/tree.py:295(_fill_widget)",
+   "tot_ms": 0.9085887500000001,
+   "calls": 300.0
+  },
+  {
+   "fn": "~:0(<method 'extend' of 'list' objects>)",
+   "tot_ms": 0.90006125,
+   "calls": 11027.0
+  },
+  {
+   "fn": "~:0(<method 'pop' of 'list' objects>)",
+   "tot_ms": 0.8895618750000001,
+   "calls": 13460.0
+  },
+  {
+   "fn": "app/features/form_builder/qtside/realize/slots.py:371(_place)",
+   "tot_ms": 0.8803115,
+   "calls": 290.0
+  },
+  {
+   "fn": "app/features/form_builder/engine/ui4/nodes.py:165(class_name)",
+   "tot_ms": 0.8755251250000001,
+   "calls": 2168.0
+  }
+ ],
+ "phase_cpu_ms_p50_p95": {
+  "parse_read_ui": [
+   10.600828500000326,
+   43.648893549999634
+  ],
+  "session_ctor_publish": [
+   1.046246500000514,
+   1.901610250000196
+  ],
+  "realizer_ctor": [
+   0.025175500000251816,
+   0.03183335000063181
+  ],
+  "build": [
+   28.96728649999858,
+   31.55160960000014
+  ]
+ }
+}

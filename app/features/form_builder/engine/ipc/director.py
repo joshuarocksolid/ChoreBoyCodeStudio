@@ -110,6 +110,8 @@ class _Sent:
 @dataclass
 class _View:
     desired: Optional[LoadForm] = None
+    #: A successful UpdateForm moved the child past ``desired``.
+    desired_stale: bool = False
     pending: Optional[Mutation] = None
     inflight_id: Optional[str] = None
     inflight: Optional[Mutation] = None
@@ -208,6 +210,7 @@ class PreviewDirector:
                     view = _View()
                     self._views[message.view_id] = view
                 view.desired = message
+                view.desired_stale = False
             return tuple(self._refuse_circuit(message))
         if is_mutation(message):
             return tuple(self._mutation(message))  # type: ignore[arg-type]
@@ -371,6 +374,7 @@ class PreviewDirector:
             self._views[message.view_id] = view
         if isinstance(message, LoadForm):
             view.desired = message
+            view.desired_stale = False
         effects: List[Effect] = []
         if view.pending is not None:
             if isinstance(view.pending, UpdateForm) and isinstance(message, UpdateForm):
@@ -493,7 +497,10 @@ class PreviewDirector:
                 continue
             if view.pending is not None:
                 effects.extend(self._send_mutation(view, view.pending))
-            elif view.desired is not None:
+            elif view.desired is not None and not view.desired_stale:
+                # A successful UpdateForm advances ``revision`` past the LoadForm in
+                # ``desired``; replaying that would show stale content. The host
+                # sends a fresh LoadForm on FB601 instead (preview_notice).
                 effects.extend(self._send_mutation(view, replace(view.desired, request_id=uuid.uuid4().hex)))
         return effects
 
@@ -557,8 +564,10 @@ class PreviewDirector:
                     if isinstance(view.inflight, LoadForm):
                         view.revision = view.inflight.revision
                         view.desired = view.inflight
+                        view.desired_stale = False
                     elif isinstance(view.inflight, UpdateForm):
                         view.revision = view.inflight.revision
+                        view.desired_stale = True
                     self._load_seconds = self._now - sent.sent_at
                     effects.append(NoteLoad(self._load_seconds))
                 view.inflight_id = None
