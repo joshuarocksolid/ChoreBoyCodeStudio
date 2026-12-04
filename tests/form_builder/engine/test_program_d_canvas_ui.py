@@ -23,6 +23,7 @@ from app.features.form_builder.engine.ui4.values import IconSetValue, ResourcePi
 from app.features.form_builder.qtside.data_panel.chrome import chrome_qss
 from app.features.form_builder.qtside.data_panel.panel import DataPanel
 from app.features.form_builder.qtside.inspector.pane import InspectorPane
+from app.features.form_builder.qtside.preview.child.modules import release_resources
 from app.features.form_builder.qtside.realize import Realizer
 from app.qt.QtWidgets import QScrollArea, QWidget
 from app.shell.theme_tokens import ShellThemeTokens
@@ -128,7 +129,8 @@ def test_saved_project_form_with_qrc_imports_standalone_from_project_root(tmp_pa
     finally:
         sys.path.remove(str(root))
         for key in [k for k in list(sys.modules) if k == "forms" or k.startswith("forms.")]:
-            sys.modules.pop(key, None)
+            # Unregister forms.resources_rc first, or Qt keeps reading its freed bytes.
+            release_resources(sys.modules.pop(key, None))
         sys.modules.update(saved_modules)
 
 

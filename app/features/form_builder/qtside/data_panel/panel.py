@@ -84,16 +84,19 @@ class DataPanel(QWidget):
             arrange()
 
     def _pin_footer(self) -> None:
-        """Sections stay at their height. Spare space sits above the footer."""
+        """Sections stay at their height. Spare space sits above the footer.
+
+        The old stretch is found by elimination (every other item is a section),
+        not by ``itemAt``: PySide ties each ``itemAt`` wrapper to the layout, and
+        the cyclic collector can free that wrapper while ``~QBoxLayout`` still
+        owns the item, a double free.
+        """
 
         layout = self._layout
-        index = 0
-        while index < layout.count():
-            item = layout.itemAt(index)
-            if item is not None and item.widget() is None and item.spacerItem() is not None:
+        sections = {layout.indexOf(widget) for widget in self._built.values()}
+        for index in reversed(range(layout.count())):
+            if index not in sections:
                 layout.takeAt(index)
-                continue
-            index += 1
         footer = self._built.get("schema_footer")
         if footer is not None and not footer.isHidden():
             at = layout.indexOf(footer)

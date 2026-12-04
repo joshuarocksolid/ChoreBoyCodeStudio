@@ -393,6 +393,21 @@ def test_list_settings_are_one_undo_step(tmp_path: Path, qapp) -> None:
     assert _read(session).limit == 500
 
 
+def test_a_data_panel_freed_by_the_garbage_collector_does_not_crash(tmp_path: Path) -> None:
+    """A parentless host and its Data panel form a cycle only the collector frees.
+
+    Freeing it used to abort in ``~QBoxLayout`` (double free) because the panel
+    asked its layout for ``itemAt`` wrappers. A subprocess, so a crash fails this
+    test instead of killing the runner.
+    """
+    from tests.form_builder.qtside.support import run_module
+
+    completed = run_module("tests.form_builder.qtside.tools.collected_data_panel", [str(tmp_path)])
+    assert completed.returncode == 0 and "collected" in completed.stdout, (
+        "exit %s\n%s" % (completed.returncode, completed.stderr[-2000:])
+    )
+
+
 def test_a_list_form_count_is_the_rows_on_screen(tmp_path: Path) -> None:
     with _open(tmp_path, limit=10) as (host, _db):
         assert host.ui._cbcs_form_count() == len(_names(host))

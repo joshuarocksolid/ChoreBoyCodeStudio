@@ -155,6 +155,27 @@ def test_a_stand_in_module_never_shadows_the_real_one_on_the_next_load(project: 
     assert getattr(sys.modules["shopw"], "_cbcs_stub_module", False) is False
 
 
+def test_a_purged_resource_module_unregisters_its_pictures(project: Path) -> None:
+    """Qt keeps pointers into an ``*_rc`` module's bytes. Dropping the module
+    on reload while it is still registered left Qt reading freed memory on the
+    next icon lookup (SIGSEGV in QResourceRoot::findNode)."""
+    import importlib
+
+    from app.features.form_builder.engine.codegen.resources import compile_resource_tree, read_qrc, render_rc_module
+    from app.qt.QtCore import QFile
+
+    qrc = read_qrc('<RCC><qresource prefix="/cbcs_purge"><file>dot.bin</file></qresource></RCC>\n')
+    tree, _diagnostics = compile_resource_tree(qrc, read_file=lambda _rel: b"HELLO")
+    (project / "okmod_rc.py").write_text(render_rc_module(tree, qrc_file_name="okmod.qrc"), encoding="utf-8")
+    module = importlib.import_module("okmod_rc")
+    assert QFile.exists(":/cbcs_purge/dot.bin")
+    # The test holds the module, so the bytes stay valid if the fix regresses.
+    modules.purge_project_modules(str(project))
+    assert "okmod_rc" not in sys.modules
+    assert not QFile.exists(":/cbcs_purge/dot.bin")
+    del module
+
+
 def test_no_module_means_a_stand_in_and_an_import_never_happens(project: Path) -> None:
     cls, error = modules.install_promoted(PromotedClass("Anything", "", "QPushButton"))
     assert cls._cbcs_stub is True and error is None

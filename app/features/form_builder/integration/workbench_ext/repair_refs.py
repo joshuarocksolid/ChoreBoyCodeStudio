@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence
 
 from app.qt.QtCore import QTimer
-from app.qt.qt_compat import exec_qt
+from app.qt.qt_compat import exec_qt, wrapper_is_valid
 
 if TYPE_CHECKING:
     from app.features.form_builder.engine.logic.repair import RepairFix
@@ -24,6 +24,11 @@ def register(slots: Any) -> None:
 
 def attach(workbench: Any) -> None:
     def later() -> None:
+        # Queued on a plain function, so Qt does not drop it with the form.
+        if not wrapper_is_valid(workbench):
+            return
+        if getattr(getattr(workbench, "_session", None), "disposed", False):
+            return
         previous = _previous(workbench)
         if previous is None:
             return

@@ -91,9 +91,24 @@ def purge_project_modules(root: Optional[str]) -> List[str]:
         if path == real or path.startswith(prefix):
             project.append(name)
     for name in project:
-        sys.modules.pop(name, None)
+        release_resources(sys.modules.pop(name, None))
     importlib.invalidate_caches()
     return dropped + [name for name in project if name not in dropped]
+
+
+def release_resources(module: object) -> None:
+    """Unregister a ``*_rc`` module's pictures before the module is dropped.
+
+    ``qRegisterResourceData`` keeps pointers into the module's bytes. Once
+    the module is freed, the next ``:/`` lookup (any icon) reads freed memory.
+    """
+    cleanup = getattr(module, "qCleanupResources", None)
+    if not callable(cleanup):
+        return
+    try:
+        cleanup()
+    except Exception:  # noqa: BLE001 - user code; the load must go on
+        pass
 
 
 def replace_sys_path(previous: Sequence[str], entries: Sequence[str]) -> List[str]:
@@ -121,6 +136,7 @@ def install_resource_module(name: str, source: str) -> None:
             sys.modules[parent_name] = parent
     module = types.ModuleType(name)
     module.__file__ = "<resource:%s>" % name
+    release_resources(sys.modules.get(name))
     exec(compile(source, module.__file__, "exec"), module.__dict__)
     sys.modules[name] = module
     if len(parts) > 1:
