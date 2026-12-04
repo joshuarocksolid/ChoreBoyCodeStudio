@@ -1,11 +1,29 @@
 {
-  "_comment": "Recorded at Program D head 596f97aa (docs/engineering_closure/test_inventory.json). selected = tests pytest selected (passed+failed+error+skipped+xfailed+xpassed, not deselected). passed = minimum passes before a run is called unverified for too many skips. A gate under its selected floor is MISSING; under its passed floor it is UNVERIFIED. Lower a floor only in a commit that deletes tests on purpose. Raise it when tests are added.",
+  "_comment": "Raised at Program D+ final verification (eng/program-d-plus, 2026-12-03); first recorded at Program D head 596f97aa (docs/engineering_closure/test_inventory.json). selected = tests pytest selected (passed+failed+error+skipped+xfailed+xpassed, not deselected). passed = minimum passes before a run is called unverified for too many skips. A gate under its selected floor is MISSING; under its passed floor it is UNVERIFIED. Lower a floor only in a commit that deletes tests on purpose. Raise it when tests are added.",
   "gates": {
-    "unit-py311": {"selected": 5017, "passed": 4900},
-    "unit-py39-pyside6": {"selected": 5017, "passed": 4850},
-    "oracle": {"selected": 395, "passed": 390},
-    "perf": {"selected": 25, "passed": 25},
-    "pg93": {"selected": 91, "passed": 85},
-    "fast-shard-regression": {"selected": 3199, "passed": 3100}
+    "unit-py311": {
+      "selected": 5025,
+      "passed": 4900
+    },
+    "unit-py39-pyside6": {
+      "selected": 5025,
+      "passed": 4850
+    },
+    "oracle": {
+      "selected": 395,
+      "passed": 390
+    },
+    "perf": {
+      "selected": 25,
+      "passed": 25
+    },
+    "pg93": {
+      "selected": 96,
+      "passed": 96
+    },
+    "fast-shard-regression": {
+      "selected": 3209,
+      "passed": 3100
+    }
   }
 }
