@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Run the form-builder quality gates and print a pass/fail table.
+"""Run the form-builder quality gates and print a status table.
 
-Gates that need app/features/form_builder report "skipped: no package" until
-that package exists. A skip does not fail the process. A failed gate does.
+Each gate ends in one status (see testing/validation_outcomes.py): pass, fail,
+timeout, crash, missing, budget, warnings, unverified or skip. Only pass and a
+deliberate skip (--quick, opt-in gates) leave the summary at PASS. A gate that
+cannot run on this machine is unverified, never pass.
 """
 from __future__ import annotations
 
@@ -21,6 +23,11 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from testing import validation_outcomes as vo  # noqa: E402
+from testing.legacy_finder_shim import SHIM_SOURCE  # noqa: E402
 FEATURE_DIR = REPO_ROOT / "app" / "features" / "form_builder"
 TESTS_DIR = REPO_ROOT / "tests" / "form_builder"
 PY311_DEFAULT = "/Applications/FreeCAD.app/Contents/Resources/bin/python"
@@ -72,6 +79,8 @@ class CommandResult:
     stdout: str
     stderr: str
     timed_out: bool = False
+    # A pytest shard that exited without a summary line. Set by the sharded runner.
+    crashed: bool = False
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -101,18 +110,36 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             result = _GATE_RUNNERS[name]()
         except Exception as exc:  # noqa: BLE001 — one gate must not hide the rest of the table
-            result = GateResult(name, "fail", time.monotonic() - started, "runner error: %s" % exc)
+            result = GateResult(name, vo.CRASH, time.monotonic() - started, "runner error: %s" % exc)
         results.append(result)
 
     print(_format_table(results))
     _print_failure_logs(results)
     if args.json:
         _write_json(Path(args.json), results)
-    failed = [item.name for item in results if item.status == "fail"]
-    if failed:
-        print("form-builder checks: FAIL (%s)" % ", ".join(failed))
-        return 1
-    print("form-builder checks: PASS")
+    return _summarize(results)
+
+
+def _summarize(results: Sequence[GateResult]) -> int:
+    """Print the one-line verdict and return the exit code.
+
+    1 for fail, timeout, crash, missing and budget. 3 when nothing failed but a
+    gate was unverified or raised warning signals. PASS needs every gate that
+    ran to pass.
+    """
+    hard = (vo.FAIL, vo.TIMEOUT, vo.CRASH, vo.MISSING, vo.BUDGET)
+    soft = (vo.UNVERIFIED, vo.WARNINGS)
+    skipped = [item.name for item in results if item.status == vo.SKIP]
+    for group, label, code in ((hard, "FAIL", 1), (soft, "NOT VERIFIED", 3)):
+        hits = [item for item in results if item.status in group]
+        if hits:
+            print("form-builder checks: %s (%s)" % (label, ", ".join("%s=%s" % (i.name, i.status) for i in hits)))
+            return code
+    if not any(item.status == vo.PASS for item in results):
+        print("form-builder checks: NOT VERIFIED (no gate passed)")
+        return 3
+    note = " (not run: %s)" % ", ".join(skipped) if skipped else ""
+    print("form-builder checks: PASS%s" % note)
     return 0
 
 
@@ -198,7 +225,7 @@ def _format_table(results: Sequence[GateResult]) -> str:
 
 def _print_failure_logs(results: Sequence[GateResult]) -> None:
     for item in results:
-        if item.status != "fail" or not item.log.strip():
+        if item.status in vo.GREEN or not item.log.strip():
             continue
         print()
         print("--- %s ---" % item.name)
@@ -207,7 +234,9 @@ def _print_failure_logs(results: Sequence[GateResult]) -> None:
 
 def _write_json(path: Path, results: Sequence[GateResult]) -> None:
     payload = {
-        "ok": not any(item.status == "fail" for item in results),
+        "ok": all(item.status in vo.GREEN for item in results)
+        and any(item.status == vo.PASS for item in results),
+        "overall": vo.overall(item.status for item in results),
         "gates": [
             {
                 "gate": item.name,
@@ -216,7 +245,7 @@ def _write_json(path: Path, results: Sequence[GateResult]) -> None:
                 "detail": " ".join(item.detail.split()),
                 **(
                     {"log_tail": _tail(item.log, limit=80)}
-                    if item.status == "fail" and item.log.strip()
+                    if item.status not in vo.GREEN and item.log.strip()
                     else {}
                 ),
             }
@@ -307,10 +336,8 @@ def _runtime(env_name: str, default: str) -> Path:
 
 
 def _missing_runtime(name: str, seconds: float, path: object) -> GateResult:
-    detail = "runtime not found at %s" % path
-    if name in _EXPLICIT_ONLY:
-        return _fail(name, seconds, detail)
-    return _skip(name, "skipped: %s" % detail, seconds)
+    # A gate nobody could run verifies nothing, so it is never a pass or a quiet skip.
+    return _unverified(name, "runtime not found at %s" % path, seconds)
 
 
 def _is_runtime(path: Path) -> bool:
@@ -331,6 +358,31 @@ def _fail(name: str, seconds: float, detail: str, log: str = "") -> GateResult:
 
 def _pass(name: str, seconds: float, detail: str) -> GateResult:
     return GateResult(name, "pass", seconds, detail)
+
+
+def _unverified(name: str, detail: str, seconds: float = 0.0, log: str = "") -> GateResult:
+    return GateResult(name, vo.UNVERIFIED, seconds, "unverified: %s" % detail, log)
+
+
+def _gate_floor(name: str) -> dict[str, int] | None:
+    return vo.load_floors().get(name)
+
+
+def _missing_test_paths(paths: Sequence[str] = ()) -> list[str]:
+    return [raw for raw in (paths or TEST_PATHS) if not (REPO_ROOT / raw).exists()]
+
+
+def _judge_command(name: str, result: CommandResult, ok_detail: str, fail_detail: str) -> GateResult:
+    """Status for a non-pytest command: exit 0 passes, anything else is classified."""
+    if result.timed_out:
+        return GateResult(name, vo.TIMEOUT, result.seconds, "timed out after %.0fs" % result.seconds, _command_log(result))
+    if result.code == 127:
+        return _unverified(name, (result.stderr.strip().splitlines() or ["command not found"])[-1], result.seconds)
+    if result.code < 0 or result.code >= 128:
+        return GateResult(name, vo.CRASH, result.seconds, "%s: killed by signal (exit %d)" % (fail_detail, result.code), _command_log(result))
+    if result.code == 0:
+        return _pass(name, result.seconds, ok_detail)
+    return _fail(name, result.seconds, fail_detail, _command_log(result))
 
 
 def _vendor_candidates(dirname: str) -> list[Path]:
@@ -572,13 +624,7 @@ def _pytest_payload(
     # importlib mode calls find_spec directly, so give those finders the
     # legacy find_module wrapper before collection starts.
     payload = (
-        "import importlib.util as _iu, os, sys\n"
-        "def _legacy_find_spec(finder, name, path=None, target=None):\n"
-        " loader=finder.find_module(name, path)\n"
-        " return None if loader is None else _iu.spec_from_loader(name, loader)\n"
-        "for _finder in list(sys.meta_path):\n"
-        " if not hasattr(_finder, 'find_spec'):\n"
-        "  _finder.find_spec=_legacy_find_spec.__get__(_finder)\n"
+        SHIM_SOURCE
         + path_setup
         + extra
         + pin
@@ -714,15 +760,23 @@ def _sharded_pytest_in_runtime(
     totals: dict[str, int] = {}
     failing_logs: list[str] = []
     any_timeout = False
+    any_crash = False
+    warned: list[str] = []
     exit_code = 0
     for idx, res in results:
         if res.timed_out:
             any_timeout = True
         if res.code not in (0, 5):
+            shard_text = res.stdout + "\n" + res.stderr
+            if vo.killed_by_test_timeout(shard_text):
+                any_timeout = True
+            elif not res.timed_out and not _pytest_counts(shard_text)[0]:
+                any_crash = True
             if exit_code == 0:
                 exit_code = res.code
             failing_logs.append("=== shard %d (exit %d, %.1fs) ===\n%s" % (idx + 1, res.code, res.seconds, _command_log(res)))
         _line, counts = _pytest_counts(res.stdout + "\n" + res.stderr)
+        warned.extend(vo.product_warnings(res.stdout + "\n" + res.stderr))
         for key, value in counts.items():
             totals[key] = totals.get(key, 0) + value
 
@@ -735,13 +789,14 @@ def _sharded_pytest_in_runtime(
     )
     if exit_code == 0 and totals.get("passed", 0) == 0 and totals.get("failed", 0) == 0:
         exit_code = 5
-    stdout = "\n".join(failing_logs + [summary_line]) if failing_logs else summary_line
+    stdout = "\n".join(failing_logs + sorted(set(warned)) + [summary_line])
     return CommandResult(
         code=exit_code,
         seconds=elapsed,
         stdout=stdout,
         stderr="",
         timed_out=any_timeout,
+        crashed=any_crash,
     )
 
 
@@ -761,37 +816,32 @@ def _py39_pytest(marker: str, *, shard: bool = False) -> CommandResult:
 
 
 def _judge_pytest(name: str, result: CommandResult, *, require_pass: bool) -> GateResult:
-    if result.code == 127:
-        detail = result.stderr.strip() or "runtime not found"
-        if detail.startswith("runtime missing:"):
-            path = detail.split(":", 1)[1].strip()
-            return _missing_runtime(name, result.seconds, path)
-        return _fail(name, result.seconds, detail, _command_log(result))
-    if result.timed_out:
-        return _fail(
-            name,
-            result.seconds,
-            "timed out after %.0fs" % result.seconds,
-            _command_log(result),
-        )
-    summary, counts = _pytest_counts(result.stdout + "\n" + result.stderr)
-    passed = counts.get("passed", 0)
-    failed = counts.get("failed", 0) + counts.get("error", 0)
-    if result.code == 5 or (result.code == 0 and passed == 0 and failed == 0):
-        if require_pass:
-            return _fail(
-                name,
-                result.seconds,
-                summary or "no tests passed",
-                _command_log(result),
-            )
+    """Classify one pytest run. ``require_pass`` False lets "no tests" be a deliberate skip."""
+    if result.code == 127 and (result.stderr.strip().startswith("runtime missing:")):
+        return _missing_runtime(name, result.seconds, result.stderr.strip().split(":", 1)[1].strip())
+    if result.crashed:
+        return GateResult(name, vo.CRASH, result.seconds, "a pytest shard exited without a summary", _command_log(result))
+    status, detail = vo.classify_pytest(
+        result.code,
+        result.stdout + "\n" + result.stderr,
+        timed_out=result.timed_out,
+        floor=_gate_floor(name),
+        stderr=result.stderr,
+    )
+    if status == vo.MISSING and not require_pass and result.code == 5:
         return _skip(name, "skipped: no tests", result.seconds)
-    if result.code == 0 and passed > 0 and failed == 0:
-        return _pass(name, result.seconds, summary or "%d passed" % passed)
-    return _fail(name, result.seconds, summary or "pytest exit %s" % result.code, _command_log(result))
+    if status == vo.PASS:
+        return _pass(name, result.seconds, detail)
+    log = _command_log(result)
+    if status == vo.UNVERIFIED:
+        return _unverified(name, detail, result.seconds, log)
+    return GateResult(name, status, result.seconds, detail, log)
 
 
 def gate_unit_py311() -> GateResult:
+    absent = _missing_test_paths()
+    if absent:
+        return GateResult("unit-py311", vo.MISSING, 0.0, "test paths no longer exist: %s" % ", ".join(absent))
     return _note_vendor_fallback(
         _judge_pytest("unit-py311", _py311_pytest(UNIT_MARKER, shard=True), require_pass=True),
         "py311",
@@ -834,22 +884,25 @@ def gate_unit_py39() -> GateResult:
     runtime = _runtime("CBCS_FORM_BUILDER_PY39", PY39_DEFAULT)
     if not _is_runtime(runtime):
         return _missing_runtime("unit-py39-pyside6", 0.0, runtime)
+    absent = _missing_test_paths()
+    if absent:
+        return GateResult("unit-py39-pyside6", vo.MISSING, 0.0, "test paths no longer exist: %s" % ", ".join(absent))
     reason = _py39_skip_reason(runtime)
     if reason is not None:
-        return _skip("unit-py39-pyside6", reason)
+        return _unverified("unit-py39-pyside6", reason.replace("skipped: ", ""))
     return _judge_pytest("unit-py39-pyside6", _py39_pytest(UNIT_MARKER, shard=True), require_pass=True)
 
 
 def gate_syntax_py39() -> GateResult:
     name = "syntax-py39"
     if not _package_ready():
-        return _skip(name, "skipped: no package")
+        return GateResult(name, vo.MISSING, 0.0, "app/features/form_builder has no python files")
     apprun = _runtime("CBCS_FORM_BUILDER_PY39", PY39_DEFAULT)
     if not _is_runtime(apprun):
         return _missing_runtime(name, 0.0, apprun)
     reason = _py39_skip_reason(apprun)
     if reason is not None:
-        return _skip(name, reason)
+        return _unverified(name, reason.replace("skipped: ", ""))
     program = _syntax_program(FEATURE_DIR, TESTS_DIR / "corpus")
     script = tempfile.NamedTemporaryFile("w", suffix=".py", delete=False)
     script.write(program)
@@ -862,15 +915,11 @@ def gate_syntax_py39() -> GateResult:
         )
     finally:
         os.unlink(script.name)
-    if result.timed_out:
-        return _fail(name, result.seconds, "timed out after %.0fs" % result.seconds, _command_log(result))
-    if result.code == 0:
-        detail = "compiled feature sources and generated corpus output"
-        for line in result.stdout.splitlines():
-            if line.startswith("cbcs-syntax-py39:"):
-                detail = line.split(":", 1)[1].strip()
-        return _pass(name, result.seconds, detail)
-    return _fail(name, result.seconds, "syntax error", _command_log(result))
+    detail = "compiled feature sources and generated corpus output"
+    for line in result.stdout.splitlines():
+        if line.startswith("cbcs-syntax-py39:"):
+            detail = line.split(":", 1)[1].strip()
+    return _judge_command(name, result, detail, "syntax error")
 
 
 def _syntax_program(root: Path, corpus: Path) -> str:
@@ -972,7 +1021,7 @@ def _resolve_npx() -> str:
 def gate_pyright() -> GateResult:
     name = "pyright"
     if not _package_ready():
-        return _skip(name, "skipped: no package")
+        return GateResult(name, vo.MISSING, 0.0, "app/features/form_builder has no python files")
     python = str(_runtime("CBCS_FORM_BUILDER_PY311", PY311_DEFAULT))
     npx = _resolve_npx()
     commands = (
@@ -1000,17 +1049,11 @@ def gate_pyright() -> GateResult:
     for command in commands:
         result = _run_command(command, env=env, timeout=COMMAND_TIMEOUT_SECONDS)
         label = " ".join(command)
-        if result.timed_out:
-            return _fail(name, time.monotonic() - started, "timed out: %s" % label, _command_log(result))
-        if result.code != 0:
+        if result.code != 0 or result.timed_out:
             logs.append("$ " + label)
             logs.append(_command_log(result))
-            return _fail(
-                name,
-                time.monotonic() - started,
-                "pyright exit %s: %s" % (result.code, label),
-                "\n".join(logs),
-            )
+            judged = _judge_command(name, result, "", "pyright exit %s: %s" % (result.code, label))
+            return GateResult(name, judged.status, time.monotonic() - started, judged.detail, "\n".join(logs))
         line = _pyright_summary(result.stdout + "\n" + result.stderr)
         details.append(line or label)
     return _pass(name, time.monotonic() - started, "; ".join(details))
@@ -1030,12 +1073,8 @@ def gate_dune() -> GateResult:
         [sys.executable, "-m", "tools.dune.check"],
         timeout=COMMAND_TIMEOUT_SECONDS,
     )
-    if result.timed_out:
-        return _fail(name, result.seconds, "timed out after %.0fs" % result.seconds, _command_log(result))
-    if result.code == 0:
-        detail = result.stdout.strip().splitlines()
-        return _pass(name, result.seconds, detail[-1] if detail else "dune check ok")
-    return _fail(name, result.seconds, "dune check failed", _command_log(result))
+    lines = result.stdout.strip().splitlines()
+    return _judge_command(name, result, lines[-1] if lines else "dune check ok", "dune check failed")
 
 
 def gate_fast_shard() -> GateResult:
@@ -1044,22 +1083,31 @@ def gate_fast_shard() -> GateResult:
         [sys.executable, str(REPO_ROOT / "testing" / "run_test_shard.py"), "fast"],
         timeout=FAST_SHARD_TIMEOUT_SECONDS,
     )
-    if result.timed_out:
-        return _fail(name, result.seconds, "timed out after %.0fs" % result.seconds, _command_log(result))
-    summary, counts = _pytest_counts(result.stdout + "\n" + result.stderr)
-    if result.code == 0:
-        return _pass(name, result.seconds, summary or "fast shard exit 0")
-    failed = counts.get("failed", 0) + counts.get("error", 0)
-    detail = summary or "fast shard exit %s" % result.code
-    if failed:
-        detail = summary or "%d failed" % failed
-    return _fail(name, result.seconds, detail, _command_log(result))
+    text = result.stdout + "\n" + result.stderr
+    # The shard is two pytest sessions. Add them so the floor sees every test.
+    totals: dict[str, int] = {}
+    for line in text.splitlines():
+        found, counts = _pytest_counts(line)
+        if found:
+            for key, value in counts.items():
+                totals[key] = totals.get(key, 0) + value
+    if totals and not result.timed_out and result.code == 0:
+        summary = ", ".join("%d %s" % (totals[k], k) for k in sorted(totals))
+        text = text + "\n" + summary + " in 0.0s"
+    status, detail = vo.classify_pytest(
+        result.code, text, timed_out=result.timed_out, floor=_gate_floor(name), stderr=result.stderr
+    )
+    if status == vo.PASS:
+        return _pass(name, result.seconds, detail)
+    if status == vo.UNVERIFIED:
+        return _unverified(name, detail, result.seconds, _command_log(result))
+    return GateResult(name, status, result.seconds, detail, _command_log(result))
 
 
 def gate_oracle() -> GateResult:
     missing = [name for name in ("uic", "rcc") if _resolved_qt_tool(name) is None]
     if missing:
-        return _fail("oracle", 0.0, "missing Qt tool: %s" % ", ".join(missing))
+        return _unverified("oracle", "missing Qt tool: %s" % ", ".join(missing))
     return _judge_pytest("oracle", _py311_pytest("oracle"), require_pass=True)
 
 
@@ -1143,9 +1191,16 @@ def gate_pg93() -> GateResult:
     runtime = _runtime("CBCS_FORM_BUILDER_PY311", PY311_DEFAULT)
     if not _is_runtime(runtime):
         return _missing_runtime(name, 0.0, runtime)
+    preset = os.environ.get("CBCS_PG93_DSN", "").strip()
+    if preset:
+        # The caller owns this database. Run the tests against it, start nothing.
+        result = _pytest_in_runtime(
+            runtime, "py311", "pg93", extra_paths=(_pgtest_vendor(),), extra_env={"CBCS_PG93_DSN": preset}
+        )
+        return _judge_pytest(name, result, require_pass=True)
     unavailable = _docker_unavailable()
     if unavailable is not None:
-        return _fail(name, 0.0, unavailable)
+        return _unverified(name, "no pg93 database (%s); set CBCS_PG93_DSN or start docker" % unavailable)
     docker = _resolve_docker() or "docker"
     started = time.monotonic()
     container = ""
@@ -1209,22 +1264,27 @@ def gate_speed() -> GateResult:
     if not _is_runtime(runtime):
         return _missing_runtime(name, 0.0, runtime)
     script = REPO_ROOT / "tools" / "form_builder_speed.py"
-    result = _run_command(
-        [str(runtime), str(script), "--profile", "mac"],
-        env=_child_env({"PYTHONPATH": str(REPO_ROOT)}),
-        timeout=180,
-    )
-    if result.timed_out:
-        return _fail(name, result.seconds, "timed out after %.0fs" % result.seconds, _command_log(result))
-    text = result.stdout + "\n" + result.stderr
-    if result.code == 0 and "speed: PASS" in text:
-        return _pass(name, result.seconds, "full mac harness, 15 samples, forms 300/600/1000")
-    return _fail(
-        name,
-        result.seconds,
-        "speed harness exit %s" % result.code,
-        _command_log(result),
-    )
+    with tempfile.TemporaryDirectory(prefix="cbcs_speed_") as tmp:
+        report_path = Path(tmp) / "speed.json"
+        result = _run_command(
+            [str(runtime), str(script), "--profile", "mac", "--json", str(report_path)],
+            env=_child_env({"PYTHONPATH": str(REPO_ROOT)}),
+            timeout=180,
+        )
+        report = None
+        if report_path.is_file():
+            try:
+                report = json.loads(report_path.read_text(encoding="utf-8"))
+            except ValueError:
+                report = None
+    if result.timed_out or result.code in (127,) or result.code < 0 or result.code >= 128 or report is None:
+        return _judge_command(name, result, "", "speed harness exit %s without a report" % result.code)
+    status, detail = vo.classify_speed(report)
+    if status == vo.PASS:
+        return _pass(name, result.seconds, "full mac harness, 15 samples, forms 300/600/1000; %s" % detail)
+    if status == vo.UNVERIFIED:
+        return _unverified(name, detail, result.seconds, _command_log(result))
+    return GateResult(name, status, result.seconds, detail, _command_log(result))
 
 
 def _format_load() -> str:

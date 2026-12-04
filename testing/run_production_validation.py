@@ -6,10 +6,18 @@ Integrates existing repository tooling (`package.py`, `tools.dune.check`,
 ChoreBoy VM verification via `cbfarm-mcp-call`.
 
 Classifications (never reports `pass` when an environment was not exercised):
-  - pass        : executed and verified against acceptance assertions
-  - fail        : executed and failed one or more assertions
-  - blocked     : could not execute (missing cbfarm lease, host, or tool)
-  - unsupported : feature/check intentionally not supported on this runtime
+  - pass           : executed and verified against acceptance assertions
+  - fail           : executed and failed one or more assertions
+  - timeout        : the command ran out of time
+  - crash          : killed by a signal, or exited without a result
+  - missing        : a suite collected nothing or fewer tests than its recorded floor
+  - budget         : a speed row is over its absolute cap
+  - warnings       : passed but product code emitted warnings (see validation_outcomes)
+  - blocked        : could not execute (missing cbfarm lease, host, or tool)
+  - unverified     : the runtime cannot run it (no pg93, no display, missing module)
+  - unsupported    : like unverified; reported as not verified
+  - not_applicable : the product intentionally does not support the check on this runtime
+The overall result is `pass` only when every gate is `pass` or `not_applicable`.
 
 Example usage:
   # Local static + reproducible cp39 package build check (marks VM lanes blocked)
@@ -41,6 +49,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from testing import validation_outcomes as vo  # noqa: E402
+
+# Overall verdicts, worst first. Only ``pass`` and ``not_applicable`` gates leave the result green.
+_OVERALL_ORDER = (
+    "crash", "timeout", "fail", "budget", "missing", "blocked", "unverified", "unsupported", "warnings",
+)
+
 DEFAULT_ARCHIVE_PASSWORD = b"rsd"
 MAX_ARCHIVE_BYTES = 15 * 1024 * 1024
 REQUIRED_HELPERS = (
@@ -67,7 +85,7 @@ class GateOutcome:
     gate_id: str
     category: str
     target: str
-    status: str  # pass | fail | blocked | unsupported
+    status: str  # see the module docstring
     elapsed_s: float
     summary: str
     details: Dict[str, Any] = field(default_factory=dict)
@@ -236,23 +254,30 @@ def _run_local_cmd(gate_id: str, cmd: Sequence[str], timeout_s: int = 180) -> Ga
             gate_id,
             "local",
             "host",
-            "fail",
+            "timeout",
             round(time.perf_counter() - t0, 2),
             "timed out after %ds" % timeout_s,
         )
     elapsed = round(time.perf_counter() - t0, 2)
     tail = "\n".join((proc.stdout + "\n" + proc.stderr).strip().splitlines()[-12:])
-    if proc.returncode == 0:
+    return _local_outcome(gate_id, proc.returncode, elapsed, tail)
+
+
+def _local_outcome(gate_id: str, returncode: int, elapsed: float, tail: str) -> GateOutcome:
+    """Map a local command's exit code to a status.
+
+    ``run_form_builder_checks.py`` exits 3 when nothing failed but a gate was
+    unverified or raised warnings. Its own output says which, in ``tail``.
+    """
+    details = {"returncode": returncode, "tail": tail}
+    if returncode == 0:
         return GateOutcome(gate_id, "local", "host", "pass", elapsed, "passed", {"tail": tail})
-    return GateOutcome(
-        gate_id,
-        "local",
-        "host",
-        "fail",
-        elapsed,
-        "exit %d" % proc.returncode,
-        {"returncode": proc.returncode, "tail": tail},
-    )
+    if returncode == 3:
+        status = "warnings" if "warnings" in tail and "unverified" not in tail else "unverified"
+        return GateOutcome(gate_id, "local", "host", status, elapsed, "not verified (exit 3)", details)
+    if returncode < 0 or returncode >= 128:
+        return GateOutcome(gate_id, "local", "host", "crash", elapsed, "killed by signal (exit %d)" % returncode, details)
+    return GateOutcome(gate_id, "local", "host", "fail", elapsed, "exit %d" % returncode, details)
 
 
 def _is_elf64_x86_64(header: bytes) -> bool:
@@ -771,7 +796,7 @@ def main() -> int:
     else:
         result["checks"].append({
             "id": "form_builder_and_generated_app",
-            "status": "unsupported",
+            "status": "not_applicable",
             "elapsed_ms": 0.0,
             "detail": {"reason": "Form Builder requires PySide6 (FreeCAD 1.1+); intentionally disabled on ChoreBoy V6.5 PySide2"},
         })
@@ -809,6 +834,20 @@ if __name__ == "__main__":
     sys.stderr.flush()
     os._exit(rc)
 '''
+
+
+def _speed_status(report: Dict[str, Any]) -> Tuple[str, str]:
+    """Speed rows over their caps are `budget`; unmeasured rows are `unverified`."""
+    return vo.classify_speed(report)
+
+
+def _overall(counts: Dict[str, int]) -> str:
+    for status in _OVERALL_ORDER:
+        if counts.get(status, 0) > 0:
+            return status
+    if counts.get("pass", 0) == 0:
+        return "unverified"
+    return "pass"
 
 
 def _run_remote_target_gate(
@@ -926,7 +965,7 @@ def _run_remote_target_gate(
                     target=target,
                     status=str(item["status"]),
                     elapsed_s=round(float(item.get("elapsed_ms", 0.0)) / 1000.0, 2),
-                    summary=str(item.get("error") or "verified" if item["status"] != "unsupported" else item.get("detail", {}).get("reason", "unsupported")),
+                    summary=str(item.get("error") or "verified" if item["status"] not in ("unsupported", "not_applicable") else item.get("detail", {}).get("reason", item["status"])),
                     details={"provenance": guest.get("provenance", {}), "detail": item.get("detail", {})},
                     screenshots=pulled_shots if item["id"] in ("ide_e2e_smoke", "form_builder_and_generated_app") else [],
                 )
@@ -989,9 +1028,9 @@ def _run_remote_target_gate(
                         "target.exp.form_builder_speed",
                         "performance",
                         "exp",
-                        "pass" if sp_data.get("ok") else "fail",
+                        _speed_status(sp_data)[0],
                         round(time.perf_counter() - t_sp, 2),
-                        "%d rows (ok=%s)" % (len(sp_data.get("rows", [])), sp_data.get("ok")),
+                        "%d rows: %s" % (len(sp_data.get("rows", [])), _speed_status(sp_data)[1]),
                         {
                             "json_path": str(sp_local),
                             "load_start": load_s.group(1) if load_s else sp_data.get("load_start"),
@@ -1032,8 +1071,11 @@ def _format_markdown(report: Dict[str, Any]) -> str:
     counts = report["summary"]["counts"]
     lines.extend([
         "",
-        "**Summary:** pass=%d, fail=%d, blocked=%d, unsupported=%d (overall=%s)"
-        % (counts["pass"], counts["fail"], counts["blocked"], counts["unsupported"], report["summary"]["overall"]),
+        "**Summary:** %s (overall=%s)"
+        % (
+            ", ".join("%s=%d" % (key, counts[key]) for key in sorted(counts) if counts[key]) or "no gates ran",
+            report["summary"]["overall"],
+        ),
         "",
     ])
     return "\n".join(lines)
@@ -1103,12 +1145,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     counts = {"pass": 0, "fail": 0, "blocked": 0, "unsupported": 0}
     for g in outcomes:
         counts[g.status] = counts.get(g.status, 0) + 1
-    if counts["fail"] > 0:
-        overall = "fail"
-    elif counts["blocked"] > 0:
-        overall = "blocked"
-    else:
-        overall = "pass"
+    overall = _overall(counts)
 
     report = {
         "provenance": {
@@ -1130,11 +1167,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     md_text = _format_markdown(report)
     (args.output_dir / "production_validation_report.md").write_text(md_text, encoding="utf-8")
     sys.stdout.write(md_text)
-    if counts["fail"] > 0:
+    hard = ("fail", "timeout", "crash", "missing", "budget")
+    if any(counts.get(key, 0) > 0 for key in hard):
         return 1
     if args.strict_blocked and counts["blocked"] > 0:
         return 2
-    return 0
+    # Anything short of a verified pass is not a green gate for a caller that checks the exit code.
+    return 0 if overall == "pass" else 3
 
 
 if __name__ == "__main__":

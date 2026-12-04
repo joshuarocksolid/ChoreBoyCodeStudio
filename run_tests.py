@@ -31,6 +31,7 @@ from pathlib import Path
 
 import dev_launch_editor
 from app.run.runtime_launch import sanitize_apprun_child_env
+from testing.legacy_finder_shim import SHIM_SOURCE
 
 APPRUN = (
     os.environ.get("CBCS_APPRUN", "").strip()
@@ -161,8 +162,11 @@ def main() -> int:
         f"sys.path.insert(0, {entry!r});" for entry in reversed(_pythonpath_entries())
     )
 
+    # The shim lets pytest's importlib mode import conftest files under
+    # FreeCAD's meta-path finders that lack ``find_spec``.
     payload = (
-        "import sys, os;"
+        SHIM_SOURCE
+        + "import sys, os;"
         f"sys.path.insert(0, {repo_root_str!r});"
         f"sys.path.insert(0, {vendor_root!r});"
         f"{pg93_insert}"

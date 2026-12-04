@@ -1,0 +1,1389 @@
+{
+ "generated_for_branch": "eng/dplus-inv",
+ "selection": {
+  "gate": "testing/run_form_builder_checks.py TEST_PATHS with -m 'not oracle and not perf and not performance and not soak and not pg93'",
+  "complete": "tests/ (and tests/form_builder) with no marker expression",
+  "runtimes": "py311 = /Applications/FreeCAD.app python 3.11 + vendor_py311 (PySide6); py39 = ~/opt/freecad/AppRun + vendor_py39"
+ },
+ "programs": {
+  "base": {
+   "sha": "7f229da5",
+   "note": "pre-program base",
+   "collected": {
+    "unit311": {
+     "nodes": 4958,
+     "collection_errors": [],
+     "summary": "4958/5463 tests collected (505 deselected) in 55.88s"
+    },
+    "fball311": {
+     "nodes": 5182,
+     "collection_errors": [],
+     "summary": "5182 tests collected in 43.23s"
+    },
+    "testsall311": {
+     "nodes": 8361,
+     "collection_errors": [
+      "ERROR tests/integration/performance/test_team_sync_budgets.py",
+      "ERROR tests/unit/features/team_sync/test_api_parity.py",
+      "ERROR tests/unit/features/team_sync/test_bundles.py",
+      "ERROR tests/unit/features/team_sync/test_combine.py",
+      "ERROR tests/unit/features/team_sync/test_defects.py",
+      "ERROR tests/unit/features/team_sync/test_end_to_end.py",
+      "ERROR tests/unit/features/team_sync/test_mailbox.py",
+      "ERROR tests/unit/features/team_sync/test_shop_day_fixes.py",
+      "ERROR tests/unit/features/team_sync/ui/test_real_flow.py"
+     ],
+     "summary": "8361 tests collected, 9 errors in 38.55s"
+    }
+   },
+   "marker_counts_tests_tree": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 31,
+    "performance": 13
+   },
+   "marker_counts_form_builder": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 4
+   }
+  },
+  "A": {
+   "sha": "1015b9c8",
+   "note": "Program A head (last form-builder foundation/test commit before B perf-only work)",
+   "collected": {
+    "unit311": {
+     "nodes": 4960,
+     "collection_errors": [],
+     "summary": "4960/5465 tests collected (505 deselected) in 149.15s (0:02:29)"
+    },
+    "fball311": {
+     "nodes": 5184,
+     "collection_errors": [],
+     "summary": "5184 tests collected in 206.51s (0:03:26)"
+    },
+    "testsall311": {
+     "nodes": 8368,
+     "collection_errors": [
+      "ERROR tests/integration/performance/test_team_sync_budgets.py",
+      "ERROR tests/unit/features/team_sync/test_api_parity.py",
+      "ERROR tests/unit/features/team_sync/test_bundles.py",
+      "ERROR tests/unit/features/team_sync/test_combine.py",
+      "ERROR tests/unit/features/team_sync/test_defects.py",
+      "ERROR tests/unit/features/team_sync/test_end_to_end.py",
+      "ERROR tests/unit/features/team_sync/test_mailbox.py",
+      "ERROR tests/unit/features/team_sync/test_shop_day_fixes.py",
+      "ERROR tests/unit/features/team_sync/ui/test_real_flow.py"
+     ],
+     "summary": "8368 tests collected, 9 errors in 97.21s (0:01:37)"
+    },
+    "unit39": {
+     "nodes": 4960,
+     "collection_errors": [],
+     "summary": "4960/5465 tests collected (505 deselected) in 29.45s"
+    },
+    "testsall39": {
+     "nodes": 8417,
+     "collection_errors": [],
+     "summary": "8417 tests collected in 61.53s (0:01:01)"
+    }
+   },
+   "marker_counts_tests_tree": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 31,
+    "performance": 13
+   },
+   "marker_counts_form_builder": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 4
+   }
+  },
+  "B": {
+   "sha": "dfeba919",
+   "note": "Program B head (perf/startup + packaging fixes)",
+   "collected": {
+    "unit311": {
+     "nodes": 4962,
+     "collection_errors": [],
+     "summary": "4962/5467 tests collected (505 deselected) in 33.00s"
+    },
+    "fball311": {
+     "nodes": 5186,
+     "collection_errors": [],
+     "summary": "5186 tests collected in 30.01s"
+    },
+    "testsall311": {
+     "nodes": 8373,
+     "collection_errors": [
+      "ERROR tests/integration/performance/test_team_sync_budgets.py",
+      "ERROR tests/unit/features/team_sync/test_api_parity.py",
+      "ERROR tests/unit/features/team_sync/test_bundles.py",
+      "ERROR tests/unit/features/team_sync/test_combine.py",
+      "ERROR tests/unit/features/team_sync/test_defects.py",
+      "ERROR tests/unit/features/team_sync/test_end_to_end.py",
+      "ERROR tests/unit/features/team_sync/test_mailbox.py",
+      "ERROR tests/unit/features/team_sync/test_shop_day_fixes.py",
+      "ERROR tests/unit/features/team_sync/ui/test_real_flow.py"
+     ],
+     "summary": "8373 tests collected, 9 errors in 95.00s (0:01:34)"
+    }
+   },
+   "marker_counts_tests_tree": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 31,
+    "performance": 13
+   },
+   "marker_counts_form_builder": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 4
+   }
+  },
+  "C": {
+   "sha": "7f87654f",
+   "note": "Program C head (perf convergence + validation gate)",
+   "collected": {
+    "unit311": {
+     "nodes": 4974,
+     "collection_errors": [],
+     "summary": "4974/5479 tests collected (505 deselected) in 48.96s"
+    },
+    "unit39": {
+     "nodes": 4974,
+     "collection_errors": [],
+     "summary": "4974/5479 tests collected (505 deselected) in 50.46s"
+    },
+    "fball311": {
+     "nodes": 5198,
+     "collection_errors": [],
+     "summary": "5198 tests collected in 33.02s"
+    },
+    "testsall311": {
+     "nodes": 8392,
+     "collection_errors": [
+      "ERROR tests/integration/performance/test_team_sync_budgets.py",
+      "ERROR tests/unit/features/team_sync/test_api_parity.py",
+      "ERROR tests/unit/features/team_sync/test_bundles.py",
+      "ERROR tests/unit/features/team_sync/test_combine.py",
+      "ERROR tests/unit/features/team_sync/test_defects.py",
+      "ERROR tests/unit/features/team_sync/test_end_to_end.py",
+      "ERROR tests/unit/features/team_sync/test_mailbox.py",
+      "ERROR tests/unit/features/team_sync/test_shop_day_fixes.py",
+      "ERROR tests/unit/features/team_sync/ui/test_real_flow.py"
+     ],
+     "summary": "8392 tests collected, 9 errors in 48.97s"
+    }
+   },
+   "marker_counts_tests_tree": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 31,
+    "performance": 13
+   },
+   "marker_counts_form_builder": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 83,
+    "slow": 4
+   }
+  },
+  "D": {
+   "sha": "596f97aa",
+   "note": "Program D head",
+   "collected": {
+    "unit311": {
+     "nodes": 5017,
+     "collection_errors": [],
+     "summary": "5017/5530 tests collected (513 deselected) in 35.04s"
+    },
+    "unit39": {
+     "nodes": 5017,
+     "collection_errors": [],
+     "summary": "5017/5530 tests collected (513 deselected) in 34.49s"
+    },
+    "fball311": {
+     "nodes": 5249,
+     "collection_errors": [],
+     "summary": "5249 tests collected in 37.87s"
+    },
+    "testsall311": {
+     "nodes": 8443,
+     "collection_errors": [
+      "ERROR tests/integration/performance/test_team_sync_budgets.py",
+      "ERROR tests/unit/features/team_sync/test_api_parity.py",
+      "ERROR tests/unit/features/team_sync/test_bundles.py",
+      "ERROR tests/unit/features/team_sync/test_combine.py",
+      "ERROR tests/unit/features/team_sync/test_defects.py",
+      "ERROR tests/unit/features/team_sync/test_end_to_end.py",
+      "ERROR tests/unit/features/team_sync/test_mailbox.py",
+      "ERROR tests/unit/features/team_sync/test_shop_day_fixes.py",
+      "ERROR tests/unit/features/team_sync/ui/test_real_flow.py"
+     ],
+     "summary": "8443 tests collected, 9 errors in 74.17s (0:01:14)"
+    },
+    "testsall39": {
+     "nodes": 8492,
+     "collection_errors": [],
+     "summary": "8492 tests collected in 41.62s"
+    }
+   },
+   "marker_counts_tests_tree": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 91,
+    "slow": 32,
+    "performance": 13
+   },
+   "marker_counts_form_builder": {
+    "oracle": 395,
+    "soak": 2,
+    "perf": 25,
+    "pg93": 91,
+    "slow": 5
+   }
+  }
+ },
+ "commit_timeline": [
+  {
+   "sha": "61e8959c",
+   "line": "2026-12-02 fix(recents): don't crash when a recent project's drive is unmounted (#232)",
+   "gate_selected_unit311": 4959
+  },
+  {
+   "sha": "f7778a16",
+   "line": "2026-12-02 fix: stage form-builder helpers, fix ColorEditor/preview-style/pyright/QSS defects",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "58b9585c",
+   "line": "2026-12-02 fix: unify runtime resolution, isolate Team Sync state_root, and harden Jedi cache",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "66dcf6df",
+   "line": "2026-12-02 fix: eliminate closed-tab CodeEditorWidget memory leak and stale summary retention",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "e93d9773",
+   "line": "2026-12-02 refactor(form_builder): decompose 4,026-LOC workbench.py into toolbar, outline_pane, and workbench",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "612c3f38",
+   "line": "2026-12-02 fix(test): use current UTC timestamp in from_table fixtures to avoid FB310 calendar drift",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "2d75547c",
+   "line": "2026-12-02 perf: defer startup imports across form builder, packaging, tooling, and speed up console streaming",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "f1fbeef6",
+   "line": "2026-12-02 perf: lazy file-type icons, color-keyed icon cache reuse, deferred popup/banner theming, and outlin",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "8bcccc00",
+   "line": "2026-12-02 perf(form_builder): O(1) incremental spoken-name cache, connection/tabstops check bypass, and overl",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "bba3c411",
+   "line": "2026-12-02 fix(ui): render real SVG checkbox checkmarks and combo chevrons, align zoom/status menus, and paint",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "1015b9c8",
+   "line": "2026-12-02 test: parallelize form-builder unit shards and harden spoken-name and checkbox guards",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "728abb45",
+   "line": "2026-12-02 fix: harden ChoreBoy V6.5/FreeCAD 1.1 packaging, tab drag, Team Sync, AppArmor audit, and cross-run",
+   "gate_selected_unit311": 4960
+  },
+  {
+   "sha": "4fcd31ff",
+   "line": "2026-12-02 fix: keep QTableView headers synced when loading or restoring detail lines",
+   "gate_selected_unit311": 4961
+  },
+  {
+   "sha": "6da6b66c",
+   "line": "2026-12-02 perf: measure cheap diagnostics, full form open, and preview cold/warm rows in speed harness",
+   "gate_selected_unit311": 4961
+  },
+  {
+   "sha": "dfeba919",
+   "line": "2026-12-02 fix: release FormSurface return-from-code hook and picture-drop stop entry on close",
+   "gate_selected_unit311": 4962
+  },
+  {
+   "sha": "1df45c50",
+   "line": "2026-12-02 feat: add permanent ChoreBoy production validation quality gate",
+   "gate_selected_unit311": 4962
+  },
+  {
+   "sha": "c5b580f1",
+   "line": "2026-12-02 perf(form_builder): route PreviewControl through incremental UpdateForm patches with layout/reset s",
+   "gate_selected_unit311": 4968
+  },
+  {
+   "sha": "fc3f751b",
+   "line": "2026-12-02 perf(codegen,code_view,treesitter): accelerate codegen and incremental code refresh",
+   "gate_selected_unit311": 4972
+  },
+  {
+   "sha": "3f783bd2",
+   "line": "2026-12-02 perf(shell,plugins,diagnostics): prioritize background tasks, dedupe tab lints, and yield during ty",
+   "gate_selected_unit311": 4972
+  },
+  {
+   "sha": "d8635b2e",
+   "line": "2026-12-02 perf(form_builder): converge inspector, canvas overlays, and item editors to eliminate all budget o",
+   "gate_selected_unit311": 4972
+  },
+  {
+   "sha": "0016769f",
+   "line": "2026-12-02 perf(startup,form_builder): defer feature engine imports and fix FormSurface disposal",
+   "gate_selected_unit311": 4974
+  },
+  {
+   "sha": "c8780c05",
+   "line": "2026-12-02 perf(shell,search): batch RunLogPanel with hysteresis trim, prefilter search, defer hidden panels",
+   "gate_selected_unit311": 4974
+  },
+  {
+   "sha": "7f87654f",
+   "line": "2026-12-02 test(form_builder): resolve QtWidgets symbols cleanly under pyrightconfig.tests.json",
+   "gate_selected_unit311": 4974
+  },
+  {
+   "sha": "500b524b",
+   "line": "2026-12-03 fix(form_builder): restore eject codegen, behavior tab order, and test hygiene after Program C",
+   "gate_selected_unit311": 4974
+  },
+  {
+   "sha": "f65daeaa",
+   "line": "2026-12-03 fix(form_builder): fix data codegen, widget bounds, list lookup filters, and openForm windows",
+   "gate_selected_unit311": 4982
+  },
+  {
+   "sha": "b23c33ce",
+   "line": "2026-12-03 fix(form_builder): harden database connection recovery, password retry, and PG schema probing",
+   "gate_selected_unit311": 4988
+  },
+  {
+   "sha": "f9ed7411",
+   "line": "2026-12-03 fix(form_builder): fix QAction steps crash, InsertFormRow(QLabel), qrc imports, and Data UI panels",
+   "gate_selected_unit311": 4992
+  },
+  {
+   "sha": "a428f809",
+   "line": "2026-12-03 refactor(form_builder): consolidate data expander helpers and add challenge corpus and adversarial ",
+   "gate_selected_unit311": 5015
+  },
+  {
+   "sha": "ddf7c11e",
+   "line": "2026-12-03 fix(form_builder): guard SIGPIPE on AppRun PG, disposed OutlinePane focus, and workbench DataPanel ",
+   "gate_selected_unit311": 5017
+  },
+  {
+   "sha": "596f97aa",
+   "line": "2026-12-03 fix(form_builder): use default_chrome tokens in data_panel chrome to satisfy no-hex law",
+   "gate_selected_unit311": 5017
+  }
+ ],
+ "diffs": {
+  "base_A": {
+   "A_unit": 4958,
+   "D_unit": 4960,
+   "removed_total": 0,
+   "added_total": 2,
+   "removed_by_class": {},
+   "added_by_class": {
+    "new_test_in_existing_file": 2
+   },
+   "from": "7f229da5",
+   "to": "1015b9c8",
+   "removed": [],
+   "added_by_commit": {
+    "f7778a16": 2
+   },
+   "added": [
+    {
+     "id": "tests/form_builder/inspector/test_m4_visual.py::test_color_picker_live_update_refreshes_summary_swatch_without_error",
+     "cls": "new_test_in_existing_file",
+     "commit": "f7778a16"
+    },
+    {
+     "id": "tests/form_builder/preview/test_m5_5a_child.py::test_child_reports_applied_style_name_even_when_app_stylesheet_is_active",
+     "cls": "new_test_in_existing_file",
+     "commit": "f7778a16"
+    }
+   ]
+  },
+  "A_B": {
+   "A_unit": 4960,
+   "D_unit": 4962,
+   "removed_total": 0,
+   "added_total": 2,
+   "removed_by_class": {},
+   "added_by_class": {
+    "new_test_in_existing_file": 2
+   },
+   "from": "1015b9c8",
+   "to": "dfeba919",
+   "removed": [],
+   "added_by_commit": {
+    "4fcd31ff": 1,
+    "dfeba919": 1
+   },
+   "added": [
+    {
+     "id": "tests/form_builder/engine/test_m8_3b_lines.py::test_loaded_lines_are_visible_in_table_view_header",
+     "cls": "new_test_in_existing_file",
+     "commit": "4fcd31ff"
+    },
+    {
+     "id": "tests/form_builder/test_m6_0s_seams.py::test_release_clears_host_return_from_code_and_allows_gc",
+     "cls": "new_test_in_existing_file",
+     "commit": "dfeba919"
+    }
+   ]
+  },
+  "B_C": {
+   "A_unit": 4962,
+   "D_unit": 4974,
+   "removed_total": 0,
+   "added_total": 12,
+   "removed_by_class": {},
+   "added_by_class": {
+    "new_file": 12
+   },
+   "from": "dfeba919",
+   "to": "7f87654f",
+   "removed": [],
+   "added_by_commit": {
+    "0016769f": 2,
+    "c5b580f1": 6,
+    "fc3f751b": 4
+   },
+   "added": [
+    {
+     "id": "tests/form_builder/integration/test_surface_disposal_and_startup.py::test_edited_form_surfaces_dispose_completely_on_tab_close",
+     "cls": "new_file",
+     "commit": "0016769f"
+    },
+    {
+     "id": "tests/form_builder/integration/test_surface_disposal_and_startup.py::test_team_sync_install_defers_service_module_import",
+     "cls": "new_file",
+     "commit": "0016769f"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_differential_incremental_update_matches_fresh_load_form",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_director_coalesces_consecutive_update_forms_without_dropping_patches",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_end_to_end_preview_control_uses_update_form_and_falls_back_on_crash",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_layout_patch_and_update_form_protocol_round_trip",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_planner_produces_update_for_properties_and_layouts_and_rejects_structural",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_planner_try_mode_allows_cosmetic_and_blocks_logic_or_formula_value",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_code_index_incremental_reuse_and_structural_rebuild",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_code_view_panel_incremental_patch_preserves_exact_text_and_scroll",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_codegen_fast_literal_and_name_helpers_match_contract",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_highlighter_chunked_unsignaled_edit_span_matches_exact_diff",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    }
+   ]
+  },
+  "C_D": {
+   "A_unit": 4974,
+   "D_unit": 5017,
+   "removed_total": 0,
+   "added_total": 43,
+   "removed_by_class": {},
+   "added_by_class": {
+    "new_file": 43
+   },
+   "from": "7f87654f",
+   "to": "596f97aa",
+   "removed": [],
+   "added_by_commit": {
+    "a428f809": 24,
+    "f9ed7411": 4,
+    "f65daeaa": 8,
+    "b23c33ce": 7
+   },
+   "added": [
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_a-Invoice & Order Management-build_app_a-verify_app_a-14]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_b-Inventory Management-build_app_b-verify_app_b-9]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_c-Manufacturing Work Orders-build_app_c-verify_app_c-9]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_d-Advanced Desktop UI-build_app_d-verify_app_d-8]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[   \\n\\t  ]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<?xml version='1.0'?><ui version='4.0'><class>Empty</class></ui>]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<?xml version='1.0'?><ui version='4.0'><widget class='QWidget' name='A'><widget class='QWidget' name='B']",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<notaui><child/></notaui>]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<ui version='4.0'><widget]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[\\x00\\xff\\xfe<ui/>]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_failed_commands_leave_document_and_history_byte_identical",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_mid_transaction_db_failure_rolls_back_and_preserves_ui",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[101]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[202]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[303]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[404]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[505]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_stale_external_change_and_hand_edit_backup_diagnostics",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_unknown_xml_tags_and_custom_attributes_round_trip_losslessly",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_insert_form_row_places_qlabel_in_field_column_without_conflict",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_inspector_data_tab_and_left_data_panel_use_scroll_areas_and_theme_buttons",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_saved_project_form_with_qrc_imports_standalone_from_project_root",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_steps_expander_emits_qaction_triggered_and_button_clicked_without_keyerror",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_bound_plain_text_edit_reads_and_writes_without_settext_crash",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_field_spec_sets_wide_numeric_bounds_and_calendar_popup",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_formula_env_infers_numeric_kind_for_formatted_qlabel",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_iso_timestamp_normalization_and_formatted_decimal_parse",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_lines_sheet_guess_position_never_picks_primary_key",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_list_source_supports_lookup_filter_combo_and_read_only_table",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_open_form_window_mode_uses_top_level_flag_retains_ref_and_refreshes_on_close",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_record_new_applies_cbcs_default_and_stays_clean",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_catalog_read_postgres_qualifies_non_public_schema_row_probe",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_closed_pg_connection_is_evicted_on_open_connection",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_dropped_connection_in_work_does_not_mask_error_and_reconnects_cleanly",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_guard_sigpipe_ignores_sig_dfl_but_preserves_custom_handler",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_sqlite_sets_busy_timeout_and_foreign_keys",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_stale_stored_machine_password_is_evicted_on_auth_failure",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_wrong_password_is_not_cached_or_stored_and_retry_succeeds",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_200_cycle_form_surface_open_edit_close_retention_soak",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_differential_incremental_realizer_matches_fresh_full_rebuild",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_outline_pane_focus_in_after_session_dispose_does_not_raise",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_rapid_mode_switching_and_close_during_pending_work",
+     "cls": "new_file",
+     "commit": "a428f809"
+    }
+   ]
+  },
+  "AD": {
+   "A_unit": 4960,
+   "D_unit": 5017,
+   "removed_total": 0,
+   "added_total": 57,
+   "removed_by_class": {},
+   "added_by_class": {
+    "new_file": 55,
+    "new_test_in_existing_file": 2
+   },
+   "from": "1015b9c8",
+   "to": "596f97aa",
+   "removed": [],
+   "added_by_commit": {
+    "a428f809": 24,
+    "4fcd31ff": 1,
+    "f9ed7411": 4,
+    "f65daeaa": 8,
+    "b23c33ce": 7,
+    "0016769f": 2,
+    "c5b580f1": 6,
+    "fc3f751b": 4,
+    "dfeba919": 1
+   },
+   "added": [
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_a-Invoice & Order Management-build_app_a-verify_app_a-14]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_b-Inventory Management-build_app_b-verify_app_b-9]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_c-Manufacturing Work Orders-build_app_c-verify_app_c-9]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/challenge_apps/test_challenge_corpus.py::test_challenge_app_builds_and_runs_standalone[app_d-Advanced Desktop UI-build_app_d-verify_app_d-8]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_m8_3b_lines.py::test_loaded_lines_are_visible_in_table_view_header",
+     "cls": "new_test_in_existing_file",
+     "commit": "4fcd31ff"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[   \\n\\t  ]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<?xml version='1.0'?><ui version='4.0'><class>Empty</class></ui>]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<?xml version='1.0'?><ui version='4.0'><widget class='QWidget' name='A'><widget class='QWidget' name='B']",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<notaui><child/></notaui>]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[<ui version='4.0'><widget]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[\\x00\\xff\\xfe<ui/>]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_corrupt_and_malformed_ui_payloads_fail_cleanly_with_ui_read_error[]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_failed_commands_leave_document_and_history_byte_identical",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_mid_transaction_db_failure_rolls_back_and_preserves_ui",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[101]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[202]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[303]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[404]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_seeded_randomized_editing_undo_redo_lossless_and_differential_codegen[505]",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_stale_external_change_and_hand_edit_backup_diagnostics",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_adversarial.py::test_unknown_xml_tags_and_custom_attributes_round_trip_losslessly",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_insert_form_row_places_qlabel_in_field_column_without_conflict",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_inspector_data_tab_and_left_data_panel_use_scroll_areas_and_theme_buttons",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_saved_project_form_with_qrc_imports_standalone_from_project_root",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_canvas_ui.py::test_steps_expander_emits_qaction_triggered_and_button_clicked_without_keyerror",
+     "cls": "new_file",
+     "commit": "f9ed7411"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_bound_plain_text_edit_reads_and_writes_without_settext_crash",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_field_spec_sets_wide_numeric_bounds_and_calendar_popup",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_formula_env_infers_numeric_kind_for_formatted_qlabel",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_iso_timestamp_normalization_and_formatted_decimal_parse",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_lines_sheet_guess_position_never_picks_primary_key",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_list_source_supports_lookup_filter_combo_and_read_only_table",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_open_form_window_mode_uses_top_level_flag_retains_ref_and_refreshes_on_close",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_data_codegen.py::test_record_new_applies_cbcs_default_and_stays_clean",
+     "cls": "new_file",
+     "commit": "f65daeaa"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_catalog_read_postgres_qualifies_non_public_schema_row_probe",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_closed_pg_connection_is_evicted_on_open_connection",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_dropped_connection_in_work_does_not_mask_error_and_reconnects_cleanly",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_guard_sigpipe_ignores_sig_dfl_but_preserves_custom_handler",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_sqlite_sets_busy_timeout_and_foreign_keys",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_stale_stored_machine_password_is_evicted_on_auth_failure",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/engine/test_program_d_db_resilience.py::test_wrong_password_is_not_cached_or_stored_and_retry_succeeds",
+     "cls": "new_file",
+     "commit": "b23c33ce"
+    },
+    {
+     "id": "tests/form_builder/integration/test_surface_disposal_and_startup.py::test_edited_form_surfaces_dispose_completely_on_tab_close",
+     "cls": "new_file",
+     "commit": "0016769f"
+    },
+    {
+     "id": "tests/form_builder/integration/test_surface_disposal_and_startup.py::test_team_sync_install_defers_service_module_import",
+     "cls": "new_file",
+     "commit": "0016769f"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_differential_incremental_update_matches_fresh_load_form",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_director_coalesces_consecutive_update_forms_without_dropping_patches",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_end_to_end_preview_control_uses_update_form_and_falls_back_on_crash",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_layout_patch_and_update_form_protocol_round_trip",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_planner_produces_update_for_properties_and_layouts_and_rejects_structural",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/preview/test_incremental_preview.py::test_planner_try_mode_allows_cosmetic_and_blocks_logic_or_formula_value",
+     "cls": "new_file",
+     "commit": "c5b580f1"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_code_index_incremental_reuse_and_structural_rebuild",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_code_view_panel_incremental_patch_preserves_exact_text_and_scroll",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_codegen_fast_literal_and_name_helpers_match_contract",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_code_view_incremental.py::test_highlighter_chunked_unsignaled_edit_span_matches_exact_diff",
+     "cls": "new_file",
+     "commit": "fc3f751b"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_200_cycle_form_surface_open_edit_close_retention_soak",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_differential_incremental_realizer_matches_fresh_full_rebuild",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_outline_pane_focus_in_after_session_dispose_does_not_raise",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/qtside/test_program_d_resilience.py::test_rapid_mode_switching_and_close_during_pending_work",
+     "cls": "new_file",
+     "commit": "a428f809"
+    },
+    {
+     "id": "tests/form_builder/test_m6_0s_seams.py::test_release_clears_host_return_from_code_and_allows_gc",
+     "cls": "new_test_in_existing_file",
+     "commit": "dfeba919"
+    }
+   ]
+  }
+ },
+ "execution_at_D": {
+  "unit-py311": {
+   "totals": {
+    "passed": 4957,
+    "deselected": 513,
+    "xfailed": 3,
+    "skipped": 54,
+    "failed": 3
+   },
+   "skips": {
+    "CBCS_FB_SCREENSHOT_DIR is not set": 33,
+    "persona walk; set CBCS_FB_WALK=1": 6,
+    "FreeCAD 1.1 python is not on this machine": 1,
+    "could not import 'tree_sitter': No module named 'tree_sitter._binding'": 1,
+    "PySide2 is not installed": 2,
+    "CBCS_FB_SCREENSHOT_DIR is unset": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write form-from-a-table screenshots": 1,
+    "pyside2 is not installed": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to grab form-builder screenshots": 3,
+    "pg8000 is not importable from this Python, so the placeholder scan is not run": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write the lines shots": 1,
+    "FreeCAD AppRun is not installed at /opt/freecad/AppRun": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write list screenshots": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write eject shots": 1
+   },
+   "failed": [
+    "tests/unit/features/form_builder/test_workbench.py::test_outline_selection_shows_on_the_inspector",
+    "tests/unit/features/form_builder/test_workbench.py::test_theme_screenshots",
+    "tests/unit/features/form_builder/test_workbench.py::test_insert_rail_opens_the_short_drawer"
+   ],
+   "crashed_files": [],
+   "timeouts": []
+  },
+  "unit-py39-pyside6": {
+   "totals": {
+    "failed": 20,
+    "passed": 4941,
+    "deselected": 513,
+    "xfailed": 3,
+    "skipped": 53
+   },
+   "skips": {
+    "CBCS_FB_SCREENSHOT_DIR is not set": 33,
+    "persona walk; set CBCS_FB_WALK=1": 6,
+    "FreeCAD 1.1 python is not on this machine": 1,
+    "could not import 'tree_sitter': No module named 'tree_sitter._binding'": 1,
+    "CBCS_FB_SCREENSHOT_DIR is unset": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write form-from-a-table screenshots": 1,
+    "sys.executable is /Users/local/opt/freecad/bin/freecadcmd, not a Python that runs scripts": 2,
+    "set CBCS_FB_SCREENSHOT_DIR to grab form-builder screenshots": 3,
+    "pg8000 is not importable from this Python, so the placeholder scan is not run": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write the lines shots": 1,
+    "FreeCAD AppRun is not installed at /opt/freecad/AppRun": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write list screenshots": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write eject shots": 1
+   },
+   "failed": [
+    "tests/form_builder/qtside/test_m7_5_geometry.py::test_builder_rows_do_not_overlap",
+    "tests/form_builder/qtside/test_m7_8b_geometry.py::test_read_as_text_paragraphs_do_not_overlap",
+    "tests/form_builder/engine/test_m8_6_helper.py::test_a_slow_helper_is_unreachable_and_the_tester_uses_the_host_sentence",
+    "tests/form_builder/engine/test_m8_6_helper.py::test_a_new_refresh_cancels_the_one_in_flight",
+    "tests/form_builder/engine/test_m8_6_helper.py::test_the_password_is_not_in_the_helper_command_or_environment",
+    "tests/form_builder/engine/test_m8_6_helper.py::test_a_bad_schema_payload_keeps_the_previous_file",
+    "tests/form_builder/qtside/test_m7_2b1_fx.py::test_wrapped_status_pushes_the_rows_below_it",
+    "tests/form_builder/qtside/test_form_shutdown.py::test_open_forms_shut_down_cleanly[quit]",
+    "tests/form_builder/qtside/test_form_shutdown.py::test_open_forms_shut_down_cleanly[editor]",
+    "tests/form_builder/qtside/test_form_shutdown.py::test_open_forms_shut_down_cleanly[discard]",
+    "tests/form_builder/qtside/test_m8_6_footer.py::test_a_failure_keeps_the_previous_day_and_the_reason",
+    "tests/form_builder/qtside/test_m8_6_footer.py::test_the_stale_label_uses_the_warning_token",
+    "tests/form_builder/qtside/test_m7_7_state_pack.py::test_state_rows_stay_packed_after_the_builder_closes",
+    "tests/form_builder/qtside/test_m7_3b_geometry.py::test_checks_page_and_offer_fit_the_inspector",
+    "tests/unit/features/form_builder/test_workbench.py::test_outline_selection_shows_on_the_inspector",
+    "tests/unit/features/form_builder/test_workbench.py::test_theme_screenshots",
+    "tests/unit/features/form_builder/test_workbench.py::test_insert_rail_opens_the_short_drawer",
+    "tests/form_builder/qtside/test_m5_8c_view_code_image.py::test_save_image_is_the_page_at_its_logical_size_on_a_200_percent_screen",
+    "tests/form_builder/qtside/test_m7_8a_geometry.py::test_rows_stay_inside_the_panel",
+    "tests/form_builder/qtside/test_m7_2b2_calculated.py::test_calculated_row_and_verb_formula_do_not_overlap"
+   ],
+   "crashed_files": [],
+   "timeouts": []
+  },
+  "gate_runner_run_1": [
+   {
+    "gate": "unit-py311",
+    "status": "crash",
+    "seconds": 154.66,
+    "detail": "a pytest shard exited without a summary",
+    "log_tail": "  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 362 in pytest_runtestloop\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 337 in _main\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 283 in wrap_session\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 330 in pytest_cmdline_main\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/config/__init__.py\", line 175 in main\n  File \"<string>\", line 11 in <module>\nExtension modules: shiboken6.Shiboken, PySide6.QtCore, PySide6.QtGui, PySide6.QtWidgets, PySide6.QtTest, PySide6.QtUiTools, PySide6.QtSvg (total: 7)\n=== shard 2 (exit -11, 154.2s) ===\n........................................................................ [  2%]\n........................................................................ [  5%]\n........................................................................ [  7%]\n........................................................................ [ 10%]\n........................................................................ [ 12%]\n........................................................................ [ 15%]\n........................................................................ [ 18%]\n........................................................................ [ 20%]\n........................................................................ [ 23%]\n........................................................................ [ 25%]\n........................................................................ [ 28%]\n........................................................................ [ 31%]\n........................................................................ [ 33%]\n........................................................................ [ 36%]\n........................................................................ [ 38%]\n........................................................................ [ 41%]\n........................................................................ [ 44%]\n........................................................s............... [ 46%]\n........................................................................ [ 49%]\n........................................................................ [ 51%]\n........................................................................ [ 54%]\n........................................................................ [ 57%]\n...............................\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/qtside/realize/tree.py\", line 261 in _create_widget\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/qtside/realize/tree.py\", line 293 in _obtain_widget\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/qtside/realize/tree.py\", line 498 in _fill_main_window\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/qtside/realize/tree.py\", line 301 in _fill_widget\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/qtside/realize/tree.py\", line 263 in _create_widget\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/qtside/realize/api.py\", line 195 in build\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/tests/form_builder/qtside/support.py\", line 26 in realize\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/tests/form_builder/qtside/support.py\", line 32 in opened\n  File \"/Applications/FreeCAD.app/Contents/Resources/lib/python3.11/contextlib.py\", line 137 in __enter__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/tests/form_builder/inspector/test_no_stale_layout_items.py\", line 36 in test_repainting_the_inspector_holds_no_new_layout_items\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/python.py\", line 159 in pytest_pyfunc_call\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/python.py\", line 1627 in runtest\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/runner.py\", line 174 in pytest_runtest_call\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/runner.py\", line 242 in <lambda>\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/runner.py\", line 341 in from_call\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/runner.py\", line 241 in call_and_report\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/runner.py\", line 132 in runtestprotocol\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/runner.py\", line 113 in pytest_runtest_protocol\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 362 in pytest_runtestloop\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 337 in _main\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 283 in wrap_session\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/main.py\", line 330 in pytest_cmdline_main\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_execution.py\", line 147 in _multicall\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_manager.py\", line 183 in _hookexec\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/pluggy/_caller.py\", line 197 in __call__\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py311/_pytest/config/__init__.py\", line 175 in main\n  File \"<string>\", line 11 in <module>\nExtension modules: shiboken6.Shiboken, PySide6.QtCore, PySide6.QtGui, PySide6.QtWidgets, PySide6.QtTest, PySide6.QtUiTools, PySide6.QtSvg (total: 7)\nno tests ran in 154.66s"
+   },
+   {
+    "gate": "unit-py39-pyside6",
+    "status": "crash",
+    "seconds": 561.86,
+    "detail": "a pytest shard exited without a summary",
+    "log_tail": "    self._target(*self._args, **self._kwargs)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/intelligence/semantic_worker.py\", line 146, in _run\n    queued = self._queue.get()\n  File \"/Users/local/opt/freecad/lib/python3.9/queue.py\", line 171, in get\n    self.not_empty.wait()\n  File \"/Users/local/opt/freecad/lib/python3.9/threading.py\", line 312, in wait\n    waiter.acquire()\n~~~~~~~~~~~~~~~~~~~~~~~ Stack of Thread-468 (6162018304) ~~~~~~~~~~~~~~~~~~~~~~~\n  File \"/Users/local/opt/freecad/lib/python3.9/threading.py\", line 937, in _bootstrap\n    self._bootstrap_inner()\n  File \"/Users/local/opt/freecad/lib/python3.9/threading.py\", line 980, in _bootstrap_inner\n    self.run()\n  File \"/Users/local/opt/freecad/lib/python3.9/threading.py\", line 917, in run\n    self._target(*self._args, **self._kwargs)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/jedi/inference/compiled/subprocess/__init__.py\", line 70, in _enqueue_output\n    for line in iter(out.readline, b''):\n~~~~~~~~~~~~~~~~~~~~~~~ Stack of MainThread (8691897088) ~~~~~~~~~~~~~~~~~~~~~~~\n  File \"<string>\", line 19, in <module>\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/config/__init__.py\", line 175, in main\n    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_hooks.py\", line 512, in __call__\n    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_manager.py\", line 120, in _hookexec\n    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_callers.py\", line 121, in _multicall\n    res = hook_impl.function(*args)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/main.py\", line 330, in pytest_cmdline_main\n    return wrap_session(config, _main)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/main.py\", line 283, in wrap_session\n    session.exitstatus = doit(config, session) or 0\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/main.py\", line 337, in _main\n    config.hook.pytest_runtestloop(session=session)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_hooks.py\", line 512, in __call__\n    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_manager.py\", line 120, in _hookexec\n    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_callers.py\", line 121, in _multicall\n    res = hook_impl.function(*args)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/main.py\", line 362, in pytest_runtestloop\n    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_hooks.py\", line 512, in __call__\n    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_manager.py\", line 120, in _hookexec\n    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_callers.py\", line 121, in _multicall\n    res = hook_impl.function(*args)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/runner.py\", line 113, in pytest_runtest_protocol\n    runtestprotocol(item, nextitem=nextitem)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/runner.py\", line 132, in runtestprotocol\n    reports.append(call_and_report(item, \"call\", log))\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/runner.py\", line 241, in call_and_report\n    call = CallInfo.from_call(\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/runner.py\", line 341, in from_call\n    result: TResult | None = func()\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/runner.py\", line 242, in <lambda>\n    lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_hooks.py\", line 512, in __call__\n    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_manager.py\", line 120, in _hookexec\n    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_callers.py\", line 121, in _multicall\n    res = hook_impl.function(*args)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/runner.py\", line 174, in pytest_runtest_call\n    item.runtest()\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/python.py\", line 1627, in runtest\n    self.ihook.pytest_pyfunc_call(pyfuncitem=self)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_hooks.py\", line 512, in __call__\n    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_manager.py\", line 120, in _hookexec\n    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/pluggy/_callers.py\", line 121, in _multicall\n    res = hook_impl.function(*args)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio_artifacts/vendor_py39/_pytest/python.py\", line 159, in pytest_pyfunc_call\n    result = testfunction(**testargs)\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/tests/form_builder/qtside/test_m4_items.py\", line 105, in test_row_details_stay_left_of_the_scrollbar\n    qapp.setStyle(QStyleFactory.create(previous))\n  File \"/Users/local/Projects/ChoreBoyCodeStudio-wt-dplus-inv/app/features/form_builder/integration/surface.py\", line 294, in eventFilter\n    return False\n+++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++\nno tests ran in 561.86s"
+   },
+   {
+    "gate": "syntax-py39",
+    "status": "pass",
+    "seconds": 6.09,
+    "detail": "compiled 639 files and 453 generated outputs"
+   },
+   {
+    "gate": "dune",
+    "status": "pass",
+    "seconds": 15.56,
+    "detail": "dune check ok"
+   },
+   {
+    "gate": "oracle",
+    "status": "pass",
+    "seconds": 241.88,
+    "detail": "395 passed, 5135 deselected in 241.51s (0:04:01)"
+   },
+   {
+    "gate": "perf",
+    "status": "timeout",
+    "seconds": 30.02,
+    "detail": "timed out; loadavg 1m/5m/15m start 27.01/41.36/47.89 end 22.51/38.87/46.76",
+    "log_tail": "F...."
+   },
+   {
+    "gate": "pg93",
+    "status": "pass",
+    "seconds": 89.95,
+    "detail": "89 passed, 2 skipped, 5439 deselected in 89.56s (0:01:29)"
+   }
+  ],
+  "gate_runner_run_1_notes": "workers=2; unit gates crashed (SIGSEGV in two shards, different tests); py39 shard ended on pytest-timeout; perf hit its 30 s gate cap at host load 27-47",
+  "unit-py311_single_process": {
+   "status": "crash",
+   "detail": "killed by signal 10 (SIGBUS) at about 44 percent, inside test_m8_3b_lines.py::test_lines_round_trip_on_sqlite; the test passes alone"
+  },
+  "unit-py311_chunked": {
+   "note": "24 sequential chunks (run_chunks.py); chunk 7 crashed whole, its 21 files all passed when rerun one by one",
+   "totals": {
+    "passed": 4957,
+    "deselected": 513,
+    "xfailed": 3,
+    "skipped": 54,
+    "failed": 3
+   },
+   "skips": {
+    "CBCS_FB_SCREENSHOT_DIR is not set": 33,
+    "persona walk; set CBCS_FB_WALK=1": 6,
+    "FreeCAD 1.1 python is not on this machine": 1,
+    "could not import 'tree_sitter': No module named 'tree_sitter._binding'": 1,
+    "PySide2 is not installed": 2,
+    "CBCS_FB_SCREENSHOT_DIR is unset": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write form-from-a-table screenshots": 1,
+    "pyside2 is not installed": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to grab form-builder screenshots": 3,
+    "pg8000 is not importable from this Python, so the placeholder scan is not run": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write the lines shots": 1,
+    "FreeCAD AppRun is not installed at /opt/freecad/AppRun": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write list screenshots": 1,
+    "set CBCS_FB_SCREENSHOT_DIR to write eject shots": 1
+   },
+   "failed": [
+    "tests/unit/features/form_builder/test_workbench.py::test_outline_selection_shows_on_the_inspector",
+    "tests/unit/features/form_builder/test_workbench.py::test_theme_screenshots",
+    "tests/unit/features/form_builder/test_workbench.py::test_insert_rail_opens_the_short_drawer"
+   ],
+   "crashed_files": [],
+   "timeouts": []
+  },
+  "speed": {
+   "status": "pass",
+   "detail": "170 rows within caps, no skipped rows (gate with new classifier)"
+  },
+  "soak": {
+   "selected": 2,
+   "passed": 1,
+   "failed": [
+    "tests/form_builder/engine/commands/test_generator.py::test_gate_run_holds_the_invariants (FB_SEED=702 steps=50 entry failed validation)"
+   ],
+   "seconds": 899
+  },
+  "fast-shard-regression": {
+   "unit": "3065 passed, 61 skipped",
+   "integration": "73 passed, 27 deselected",
+   "status": "pass"
+  },
+  "pg93": {
+   "status": "pass",
+   "detail": "89 passed, 2 skipped (docker postgres:9.3 started and removed by the gate)"
+  },
+  "oracle": {
+   "status": "pass",
+   "detail": "395 passed"
+  },
+  "perf": {
+   "status": "timeout",
+   "detail": "30 s gate cap exceeded at host load 27-47; 25 perf tests selected"
+  },
+  "py39_failures_reproduce_in_isolation": [
+   "tests/form_builder/engine/test_m8_6_helper.py (write_text(newline=) is 3.10+; slow-helper sentence)",
+   "tests/form_builder/qtside/test_form_shutdown.py (Qt/FreeCAD stderr noise asserted empty)",
+   "geometry tests test_m7_*_geometry (font/layout on py39 AppRun)"
+  ],
+  "skip_reasons_unit-py311": {
+   "CBCS_FB_SCREENSHOT_DIR is not set": 33,
+   "persona walk; set CBCS_FB_WALK=1": 6,
+   "FreeCAD 1.1 python is not on this machine": 1,
+   "could not import 'tree_sitter': No module named 'tree_sitter._binding'": 1,
+   "PySide2 is not installed": 2,
+   "CBCS_FB_SCREENSHOT_DIR is unset": 1,
+   "set CBCS_FB_SCREENSHOT_DIR to write form-from-a-table screenshots": 1,
+   "pyside2 is not installed": 1,
+   "set CBCS_FB_SCREENSHOT_DIR to grab form-builder screenshots": 3,
+   "pg8000 is not importable from this Python, so the placeholder scan is not run": 1,
+   "set CBCS_FB_SCREENSHOT_DIR to write the lines shots": 1,
+   "FreeCAD AppRun is not installed at /opt/freecad/AppRun": 1,
+   "set CBCS_FB_SCREENSHOT_DIR to write list screenshots": 1,
+   "set CBCS_FB_SCREENSHOT_DIR to write eject shots": 1
+  }
+ },
+ "complete_tests_tree_by_batch": {
+  "1015b9c8": {
+   "total_py39": 8417,
+   "in_gate_selection": 4960,
+   "marker_deselected_oracle": 395,
+   "marker_deselected_soak": 2,
+   "marker_deselected_perf": 25,
+   "marker_deselected_pg93": 83,
+   "outside_gate_in_no_default_batch": 67,
+   "outside_gate_covered_by_fast_shard": 2885
+  },
+  "596f97aa": {
+   "total_py39": 8492,
+   "in_gate_selection": 5017,
+   "marker_deselected_oracle": 395,
+   "marker_deselected_soak": 2,
+   "marker_deselected_perf": 25,
+   "marker_deselected_pg93": 91,
+   "outside_gate_in_no_default_batch": 67,
+   "outside_gate_covered_by_fast_shard": 2895
+  }
+ },
+ "reconciliation_A_to_D_gate_selection": {
+  "A_selected": 4960,
+  "removed": 0,
+  "renamed": 0,
+  "param_changed": 0,
+  "marker_deselected_change": 0,
+  "added_A_to_B": 2,
+  "added_B_to_C": 12,
+  "added_C_to_D": 43,
+  "D_selected": 5017,
+  "sum_check": 5017,
+  "deselected_by_marker_A": 505,
+  "deselected_by_marker_D": 513,
+  "marker_deselected_delta": {
+   "pg93": 8
+  },
+  "reported_A": 4904,
+  "reported_D": 4699,
+  "explanation": "Neither reported figure is a collection count. A's 4904 matches executed passes (4960 selected less about 56 skipped/xfailed; D has 54 skipped + 3 xfailed). D's 4699 is 318 below D's 5017 selected: shards killed by native crashes lose their remaining tests and the sharded runner summed only shards that printed a summary."
+ },
+ "floors": {
+  "unit-py311": {
+   "selected": 5017,
+   "passed": 4900
+  },
+  "unit-py39-pyside6": {
+   "selected": 5017,
+   "passed": 4850
+  },
+  "oracle": {
+   "selected": 395,
+   "passed": 390
+  },
+  "perf": {
+   "selected": 25,
+   "passed": 25
+  },
+  "pg93": {
+   "selected": 91,
+   "passed": 85
+  },
+  "fast-shard-regression": {
+   "selected": 3199,
+   "passed": 3100
+  }
+ }
+}
