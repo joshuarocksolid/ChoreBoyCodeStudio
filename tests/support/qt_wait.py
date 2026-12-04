@@ -1,3 +1,4 @@
+# pyright: reportAttributeAccessIssue=false
 """Wait on the Qt event loop on both bindings.
 
 PySide2's ``QTest`` has no ``qWait``. ``processEvents`` also skips

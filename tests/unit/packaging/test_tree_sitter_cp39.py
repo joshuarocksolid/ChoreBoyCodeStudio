@@ -127,7 +127,7 @@ def test_download_invokes_pip_with_expected_args(
         stdout = ""
         stderr = ""
 
-    def _fake_run(cmd, capture_output=False, text=False):
+    def _fake_run(cmd, **_kwargs):
         captured["cmd"] = list(cmd)
         _build_fake_wheel(cache_dir / _wheel_filename())
         return _FakeCompleted()
@@ -307,7 +307,7 @@ def _fake_pip(monkeypatch: pytest.MonkeyPatch, cache_dir: Path, payloads: dict[s
         stdout = ""
         stderr = ""
 
-    def _run(cmd, capture_output=False, text=False):
+    def _run(cmd, **_kwargs):
         calls.append(list(cmd))
         requirement = next(part for part in cmd if "==" in str(part))
         pin = next(item for item in grammar_wheel_pins() if item.requirement == requirement)

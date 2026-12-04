@@ -1,3 +1,4 @@
+# pyright: reportAttributeAccessIssue=false
 """Leave a parentless host and its Data panel to Python's cyclic collector, six times.
 
 The parent test asserts the exit status and the closing line. Usage: ``collected_data_panel ROOT``.
