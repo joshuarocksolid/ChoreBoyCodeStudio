@@ -1,6 +1,6 @@
 # native_crashes (Program D+)
 
-Gate: `python3 testing/run_form_builder_checks.py --only unit-py311` (macOS, FreeCAD 1.1
+Status: final. Gate: `python3 testing/run_form_builder_checks.py --only unit-py311` (macOS, FreeCAD 1.1
 `bin/python` 3.11.14, PySide6 6.8.3). Repro runs used the gate's own launcher
 (`_pytest_in_runtime(..., extra_env={"PYTHONFAULTHANDLER": "1"}, test_paths=...)`) and the
 macOS crash reports in `~/Library/Logs/DiagnosticReports/python-*.ips` for native stacks.
@@ -48,36 +48,76 @@ Regression: `tests/form_builder/preview/test_m5_4_child.py::test_a_purged_resour
   `host = QWidget(); host.session = session; DataPanel(host).show()`, drop the names,
   `gc.collect()`, twice. Native: `SbkObject_tp_clear -> dict_dealloc ->
   SbkDeallocWrapperCommon -> ~QWidget -> ~QBoxLayout -> free_tiny_botch` (double free).
-- Mechanism: `QLayout.itemAt()` (here in `DataPanel._pin_footer`) makes PySide6 parent the
-  returned `QWidgetItem` wrapper to the layout wrapper (`addownership-item-at` glue). When
-  the cyclic collector clears that cycle, the item wrapper can be freed with the C++ item
-  still in the layout, and `~QBoxLayout` frees it again; in the other order Shiboken's
-  dealloc reads freed memory. Which order the collector picks depends on prior allocations.
-- Variants: no `_pin_footer` -> no crash (30 rounds). Disconnecting `destroyed -> _drop_log`
-  or closing the log subscription -> still crashes. Deleting the host through Qt
-  (`deleteLater` + `sendPostedEvents(None, DeferredDelete)`) before dropping names -> no crash.
-- Classification: test isolation. The product deletes its widget trees through Qt
-  (`FormSurface.release`, explicit deletes); only tests leave parentless Python-owned trees
-  for the collector. `record_window.__exit__` calls `deleteLater()` then `processEvents()`,
-  which never runs a deferred delete outside `exec()` (checked: the wrapper stays valid
-  until `sendPostedEvents(None, DeferredDelete)`).
+- Mechanism: every `QLayout.itemAt()` call (here in `DataPanel._pin_footer`) returns a
+  wrapper that PySide6 keeps alive with the layout wrapper, even when the caller drops the
+  result (checked: a second `itemAt(0)` after `del` returns the same wrapper object, with
+  one extra reference). When the cyclic collector frees a Python-owned host and its tree,
+  that wrapper and `~QBoxLayout` both free the item; in the other order Shiboken's dealloc
+  reads freed memory. Which order the collector picks depends on prior allocations.
+- Variants (micro_panel.py, 6 iterations per process, gate py311 runtime): old
+  `_pin_footer` 10/10 processes crash; old `_pin_footer` plus a bare `itemAt` scan that
+  keeps nothing 10/10 crash; no `_pin_footer` no crash; old `_pin_footer` with the host
+  deleted through Qt (`deleteLater` + `sendPostedEvents(None, DeferredDelete)`) 0/20 crash.
+  Disconnecting `destroyed -> _drop_log` or closing the log subscription still crashes.
 
-Status: NOT fixed on this branch (work in progress left uncommitted in the worktree).
-Tried: an autouse fixture in `tests/form_builder/conftest.py` that, at each teardown, finds
-parentless Python-owned windows that are already garbage (`gc.DEBUG_SAVEALL`, so nothing is
-freed), deletes them through Qt, and runs pending deferred deletes
-(`tests/support/form_builder/leftover_windows.py`, regression
-`tests/form_builder/test_leftover_windows.py`). Diagnostics showed 7 windows that were
-reachable at their own teardown and became garbage in a later test, so a "new windows only"
-version was not enough. With it, the lane passes the old crash sites but dies
-deterministically (3 of 3 runs, same place: 69 tests after the 85 percent mark) in the
-fixture's own `QApplication.topLevelWidgets()` after
-`qtside/test_m8_4_try_data.py::test_subclass_save_is_wrapped`
-(`PySide::getWrapperForQObject` on a stale widget). Not yet known whether the fixture causes
-that or only exposes earlier heap damage. An earlier blanket version (delete every new
-loose window, garbage or not) deleted live singletons (`style/probe.py` `_PROBE`) and failed
-18 tests; it also exposed a queued `QTimer.singleShot(0, _focus_row)` in
-`workbench_ext/style.py` that touches a deleted InspectorPane (guard left uncommitted).
+Fix (commit 20472c53): `_pin_footer` finds the old stretch by elimination (`indexOf` on the
+section widgets; everything else in that layout is the stretch it added) and removes it with
+`takeAt`, so it never asks the layout for item wrappers. Stretch placement is unchanged
+(above the visible schema footer, else at the end). micro_panel.py with the fix: 50/50
+processes clean.
+Regression: `tests/form_builder/engine/test_m8_3c_list.py::test_a_data_panel_freed_by_the_garbage_collector_does_not_crash`
+runs six host+panel cycles through `gc.collect()` in a child process
+(`tests/form_builder/qtside/tools/collected_data_panel.py` through `run_module`, which AppRun
+accepts; commit 2ff5d6de). Without the fix it fails with exit -10 (SIGBUS) on both py311 and
+py39; with it it passes (about 1 s).
+
+Test isolation (commit 94d41c5c): `processEvents()` never delivers `DeferredDelete` outside
+`exec()`, so a tree a test passed to `deleteLater` stays Python-owned until the collector
+frees it. `tests/support/qt_wait.py:run_pending_deletes()` sends only the deletes already
+posted; an autouse fixture in `tests/form_builder/conftest.py` runs it after every
+form_builder test, and `record_window.__exit__` runs it on exit. It never deletes a live
+object, so module singletons (`style/probe.py` `_PROBE`) are untouched. The earlier WIP
+scanner (`gc.DEBUG_SAVEALL` + `topLevelWidgets()`, `tests/support/form_builder/leftover_windows.py`
+and its test) was removed: it guessed which windows were garbage, deleted live singletons in
+its first version, and itself crashed in `topLevelWidgets()` on a stale wrapper.
+
+Hardening (commit e9b3e84b): `workbench_ext/style.py:_focus_row` is queued with
+`QTimer.singleShot(0, ...)` on a plain Python controller, so Qt does not drop it when the
+workbench or inspector is deleted first; it now checks both wrappers.
+
+Exposed by the teardown (commit c71d55e4): `workbench_ext/repair_refs.py:attach` queues the
+rename check the same way. Once teardown really deleted `test_m5_1_menu_ext.py`'s host (which
+it leaves to `deleteLater` without a loop turn), the session was disposed and the queued check
+raised `RuntimeError: session is disposed` inside the next test,
+`test_m5_1b_drags.py::test_a_menu_title_drags_along_the_bar_and_an_action_row_drops_on_a_toolbar`
+(the only failure of the first `--workers 1` run). The two files in order fail without the guard
+and pass with it. In the product the same happens when a form is deleted before the next event
+loop turn. `later()` now returns when the workbench wrapper is gone or its session is disposed.
+Regression: `test_m7_2b2_repair.py::test_a_form_closed_before_the_rename_check_runs_is_left_alone`
+(fails without the guard with the same RuntimeError).
+
+### `itemAt(` audit (app/)
+
+The crash needs a layout that saw `itemAt` inside a Python-owned tree that the cyclic
+collector frees. Holding the result does not matter. Product trees are deleted through Qt:
+panels and panes are children of the workbench; the preview child deletes its windows with
+`delete_now`/`deleteLater` (`preview/child/session.py:_drop_view`, `window_closed`);
+`FromTableDialog` gets `deleteLater` after `exec`; `EventPicker` and the popovers have a parent.
+So only the DataPanel site was changed (it is the one the tests left to the collector).
+Checked, unchanged (QLayout): `integration/workbench.py:891`, `integration/canvas.py:189`,
+`integration/settings_ext/connections_page.py:609`, `qtside/data_panel/listing_page.py:386,390,391`,
+`qtside/inspector/behavior_ext/heading.py:31`, `qtside/inspector/behavior_ext/events.py:305,549`,
+`qtside/logic_panel/panel.py:223,514`, `qtside/logic_panel/uses_view.py:87`,
+`qtside/realize/api.py:896`, `qtside/realize/slots.py:699,724,732` (QFormLayout),
+`qtside/pickers/popover.py:449`, `qtside/preview/what_ran.py:508,571`,
+`qtside/dialogs/from_table.py:1443`, `qtside/preview/child/session.py:69`.
+Not QLayout (view hit tests or a Python layout of its own): `shell/project_tree_presenter.py`,
+`shell/test_explorer_panel.py`, `shell/problems_panel.py`, `shell/debug_panel/debug_panel_widget.py`,
+`project/project_tree_widget.py`, `integration/outline_pane.py`, `qtside/insert/pieces_box.py`,
+`qtside/insert/pane.py`, `qtside/actions/pane.py`, `qtside/inspector/editors/text.py:722`.
+`qtside/sizing_live.py:274` already avoids `itemAt` for the same reason.
+
+Status: fixed.
 
 ## Verification
 
@@ -87,6 +127,33 @@ loose window, garbage or not) deleted live singletons (`style/probe.py` `_PROBE`
   passes with it; `test_m5_4_child.py`, `test_program_d_canvas_ui.py`,
   `test_challenge_corpus.py`: 19 passed. Resource spy over the whole lane: one orphan before
   the fix (app_d).
-- `--workers 1 --only unit-py311` with fix 1 and the first fixture version: ran to the end,
-  no crash: 18 failed (fixture-caused, see above), 4950 passed, 53 skipped, 518 deselected,
-  807 s. With the garbage-only fixture: crash at 85 percent as described.
+- Data panel fix: targeted `test_m8_3c_list.py`, `test_m8_6_footer.py`, `test_m8_0s_panels.py`,
+  `test_m8_2_scenario.py`, `test_m8_3c_shots.py`: 38 passed, 1 skipped (screenshot dir unset).
+- Gate, final HEAD (2ff5d6de) unless noted, macOS:
+  - `--workers 1 --only unit-py311`: PASS, 4969 passed, 53 skipped, 518 deselected,
+    1 xfailed, 2 xpassed, 884 s, no crash. (First run at 94d41c5c: 1 failed, 4967 passed;
+    the failure was the repair_refs timer above, fixed in c71d55e4.)
+  - `--workers 2 --only unit-py311` (at c71d55e4): PASS, 4969 passed, 396 s, 2 shards, no crash.
+  - `--only unit-py39-pyside6`: all 4 shards reach a summary (before this lane two shards
+    died natively). 94 failed, 4875 passed, 53 skipped (an earlier run at c71d55e4: 77 failed,
+    4892 passed, including the regression test before 2ff5d6de moved it to `run_module`).
+    Every traceback shown is the same pre-existing environment failure:
+    `app/shell/shell_theme_workflow.py:system_prefers_dark_theme` runs `gsettings` with
+    `text=True`. This Mac has Homebrew glib (`/opt/homebrew/bin/gsettings`), which exits 1
+    with `No such schema "org.gnome.desktop.interface"` written with curly quotes (byte 0xe2 at
+    offset 15) when its child locale is UTF-8, and the py39 AppRun decodes with US-ASCII, so
+    every `MainWindow(...)` in those tests raises `UnicodeDecodeError`. Not caused by this lane:
+    shard 0 run directly gives the identical 76-test failure set with `run_pending_deletes()`
+    disabled. The set changes between runs (77 vs 94), and each file passes alone, so
+    something order dependent puts a UTF-8 locale into the child environment; not traced
+    further. Out of scope (shell code, not form_builder); see open items.
+
+## Open items
+
+- py39 `gsettings` decode (above): `system_prefers_dark_theme` should not let a decode error
+  escape (for example `errors="replace"`, or catching `UnicodeDecodeError` with `OSError`).
+  The same could happen on a ChoreBoy whose `gsettings` prints non-ASCII under an ASCII
+  locale. Owner: shell. The trigger that adds a UTF-8 locale mid-shard is not identified.
+- Other `QLayout.itemAt` sites (audit above) stay safe only while their trees are deleted
+  through Qt. A future parentless, collector-freed tree that calls `itemAt` would hit the
+  same PySide6 6.8 double free.
