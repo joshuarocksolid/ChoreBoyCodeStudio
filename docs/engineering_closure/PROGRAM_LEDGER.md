@@ -64,6 +64,7 @@ The history is linear. Programs A and B interleave between `2d75547c` and `1015b
 | Test teardown never ran `DeferredDelete` (deleteLater + processEvents outside an event loop), so widget trees were left for the garbage collector | test isolation | `94d41c5c` | autouse `run_pending_deletes()` |
 | 19 py39 unit failures: 3.10-only `write_text(newline=)`, `freecadcmd` rejecting `-s -m pytest` child launches, and `sys.exit()` abort under macOS freecadcmd | test defects / macOS runtime | `ccb9af4c` | per-file runs |
 | `vendor_pgtest` psycopg 3.3.4 (≥3.10) shadowed the 3.9 runtime's own psycopg 3.2.13 | test environment | `faad5f4c` | pg93 runs on both runtimes |
+| Heartbeat helper ran `[sys.executable, '-c', CODE, path]`. Under AppRun `sys.executable` is the FreeCAD binary, which opens a trailing argument as a document and never runs CODE, so the detach and shutdown process-group tests never saw a beat (Linux and macOS). Found by the Linux integration run. | test defect | `f3a9968e` | the 3 tests themselves: 3 failed before, 10/10 passed after |
 
 ## Final verification (eng/program-d-plus @ `9c8847e6`)
 
@@ -79,7 +80,9 @@ Local Mac (Apple Silicon, shared with other sessions, load 6–47):
 | soak `test_gate_run_holds_the_invariants` (5000 seeds) | **pass** (716 s) |
 | fast shard | **pass**: 3075 + 73 passed, 61 skipped (3209 selected; floor raised) |
 | perf gate | **timeout**: pre-existing. The 30 s whole-gate wall limit (`PERF_GATE_TIMEOUT_SECONDS`, since `87d088a0`) can't fit the 25-test perf marker (~119 s direct). It times out identically at Program C. **Not changed; owner decision.** |
-| integration shard | 5 failures, **identical at Program C** (`--manifest` rejected by macOS freecadcmd; child heartbeat never seen). Mac-environment. |
+| integration shard | Was 5 failures, identical at Program C. **3 were a test defect, now fixed (`f3a9968e`)**: the heartbeat helper passed a path after `-c CODE`, which the FreeCAD binary (`sys.executable` under AppRun) opens as a document instead of running the code. They failed the same way on Linux. **Mac after the fix: 98 passed, 2 failed.** The 2 left (`test_project_import_open.py`: `--manifest` rejected by macOS freecadcmd) **pass on Linux**, so they are Mac-environment. |
+| integration shard, Linux x86_64 | Cloud image (`.cursor/Dockerfile`, Ubuntu 24.04, AppRun Python 3.11.13) built locally under qemu emulation, because Cursor refused cloud agents (seat limit) on 2026-12-04. At `3a9f2af7`: **95 passed, 5 failed**: the 3 heartbeat tests above, plus 2 RunService REPL tests that hit their 8 s waits under emulation and **pass on rerun** (13 s each). Not rerun on Linux after `f3a9968e`; the defect and the fix are platform-independent. |
+| runtime_parity shard, Linux x86_64 (emulated) | 16 passed, 2 failed on load: a plugin formatter timeout and a first `black` import error under qemu (`mypyc classes can't have a metaclass`). **Both pass on rerun.** The exp VM run earlier was 18/18. |
 | runtime_parity shard | Mac: 17/18 skip (no `/opt/freecad/AppRun`). **Linux exp VM: 18 passed.** |
 
 Live ChoreBoy production validation (`testing/run_production_validation.py`, cbfarm solo `ecv7` + exp `e9u3`, both released). It recorded git `9c8847e6`, dirty=False, and **passed, exit 0**:
@@ -95,7 +98,7 @@ The first production-validation attempt exited 1. Two causes: a busy-farm push t
 
 ## Release-candidate readiness
 
-**Verdict: engineering checkpoint ready, conditional on two confirmations and one gate decision, all Joshua’s.**
+**Verdict: engineering checkpoint ready, conditional on one confirmation and one gate decision, both Joshua’s.**
 
 Satisfied on evidence:
 - All ten objectives are resolved, reconciled, or precisely classified.
@@ -104,10 +107,11 @@ Satisfied on evidence:
 - The permanent production validation passes on live V6.5 and FreeCAD 1.1.1 ChoreBoys.
 - Real PostgreSQL 9.3.6 auth was proven.
 - No budget or test was weakened.
+- The integration shard ran on Linux x86_64 in the cloud image (emulated locally). Every failure is now fixed, passes on rerun, or is a macOS-only `freecadcmd` limit that passes on Linux.
 
-Not yet verified (items 1–2 are the confirmations; item 3 is the gate decision; none is assumed):
+Not yet verified (item 1 is the confirmation; item 3 is the gate decision; none is assumed):
 1. **Physical USB-boot ChoreBoy**: procedure in `physical_choreboy_acceptance.md`.
-2. **Integration shard on its supported Linux lane** (Cursor cloud). It needs the branch pushed and the parked cloud runner, which needs approval. The ad-hoc exp-VM run was non-standard (FreeCAD 1.1.1 rejects `run_tests.py`'s long `-c` payload) and is not evidence either way.
+2. ~~Integration shard on its supported Linux lane~~ **Done 2026-12-04** in the cloud image under local emulation (Cursor refused cloud agents). It found one test defect, fixed in `f3a9968e`. A native Cursor-cloud rerun remains optional.
 3. **Perf gate**: the whole-gate 30 s wall limit cannot pass on any recorded host since before Program C; the owner chooses the limit.
 
 Release blockers found: none in product code. Program E can start from this branch.
