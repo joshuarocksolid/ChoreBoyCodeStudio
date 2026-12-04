@@ -172,3 +172,15 @@ def test_repair_stays_disabled_until_every_name_is_chosen(qapp: QApplication) ->
     pump()
     assert accept.isEnabled()
     dialog.reject()
+
+
+def test_a_form_closed_before_the_rename_check_runs_is_left_alone(tmp_path, qapp: QApplication) -> None:
+    """The check is queued when the form opens. A form deleted first must not raise in it."""
+    del qapp
+    from tests.support.qt_wait import run_pending_deletes
+
+    host = QWidget()
+    _open(host, FORM, tmp_path / "form.ui")
+    host.deleteLater()
+    run_pending_deletes()
+    pump()
