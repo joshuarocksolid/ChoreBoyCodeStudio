@@ -95,7 +95,7 @@ The first production-validation attempt exited 1. Two causes: a busy-farm push t
 
 ## Release-candidate readiness
 
-**Verdict: engineering checkpoint ready, conditional on two confirmations that need Joshua.**
+**Verdict: engineering checkpoint ready, conditional on two confirmations and one gate decision, all Joshua’s.**
 
 Satisfied on evidence:
 - All ten objectives are resolved, reconciled, or precisely classified.
@@ -105,7 +105,7 @@ Satisfied on evidence:
 - Real PostgreSQL 9.3.6 auth was proven.
 - No budget or test was weakened.
 
-Not yet verified (each is explicit, none is assumed):
+Not yet verified (items 1–2 are the confirmations; item 3 is the gate decision; none is assumed):
 1. **Physical USB-boot ChoreBoy**: procedure in `physical_choreboy_acceptance.md`.
 2. **Integration shard on its supported Linux lane** (Cursor cloud). It needs the branch pushed and the parked cloud runner, which needs approval. The ad-hoc exp-VM run was non-standard (FreeCAD 1.1.1 rejects `run_tests.py`'s long `-c` payload) and is not evidence either way.
 3. **Perf gate**: the whole-gate 30 s wall limit cannot pass on any recorded host since before Program C; the owner chooses the limit.
